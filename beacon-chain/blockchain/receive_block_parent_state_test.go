@@ -86,7 +86,7 @@ func TestReceiveBlock_ParentStateRemovedDuringRead(t *testing.T) {
 				<-d.entered
 				if invalidate {
 					f.s.cfg.ForkChoiceStore.Lock()
-					pruneErr := f.s.pruneInvalidBlock(f.ctx, f.blks[2].Root(), parent, bytesutil.ToBytes32(payload.BlockHash()))
+					pruneErr := f.s.pruneInvalidBlock(f.ctx, f.blks[2].Root(), parent, bytesutil.ToBytes64(payload.BlockHash()))
 					f.s.cfg.ForkChoiceStore.Unlock()
 					require.Equal(t, true, IsInvalidBlock(pruneErr))
 					require.Equal(t, false, d.HasState(f.ctx, parent), "the parent state must be gone before the read resumes")
@@ -158,7 +158,7 @@ func TestReceiveBlock_ParentRemovedDuringSummaryRecovery(t *testing.T) {
 						require.Equal(t, 1, d.summaryReads)
 						require.Equal(t, true, d.HasBlock(f.ctx, parent))
 						f.s.cfg.ForkChoiceStore.Lock()
-						pruneErr := f.s.pruneInvalidBlock(f.ctx, f.blks[2].Root(), parent, bytesutil.ToBytes32(payload.BlockHash()))
+						pruneErr := f.s.pruneInvalidBlock(f.ctx, f.blks[2].Root(), parent, bytesutil.ToBytes64(payload.BlockHash()))
 						f.s.cfg.ForkChoiceStore.Unlock()
 						require.Equal(t, true, IsInvalidBlock(pruneErr))
 						require.Equal(t, false, d.HasBlock(f.ctx, parent))

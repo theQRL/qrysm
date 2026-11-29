@@ -47,7 +47,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 	})
 
 	t.Run("payload status", func(t *testing.T) {
-		hash := bytesutil.PadTo([]byte("hash"), fieldparams.RootLength)
+		hash := bytesutil.PadTo([]byte("hash"), fieldparams.ExecutionBlockHashLength)
 		jsonPayload := &enginev1.PayloadStatus{
 			Status:          enginev1.PayloadStatus_INVALID,
 			LatestValidHash: hash,
@@ -63,9 +63,9 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 	})
 
 	t.Run("forkchoice state", func(t *testing.T) {
-		head := bytesutil.PadTo([]byte("head"), fieldparams.RootLength)
-		safe := bytesutil.PadTo([]byte("safe"), fieldparams.RootLength)
-		finalized := bytesutil.PadTo([]byte("finalized"), fieldparams.RootLength)
+		head := bytesutil.PadTo([]byte("head"), fieldparams.ExecutionBlockHashLength)
+		safe := bytesutil.PadTo([]byte("safe"), fieldparams.ExecutionBlockHashLength)
+		finalized := bytesutil.PadTo([]byte("finalized"), fieldparams.ExecutionBlockHashLength)
 		jsonPayload := &enginev1.ForkchoiceState{
 			HeadBlockHash:      head,
 			SafeBlockHash:      safe,
@@ -81,14 +81,14 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 	})
 
 	t.Run("execution payload Zond", func(t *testing.T) {
-		parentHash := common.BytesToHash([]byte("parent"))
+		parentHash := common.BytesToHash512([]byte("parent"))
 		feeRecipient := common.BytesToAddress([]byte("feeRecipient"))
 		stateRoot := common.BytesToHash512([]byte("stateRoot"))
 		receiptsRoot := common.BytesToHash512([]byte("receiptsRoot"))
 		logsBloom := hexutil.Bytes(bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength))
 		random := common.BytesToHash([]byte("random"))
 		extra := common.BytesToHash([]byte("extra"))
-		hash := common.BytesToHash([]byte("hash"))
+		hash := common.BytesToHash512([]byte("hash"))
 		bn := hexutil.Uint64(1)
 		gl := hexutil.Uint64(2)
 		gu := hexutil.Uint64(3)
@@ -150,7 +150,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		baseFeePerGas := big.NewInt(1770307273)
 		want := &gqrltypes.Header{
 			Number:      big.NewInt(1),
-			ParentHash:  common.BytesToHash([]byte("parent")),
+			ParentHash:  common.BytesToHash512([]byte("parent")),
 			Coinbase:    common.BytesToAddress([]byte("coinbase")),
 			Root:        common.BytesToHash512([]byte("root")),
 			TxHash:      common.BytesToHash512([]byte("txHash")),
@@ -211,7 +211,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		baseFeePerGas := big.NewInt(1770307273)
 		want := &gqrltypes.Header{
 			Number:      big.NewInt(1),
-			ParentHash:  common.BytesToHash([]byte("parent")),
+			ParentHash:  common.BytesToHash512([]byte("parent")),
 			Coinbase:    common.BytesToAddress([]byte("coinbase")),
 			Root:        common.BytesToHash512([]byte("root")),
 			TxHash:      common.BytesToHash512([]byte("txHash")),
@@ -275,7 +275,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		baseFeePerGas := big.NewInt(1770307273)
 		want := &gqrltypes.Header{
 			Number:      big.NewInt(1),
-			ParentHash:  common.BytesToHash([]byte("parent")),
+			ParentHash:  common.BytesToHash512([]byte("parent")),
 			Coinbase:    common.BytesToAddress([]byte("coinbase")),
 			Root:        common.BytesToHash512([]byte("root")),
 			TxHash:      common.BytesToHash512([]byte("txHash")),
@@ -348,7 +348,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		baseFeePerGas := big.NewInt(1770307273)
 		want := &gqrltypes.Header{
 			Number:      big.NewInt(1),
-			ParentHash:  common.BytesToHash([]byte("parent")),
+			ParentHash:  common.BytesToHash512([]byte("parent")),
 			Coinbase:    common.BytesToAddress([]byte("coinbase")),
 			Root:        common.BytesToHash512([]byte("root")),
 			TxHash:      common.BytesToHash512([]byte("txHash")),
@@ -481,7 +481,7 @@ func TestExecutionBlock_UnmarshalJSON_HashLength(t *testing.T) {
 		name string
 		size int
 	}{
-		{"empty", 0}, {"short", 31}, {"valid", 32}, {"long", 33},
+		{"empty", 0}, {"short", 63}, {"legacy", 32}, {"valid", 64}, {"long", 65},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fields["hash"] = hexutil.Encode(make([]byte, tc.size))
@@ -489,9 +489,9 @@ func TestExecutionBlock_UnmarshalJSON_HashLength(t *testing.T) {
 			require.NoError(t, err)
 			var block enginev1.ExecutionBlock
 			err = json.Unmarshal(encoded, &block)
-			if tc.size == common.HashLength {
+			if tc.size == common.Hash512Length {
 				require.NoError(t, err)
-				require.Equal(t, common.Hash{}, block.Hash)
+				require.Equal(t, common.Hash512{}, block.Hash)
 			} else {
 				require.ErrorContains(t, "invalid block hash length", err)
 			}
@@ -536,12 +536,12 @@ var blockJson = `
   "extraData": "0xe4b883e5bda9e7a59ee4bb99e9b1bc4b3021",
   "gasLimit": "0x1c9c380",
   "gasUsed": "0xf829e",
-  "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
+  "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8f5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
   "logsBloom": "0x002000000010100110000000800008200000000000000000000020001000200000040104000000000000101000000100820080800800080000a008000a01200000000000000001202042000c000000200841000000002001200004008000102002000000000200000000010440000042000000000000080000000010001000002000020000020000000000000000000002000001000010080020004008100000880001080000400000004080060200000800010000040002204000000000020000000002000000000000000001000008000000400000001002010804000000000020a40800000000070000000401080000000000000880400000000000001000",
   "miner": "Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000829bd824b016326a401d083b33d092293333a830",
   "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
   "number": "0xe6f8db",
-  "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
+  "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a6267269595749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
   "receiptsRoot": "0x3b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b03b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b0",
   "size": "0x18ad",
   "stateRoot": "0xdff0d06049e5a7d5b4249eb2aa4b7c626f7a957733913786912441b89d20a3e1dff0d06049e5a7d5b4249eb2aa4b7c626f7a957733913786912441b89d20a3e1",
@@ -864,12 +864,12 @@ var blockNoTxJson = `
   "extraData": "0xe4b883e5bda9e7a59ee4bb99e9b1bc4b3021",
   "gasLimit": "0x1c9c380",
   "gasUsed": "0xf829e",
-  "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
+  "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8f5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
   "logsBloom": "0x002000000010100110000000800008200000000000000000000020001000200000040104000000000000101000000100820080800800080000a008000a01200000000000000001202042000c000000200841000000002001200004008000102002000000000200000000010440000042000000000000080000000010001000002000020000020000000000000000000002000001000010080020004008100000880001080000400000004080060200000800010000040002204000000000020000000002000000000000000001000008000000400000001002010804000000000020a40800000000070000000401080000000000000880400000000000001000",
   "miner": "Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000829bd824b016326a401d083b33d092293333a830",
   "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
   "number": "0xe6f8db",
-  "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
+  "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a6267269595749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
   "receiptsRoot": "0x3b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b03b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b0",
   "size": "0x18ad",
   "stateRoot": "0xdff0d06049e5a7d5b4249eb2aa4b7c626f7a957733913786912441b89d20a3e1dff0d06049e5a7d5b4249eb2aa4b7c626f7a957733913786912441b89d20a3e1",

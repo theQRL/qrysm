@@ -21,6 +21,14 @@ import (
 	"github.com/theQRL/qrysm/testing/util"
 )
 
+// toPayloadHash widens a 32-byte test hash to the execution block hash length,
+// the same way the store pads the payload hash of an inserted block.
+func toPayloadHash(h [32]byte) [64]byte {
+	var out [64]byte
+	copy(out[:], h[:])
+	return out
+}
+
 // prepareForkchoiceState prepares a beacon State with the given data to mock
 // insert into forkchoice
 func prepareForkchoiceState(
@@ -853,7 +861,7 @@ func TestForkChoice_UnrealizedJustifiedPayloadBlockHash(t *testing.T) {
 
 	f.store.unrealizedJustifiedCheckpoint.Root = [32]byte{'a'}
 	got := f.UnrealizedJustifiedPayloadBlockHash()
-	require.Equal(t, [32]byte{'A'}, got)
+	require.Equal(t, [64]byte{'A'}, got)
 }
 
 func TestForkChoiceIsViableForCheckpoint(t *testing.T) {

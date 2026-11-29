@@ -107,7 +107,7 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 	service.head = &head{
 		state: st,
 	}
-	badHash := [32]byte{'h'}
+	badHash := [64]byte{'h'}
 
 	ojc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
 	ofc := &qrysmpb.Checkpoint{Root: params.BeaconConfig().ZeroHash[:]}
@@ -144,14 +144,14 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 				b, err := consensusblocks.NewBeaconBlock(&qrysmpb.BeaconBlockZond{
 					Body: &qrysmpb.BeaconBlockBodyZond{
 						ExecutionPayload: &v1.ExecutionPayloadZond{
-							ParentHash:    make([]byte, fieldparams.RootLength),
+							ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 							FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 							StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 							ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 							LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 							PrevRandao:    make([]byte, fieldparams.RootLength),
 							BaseFeePerGas: make([]byte, fieldparams.RootLength),
-							BlockHash:     make([]byte, fieldparams.RootLength),
+							BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 						},
 					},
 				})
@@ -228,12 +228,12 @@ func Test_NotifyForkchoiceUpdate(t *testing.T) {
 			st, _ := util.DeterministicGenesisStateZond(t, 1)
 			header, err := st.LatestExecutionPayloadHeader()
 			require.NoError(t, err)
-			header.Proto().(*v1.ExecutionPayloadHeaderZond).BlockHash = bytesutil.PadTo([]byte{'g'}, 32)
+			header.Proto().(*v1.ExecutionPayloadHeaderZond).BlockHash = bytesutil.PadTo([]byte{'g'}, 64)
 			require.NoError(t, st.SetLatestExecutionPayloadHeader(header))
 			// Reject the requested head while accepting the genesis fallback.
 			service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{
 				ErrForkchoiceUpdated: tt.newForkchoiceErr,
-				OverrideValidHash:    bytesutil.ToBytes32(header.BlockHash()),
+				OverrideValidHash:    bytesutil.ToBytes64(header.BlockHash()),
 			}
 			require.NoError(t, beaconDB.SaveState(ctx, st, tt.finalizedRoot))
 			require.NoError(t, beaconDB.SaveGenesisBlockRoot(ctx, tt.finalizedRoot))
@@ -274,7 +274,7 @@ func Test_NotifyForkchoiceUpdate_NIlLVH(t *testing.T) {
 	require.NoError(t, err)
 
 	bc := util.NewBeaconBlockZond()
-	pc := [32]byte{'C'}
+	pc := [64]byte{'C'}
 	bc.Block.Body.ExecutionPayload.BlockHash = pc[:]
 	bc.Block.Body.ExecutionPayload.BlockNumber = 3
 	wbc := util.SaveBlock(t, ctx, beaconDB, bc)
@@ -282,7 +282,7 @@ func Test_NotifyForkchoiceUpdate_NIlLVH(t *testing.T) {
 	require.NoError(t, err)
 
 	bd := util.NewBeaconBlockZond()
-	pd := [32]byte{'D'}
+	pd := [64]byte{'D'}
 	bd.Block.Body.ExecutionPayload.BlockHash = pd[:]
 	bd.Block.Body.ExecutionPayload.BlockNumber = 4
 	bd.Block.ParentRoot = brc[:]
@@ -310,7 +310,7 @@ func Test_NotifyForkchoiceUpdate_NIlLVH(t *testing.T) {
 	require.NoError(t, fcs.InsertNode(ctx, state, blkRoot))
 
 	// Prepare Engine Mock to return invalid LVH =  nil
-	service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{ErrForkchoiceUpdated: execution.ErrInvalidPayloadStatus, OverrideValidHash: [32]byte{'C'}}
+	service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{ErrForkchoiceUpdated: execution.ErrInvalidPayloadStatus, OverrideValidHash: [64]byte{'C'}}
 	st, _ := util.DeterministicGenesisStateZond(t, 1)
 	service.head = &head{
 		state: st,
@@ -370,7 +370,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.NoError(t, err)
 
 	bd := util.NewBeaconBlockZond()
-	pd := [32]byte{'D'}
+	pd := [64]byte{'D'}
 	bd.Block.Body.ExecutionPayload.BlockHash = pd[:]
 	bd.Block.Body.ExecutionPayload.BlockNumber = 4
 	wbd := util.SaveBlock(t, ctx, beaconDB, bd)
@@ -378,7 +378,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.NoError(t, err)
 
 	be := util.NewBeaconBlockZond()
-	pe := [32]byte{'E'}
+	pe := [64]byte{'E'}
 	be.Block.Body.ExecutionPayload.BlockHash = pe[:]
 	be.Block.Body.ExecutionPayload.BlockNumber = 5
 	wbe := util.SaveBlock(t, ctx, beaconDB, be)
@@ -386,7 +386,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.NoError(t, err)
 
 	bf := util.NewBeaconBlockZond()
-	pf := [32]byte{'F'}
+	pf := [64]byte{'F'}
 	bf.Block.Body.ExecutionPayload.BlockHash = pf[:]
 	bf.Block.Body.ExecutionPayload.BlockNumber = 6
 	bf.Block.ParentRoot = bre[:]
@@ -396,7 +396,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 
 	bg := util.NewBeaconBlockZond()
 	bg.Block.Body.ExecutionPayload.BlockNumber = 7
-	pg := [32]byte{'G'}
+	pg := [64]byte{'G'}
 	bg.Block.Body.ExecutionPayload.BlockHash = pg[:]
 	bg.Block.ParentRoot = bre[:]
 	wbg := util.SaveBlock(t, ctx, beaconDB, bg)
@@ -451,7 +451,7 @@ func Test_NotifyForkchoiceUpdateRecursive_DoublyLinkedTree(t *testing.T) {
 	require.Equal(t, brg, headRoot)
 
 	// Prepare Engine Mock to return invalid unless head is D, LVH =  E
-	service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{ErrForkchoiceUpdated: execution.ErrInvalidPayloadStatus, ForkChoiceUpdatedResp: pe[:], OverrideValidHash: [32]byte{'D'}}
+	service.cfg.ExecutionEngineCaller = &mockExecution.EngineClient{ErrForkchoiceUpdated: execution.ErrInvalidPayloadStatus, ForkChoiceUpdatedResp: pe[:], OverrideValidHash: [64]byte{'D'}}
 	st, _ := util.DeterministicGenesisStateZond(t, 1)
 	service.head = &head{
 		state: st,
@@ -488,7 +488,7 @@ type invalidRecoveryForkChoice struct {
 	headErr         error
 }
 
-func (f *invalidRecoveryForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parent, lastValid [32]byte) ([][32]byte, error) {
+func (f *invalidRecoveryForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parent [32]byte, lastValid [64]byte) ([][32]byte, error) {
 	if f.invalidationErr != nil {
 		return nil, f.invalidationErr
 	}
@@ -539,7 +539,7 @@ func Test_NotifyForkchoiceUpdate_InvalidRecoveryErrors(t *testing.T) {
 			require.NoError(t, err)
 			f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 			f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-			f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+			f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 			recoveryErr := errors.New("temporary " + failure + " failure")
 			fc := &invalidRecoveryForkChoice{ForkChoicer: f.s.cfg.ForkChoiceStore}
 			beaconDB := &invalidRecoveryDB{HeadAccessDatabase: f.s.cfg.BeaconDB, root: f.blks[0].Root()}
@@ -575,7 +575,7 @@ func Test_NotifyForkchoiceUpdate_InvalidRecoveryErrors(t *testing.T) {
 			require.Equal(t, true, errors.Is(err, verification.ErrInvalid))
 			require.Equal(t, true, IsInvalidBlock(err))
 			require.Equal(t, f.blks[1].Root(), InvalidBlockRoot(err))
-			require.Equal(t, bytesutil.ToBytes32(validPayload.BlockHash()), InvalidBlockLVH(err))
+			require.Equal(t, bytesutil.ToBytes64(validPayload.BlockHash()), InvalidBlockLVH(err))
 			if failure != "invalidation" {
 				require.DeepEqual(t, [][32]byte{f.blks[1].Root()}, InvalidAncestorRoots(err))
 				require.Equal(t, false, fc.HasNode(f.blks[1].Root()))
@@ -596,14 +596,14 @@ func Test_NotifyNewPayload(t *testing.T) {
 			Body: &qrysmpb.BeaconBlockBodyZond{
 				ExecutionPayload: &v1.ExecutionPayloadZond{
 					BlockNumber:   1,
-					ParentHash:    make([]byte, fieldparams.RootLength),
+					ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 					FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 					StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    make([]byte, fieldparams.RootLength),
 					BaseFeePerGas: make([]byte, fieldparams.RootLength),
-					BlockHash:     make([]byte, fieldparams.RootLength),
+					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				},
 			},
 		},
@@ -662,14 +662,14 @@ func Test_NotifyNewPayload(t *testing.T) {
 					Block: &qrysmpb.BeaconBlockZond{
 						Body: &qrysmpb.BeaconBlockBodyZond{
 							ExecutionPayload: &v1.ExecutionPayloadZond{
-								ParentHash:    make([]byte, fieldparams.RootLength),
+								ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 								FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 								StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 								ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 								LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 								PrevRandao:    make([]byte, fieldparams.RootLength),
 								BaseFeePerGas: make([]byte, fieldparams.RootLength),
-								BlockHash:     make([]byte, fieldparams.RootLength),
+								BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 							},
 						},
 					},
@@ -688,7 +688,7 @@ func Test_NotifyNewPayload(t *testing.T) {
 					Block: &qrysmpb.BeaconBlockZond{
 						Body: &qrysmpb.BeaconBlockBodyZond{
 							ExecutionPayload: &v1.ExecutionPayloadZond{
-								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength),
+								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength),
 							},
 						},
 					},
@@ -707,7 +707,7 @@ func Test_NotifyNewPayload(t *testing.T) {
 					Block: &qrysmpb.BeaconBlockZond{
 						Body: &qrysmpb.BeaconBlockBodyZond{
 							ExecutionPayload: &v1.ExecutionPayloadZond{
-								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength),
+								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength),
 							},
 						},
 					},
@@ -727,7 +727,7 @@ func Test_NotifyNewPayload(t *testing.T) {
 					Block: &qrysmpb.BeaconBlockZond{
 						Body: &qrysmpb.BeaconBlockBodyZond{
 							ExecutionPayload: &v1.ExecutionPayloadZond{
-								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength),
+								ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength),
 							},
 						},
 					},
@@ -743,15 +743,15 @@ func Test_NotifyNewPayload(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := &mockExecution.EngineClient{ErrNewPayload: tt.newPayloadErr, BlockByHashMap: map[[32]byte]*v1.ExecutionBlock{}}
-			e.BlockByHashMap[[32]byte{'a'}] = &v1.ExecutionBlock{
+			e := &mockExecution.EngineClient{ErrNewPayload: tt.newPayloadErr, BlockByHashMap: map[[64]byte]*v1.ExecutionBlock{}}
+			e.BlockByHashMap[[64]byte{'a'}] = &v1.ExecutionBlock{
 				Header: gqrltypes.Header{
-					ParentHash: common.BytesToHash([]byte("b")),
+					ParentHash: common.BytesToHash512([]byte("b")),
 				},
 			}
-			e.BlockByHashMap[[32]byte{'b'}] = &v1.ExecutionBlock{
+			e.BlockByHashMap[[64]byte{'b'}] = &v1.ExecutionBlock{
 				Header: gqrltypes.Header{
-					ParentHash: common.BytesToHash([]byte("3")),
+					ParentHash: common.BytesToHash512([]byte("3")),
 				},
 			}
 			service.cfg.ExecutionEngineCaller = e
@@ -785,22 +785,22 @@ func Test_NotifyNewPayload_SetOptimisticToValid(t *testing.T) {
 		Block: &qrysmpb.BeaconBlockZond{
 			Body: &qrysmpb.BeaconBlockBodyZond{
 				ExecutionPayload: &v1.ExecutionPayloadZond{
-					ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength),
+					ParentHash: bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength),
 				},
 			},
 		},
 	}
 	zondBlk, err := consensusblocks.NewSignedBeaconBlock(blk)
 	require.NoError(t, err)
-	e := &mockExecution.EngineClient{BlockByHashMap: map[[32]byte]*v1.ExecutionBlock{}}
-	e.BlockByHashMap[[32]byte{'a'}] = &v1.ExecutionBlock{
+	e := &mockExecution.EngineClient{BlockByHashMap: map[[64]byte]*v1.ExecutionBlock{}}
+	e.BlockByHashMap[[64]byte{'a'}] = &v1.ExecutionBlock{
 		Header: gqrltypes.Header{
-			ParentHash: common.BytesToHash([]byte("b")),
+			ParentHash: common.BytesToHash512([]byte("b")),
 		},
 	}
-	e.BlockByHashMap[[32]byte{'b'}] = &v1.ExecutionBlock{
+	e.BlockByHashMap[[64]byte{'b'}] = &v1.ExecutionBlock{
 		Header: gqrltypes.Header{
-			ParentHash: common.BytesToHash([]byte("3")),
+			ParentHash: common.BytesToHash512([]byte("3")),
 		},
 	}
 	service.cfg.ExecutionEngineCaller = e
@@ -832,9 +832,9 @@ func Test_reportInvalidBlock(t *testing.T) {
 	require.NoError(t, fcs.InsertNode(ctx, st, root))
 
 	require.NoError(t, fcs.SetOptimisticToValid(ctx, [32]byte{'A'}))
-	err = service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [32]byte{'a'})
+	err = service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [64]byte{'a'})
 	require.Equal(t, IsInvalidBlock(err), true)
-	require.Equal(t, InvalidBlockLVH(err), [32]byte{'a'})
+	require.Equal(t, InvalidBlockLVH(err), [64]byte{'a'})
 	invalidRoots := InvalidAncestorRoots(err)
 	require.Equal(t, 3, len(invalidRoots))
 	require.Equal(t, [32]byte{'D'}, invalidRoots[0])
@@ -876,13 +876,13 @@ func Test_pruneInvalidBlock_UnderForkchoiceLock(t *testing.T) {
 	go func() {
 		fcs.Lock()
 		defer fcs.Unlock()
-		done <- service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [32]byte{'a'})
+		done <- service.pruneInvalidBlock(ctx, [32]byte{'D'}, [32]byte{'C'}, [64]byte{'a'})
 	}()
 
 	select {
 	case err := <-done:
 		require.Equal(t, true, IsInvalidBlock(err))
-		require.Equal(t, [32]byte{'a'}, InvalidBlockLVH(err))
+		require.Equal(t, [64]byte{'a'}, InvalidBlockLVH(err))
 		require.Equal(t, 3, len(InvalidAncestorRoots(err)))
 	case <-time.After(15 * time.Second):
 		t.Fatal("pruneInvalidBlock deadlocked while the forkchoice lock was held")
@@ -1119,10 +1119,10 @@ func TestService_getPayloadHash(t *testing.T) {
 
 	h, err := service.getPayloadHash(ctx, r[:])
 	require.NoError(t, err)
-	require.DeepEqual(t, params.BeaconConfig().ZeroHash, h)
+	require.DeepEqual(t, [64]byte{}, h)
 
 	bb := util.NewBeaconBlockZond()
-	h = [32]byte{'a'}
+	h = [64]byte{'a'}
 	bb.Block.Body.ExecutionPayload.BlockHash = h[:]
 	r, err = b.Block.HashTreeRoot()
 	require.NoError(t, err)
@@ -1132,5 +1132,5 @@ func TestService_getPayloadHash(t *testing.T) {
 
 	h, err = service.getPayloadHash(ctx, r[:])
 	require.NoError(t, err)
-	require.DeepEqual(t, [32]byte{'a'}, h)
+	require.DeepEqual(t, [64]byte{'a'}, h)
 }

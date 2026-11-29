@@ -19,7 +19,7 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot:  FillByteSlice(32, 6),
 				DepositCount: 7,
-				BlockHash:    FillByteSlice(32, 8),
+				BlockHash:    FillByteSlice(64, 8),
 			},
 			Graffiti: FillByteSlice(32, 9),
 			ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -221,7 +221,7 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 				SyncCommitteeSignatures: [][]byte{FillByteSlice(4627, 111)},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    FillByteSlice(32, 112),
+				ParentHash:    FillByteSlice(64, 112),
 				FeeRecipient:  FillByteSlice(fieldparams.FeeRecipientLength, 113),
 				StateRoot:     FillByteSlice(64, 114),
 				ReceiptsRoot:  FillByteSlice(64, 115),
@@ -233,7 +233,7 @@ func GenerateProtoZondBeaconBlock() *qrysmpb.BeaconBlockZond {
 				Timestamp:     121,
 				ExtraData:     FillByteSlice(32, 122),
 				BaseFeePerGas: FillByteSlice(32, 123),
-				BlockHash:     FillByteSlice(32, 124),
+				BlockHash:     FillByteSlice(64, 124),
 				Transactions: [][]byte{
 					FillByteSlice(32, 125),
 					FillByteSlice(32, 126),
@@ -268,7 +268,7 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 			ExecutionData: &apimiddleware.ExecutionDataJson{
 				DepositRoot:  FillEncodedByteSlice(32, 6),
 				DepositCount: "7",
-				BlockHash:    FillEncodedByteSlice(32, 8),
+				BlockHash:    FillEncodedByteSlice(64, 8),
 			},
 			Graffiti: FillEncodedByteSlice(32, 9),
 			ProposerSlashings: []*apimiddleware.ProposerSlashingJson{
@@ -470,7 +470,7 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 				SyncCommitteeSignatures: []string{FillEncodedByteSlice(4627, 111)},
 			},
 			ExecutionPayload: &apimiddleware.ExecutionPayloadZondJson{
-				ParentHash:    FillEncodedByteSlice(32, 112),
+				ParentHash:    FillEncodedByteSlice(64, 112),
 				FeeRecipient:  FillEncodedAddress(fieldparams.FeeRecipientLength, 113),
 				StateRoot:     FillEncodedByteSlice(64, 114),
 				ReceiptsRoot:  FillEncodedByteSlice(64, 115),
@@ -482,7 +482,7 @@ func GenerateJsonZondBeaconBlock() *apimiddleware.BeaconBlockZondJson {
 				TimeStamp:     "121",
 				ExtraData:     FillEncodedByteSlice(32, 122),
 				BaseFeePerGas: bytesutil.LittleEndianBytesToBigInt(FillByteSlice(32, 123)).String(),
-				BlockHash:     FillEncodedByteSlice(32, 124),
+				BlockHash:     FillEncodedByteSlice(64, 124),
 				Transactions: []string{
 					FillEncodedByteSlice(32, 125),
 					FillEncodedByteSlice(32, 126),

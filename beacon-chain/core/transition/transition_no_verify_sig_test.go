@@ -55,7 +55,7 @@ func TestExecuteStateTransitionNoVerify_FullProcess(t *testing.T) {
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
 		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
-		BlockHash:    make([]byte, 32),
+		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
 	e := beaconState.ExecutionData()
@@ -111,7 +111,7 @@ func TestExecuteStateTransitionNoVerifySignature_CouldNotVerifyStateRoot(t *test
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
 		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
-		BlockHash:    make([]byte, 32),
+		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
 	e := beaconState.ExecutionData()

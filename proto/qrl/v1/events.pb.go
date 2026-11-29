@@ -447,7 +447,7 @@ type EventPayloadAttributeV2_BasePayloadAttribute struct {
 	ProposalSlot      github_com_theQRL_qrysm_consensus_types_primitives.Slot           `protobuf:"varint,3,opt,name=proposal_slot,json=proposalSlot,proto3" json:"proposal_slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
 	ParentBlockNumber uint64                                                            `protobuf:"varint,4,opt,name=parent_block_number,json=parentBlockNumber,proto3" json:"parent_block_number,omitempty"`
 	ParentBlockRoot   []byte                                                            `protobuf:"bytes,5,opt,name=parent_block_root,json=parentBlockRoot,proto3" json:"parent_block_root,omitempty" ssz-size:"32"`
-	ParentBlockHash   []byte                                                            `protobuf:"bytes,6,opt,name=parent_block_hash,json=parentBlockHash,proto3" json:"parent_block_hash,omitempty" ssz-size:"32"`
+	ParentBlockHash   []byte                                                            `protobuf:"bytes,6,opt,name=parent_block_hash,json=parentBlockHash,proto3" json:"parent_block_hash,omitempty" ssz-size:"64"`
 	ProposerIndex     github_com_theQRL_qrysm_consensus_types_primitives.ValidatorIndex `protobuf:"varint,7,opt,name=proposer_index,json=proposerIndex,proto3" json:"proposer_index,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"`
 	PayloadAttributes *v1.PayloadAttributesV2                                           `protobuf:"bytes,8,opt,name=payload_attributes,json=payloadAttributes,proto3" json:"payload_attributes,omitempty"`
 	unknownFields     protoimpl.UnknownFields
@@ -567,7 +567,7 @@ const file_proto_qrl_v1_events_proto_rawDesc = "" +
 	"\rproposal_slot\x18\x03 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\fproposalSlot\x12.\n" +
 	"\x13parent_block_number\x18\x04 \x01(\x04R\x11parentBlockNumber\x122\n" +
 	"\x11parent_block_root\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fparentBlockRoot\x122\n" +
-	"\x11parent_block_hash\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fparentBlockHash\x12l\n" +
+	"\x11parent_block_hash\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0fparentBlockHash\x12l\n" +
 	"\x0eproposer_index\x18\a \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12T\n" +
 	"\x12payload_attributes\x18\b \x01(\v2%.theqrl.engine.v1.PayloadAttributesV2R\x11payloadAttributesBn\n" +
 	"\x11org.theqrl.qrl.v1B\x11BeaconEventsProtoP\x01Z$github.com/theQRL/qrysm/proto/qrl/v1\xaa\x02\rTheQRL.QRL.V1\xca\x02\rTheQRL\\QRL\\v1b\x06proto3"

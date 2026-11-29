@@ -95,14 +95,14 @@ func TestServer_GetBeaconBlock_Zond(t *testing.T) {
 				ExecutionData: genesis.Block.Body.ExecutionData,
 				SyncAggregate: &qrysmpb.SyncAggregate{SyncCommitteeBits: scBits[:], SyncCommitteeSignatures: [][]byte{}},
 				ExecutionPayload: &enginev1.ExecutionPayloadZond{
-					ParentHash:    make([]byte, fieldparams.RootLength),
+					ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 					FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 					StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    make([]byte, fieldparams.RootLength),
 					BaseFeePerGas: make([]byte, fieldparams.RootLength),
-					BlockHash:     make([]byte, fieldparams.RootLength),
+					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				},
 			},
 		},
@@ -120,14 +120,14 @@ func TestServer_GetBeaconBlock_Zond(t *testing.T) {
 	timeStamp, err := slots.ToTime(beaconState.GenesisTime(), zondSlot+1)
 	require.NoError(t, err)
 	payload := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, fieldparams.RootLength),
+		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 		PrevRandao:    random,
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
-		BlockHash:     make([]byte, fieldparams.RootLength),
+		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),
 		ExtraData:     make([]byte, 0),
 		BlockNumber:   1,
@@ -352,7 +352,7 @@ func TestProposer_PendingDeposits_ExecutionDataVoteOK(t *testing.T) {
 
 	var votes []*qrysmpb.ExecutionData
 
-	blockHash := make([]byte, 32)
+	blockHash := make([]byte, 64)
 	copy(blockHash, "0x1")
 	vote := &qrysmpb.ExecutionData{
 		DepositRoot:  make([]byte, 32),
@@ -364,7 +364,7 @@ func TestProposer_PendingDeposits_ExecutionDataVoteOK(t *testing.T) {
 		votes = append(votes, vote)
 	}
 
-	blockHash = make([]byte, 32)
+	blockHash = make([]byte, 64)
 	copy(blockHash, "0x0")
 	beaconState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
@@ -430,7 +430,7 @@ func TestProposer_PendingDeposits_OutsideExecutionFollowWindow(t *testing.T) {
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:   bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:   bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot: make([]byte, 32),
 		},
 		ExecutionDepositIndex: 2,
@@ -559,7 +559,7 @@ func TestProposer_PendingDeposits_FollowsCorrectExecutionBlock(t *testing.T) {
 	var votes []*qrysmpb.ExecutionData
 
 	vote := &qrysmpb.ExecutionData{
-		BlockHash:    bytesutil.PadTo([]byte("0x1"), 32),
+		BlockHash:    bytesutil.PadTo([]byte("0x1"), 64),
 		DepositRoot:  make([]byte, 32),
 		DepositCount: 7,
 	}
@@ -698,7 +698,7 @@ func TestProposer_PendingDeposits_CantReturnBelowStateExecutionDepositIndex(t *t
 	beaconState, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, beaconState.SetExecutionData(&qrysmpb.ExecutionData{
-		BlockHash:    bytesutil.PadTo([]byte("0x0"), 32),
+		BlockHash:    bytesutil.PadTo([]byte("0x0"), 64),
 		DepositRoot:  make([]byte, 32),
 		DepositCount: 100,
 	}))
@@ -803,7 +803,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanMax(t *testing.T) {
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:    bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot:  make([]byte, 32),
 			DepositCount: 100,
 		},
@@ -907,7 +907,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanDepositCount(t *testing.T) {
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:    bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot:  make([]byte, 32),
 			DepositCount: 5,
 		},
@@ -1011,7 +1011,7 @@ func TestProposer_DepositTrie_UtilizesCachedFinalizedDeposits(t *testing.T) {
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:    bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot:  make([]byte, 32),
 			DepositCount: 4,
 		},
@@ -1135,7 +1135,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:    bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot:  make([]byte, 32),
 			DepositCount: 4,
 		},
@@ -1233,7 +1233,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 	// Mutate it since its a pointer
 	d[0].Deposit.Data.WithdrawalRecipient = invalidWithdrawalRecipient[:]
 	// Insert junk to corrupt trie.
-	err = depositCache.InsertFinalizedDeposits(ctx, 2, [32]byte{}, 0)
+	err = depositCache.InsertFinalizedDeposits(ctx, 2, [64]byte{}, 0)
 	require.NoError(t, err)
 
 	// Add original back
@@ -1677,7 +1677,7 @@ func TestProposer_ExecutionData_MajorityVote(t *testing.T) {
 
 		hash := majorityVoteExecutionData.BlockHash
 
-		expectedHash := make([]byte, 32)
+		expectedHash := make([]byte, 64)
 		copy(expectedHash, "second")
 		assert.DeepEqual(t, expectedHash, hash)
 	})
@@ -1707,7 +1707,7 @@ func TestProposer_ExecutionData_MajorityVote(t *testing.T) {
 
 		hash := majorityVoteExecutionData.BlockHash
 
-		expectedHash := make([]byte, 32)
+		expectedHash := make([]byte, 64)
 		copy(expectedHash, "latest")
 		assert.DeepEqual(t, expectedHash, hash)
 	})
@@ -1877,7 +1877,7 @@ func TestProposer_ExecutionData_MajorityVote(t *testing.T) {
 
 		hash := majorityVoteExecutionData.BlockHash
 
-		expectedHash := make([]byte, 32)
+		expectedHash := make([]byte, 64)
 		copy(expectedHash, "first")
 		assert.DeepEqual(t, expectedHash, hash)
 	})
@@ -2044,7 +2044,7 @@ func TestProposer_Deposits_ReturnsEmptyList_IfLatestExecutionDataEqGenesisExecut
 
 	beaconState, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		ExecutionData: &qrysmpb.ExecutionData{
-			BlockHash:   bytesutil.PadTo([]byte("0x0"), 32),
+			BlockHash:   bytesutil.PadTo([]byte("0x0"), 64),
 			DepositRoot: make([]byte, 32),
 		},
 		ExecutionDepositIndex: 2,
@@ -2577,14 +2577,14 @@ func TestServer_BuildBlockParallel_PayloadWithdrawalsUnaffectedBySlashingSelecti
 			engine := &recordingEngine{EngineClient: &mockExecution.EngineClient{
 				PayloadIDBytes: &enginev1.PayloadIDBytes{1},
 				ExecutionPayloadZond: &enginev1.ExecutionPayloadZond{
-					ParentHash:    make([]byte, fieldparams.RootLength),
+					ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 					FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 					StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 					PrevRandao:    random,
 					BaseFeePerGas: make([]byte, fieldparams.RootLength),
-					BlockHash:     make([]byte, fieldparams.RootLength),
+					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 					Transactions:  make([][]byte, 0),
 					ExtraData:     make([]byte, 0),
 					BlockNumber:   1,

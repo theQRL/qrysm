@@ -47,14 +47,14 @@ func TestFix_WithdrawalBearingEmptyPayloadRejected(t *testing.T) {
 	// its default empty execution header, so execution is not yet enabled: exactly
 	// the condition under which the bug misclassified this payload as empty.
 	base.Block.Body.ExecutionPayload = &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, 64),
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
 		PrevRandao:    make([]byte, 32),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 		Withdrawals:   []*enginev1.Withdrawal{{Index: 999, ValidatorIndex: 0, Address: make([]byte, 64), Amount: 1}},
 	}
 

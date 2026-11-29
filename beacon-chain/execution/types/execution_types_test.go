@@ -20,7 +20,7 @@ func TestRoundtrip_HeaderInfo(t *testing.T) {
 			name: "normal header object",
 			hInfo: HeaderInfo{
 				Number: big.NewInt(1000),
-				Hash:   common.Hash{239, 10, 13, 71, 156, 192, 23, 93, 73, 154, 255, 209, 163, 204, 129, 12, 179, 183, 65, 70, 205, 200, 57, 12, 17, 211, 209, 4, 104, 133, 73, 86},
+				Hash:   common.Hash512{239, 10, 13, 71, 156, 192, 23, 93, 73, 154, 255, 209, 163, 204, 129, 12, 179, 183, 65, 70, 205, 200, 57, 12, 17, 211, 209, 4, 104, 133, 73, 86},
 				Time:   1000,
 			},
 			wantErr: false,
@@ -29,7 +29,7 @@ func TestRoundtrip_HeaderInfo(t *testing.T) {
 			name: "large header object",
 			hInfo: HeaderInfo{
 				Number: big.NewInt(10023982389238920),
-				Hash:   common.Hash{192, 19, 18, 71, 156, 239, 23, 93, 73, 17, 255, 209, 163, 204, 129, 12, 179, 129, 65, 70, 209, 200, 57, 12, 17, 211, 209, 4, 104, 57, 73, 86},
+				Hash:   common.Hash512{192, 19, 18, 71, 156, 239, 23, 93, 73, 17, 255, 209, 163, 204, 129, 12, 179, 129, 65, 70, 209, 200, 57, 12, 17, 211, 209, 4, 104, 57, 73, 86},
 				Time:   math.MaxUint64,
 			},
 			wantErr: false,
@@ -37,7 +37,7 @@ func TestRoundtrip_HeaderInfo(t *testing.T) {
 		{
 			name: "missing number",
 			hInfo: HeaderInfo{
-				Hash: common.Hash{192, 19, 18, 71, 156, 239, 23, 93, 73, 17, 255, 209, 163, 204, 129, 12, 179, 129, 65, 70, 209, 200, 57, 12, 17, 211, 209, 4, 104, 57, 73, 86},
+				Hash: common.Hash512{192, 19, 18, 71, 156, 239, 23, 93, 73, 17, 255, 209, 163, 204, 129, 12, 179, 129, 65, 70, 209, 200, 57, 12, 17, 211, 209, 4, 104, 57, 73, 86},
 				Time: math.MaxUint64,
 			},
 			wantErr: true,

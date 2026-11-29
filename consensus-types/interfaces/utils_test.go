@@ -23,7 +23,7 @@ func TestBeaconBlockHeaderFromBlock(t *testing.T) {
 		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				BlockHash:    bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
 				DepositCount: 1,
 			},
@@ -39,7 +39,7 @@ func TestBeaconBlockHeaderFromBlock(t *testing.T) {
 				SyncCommitteeSignatures: [][]byte{},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    bytesutil.PadTo([]byte("parent root"), hashLen),
+				ParentHash:    bytesutil.PadTo([]byte("parent root"), field_params.ExecutionBlockHashLength),
 				FeeRecipient:  bytesutil.PadTo([]byte("fee recipient"), field_params.FeeRecipientLength),
 				StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 				ReceiptsRoot:  bytesutil.PadTo([]byte("receipts root"), 2*hashLen),
@@ -47,7 +47,7 @@ func TestBeaconBlockHeaderFromBlock(t *testing.T) {
 				PrevRandao:    bytesutil.PadTo([]byte("prev randao"), hashLen),
 				ExtraData:     bytesutil.PadTo([]byte("extra data"), hashLen),
 				BaseFeePerGas: bytesutil.PadTo([]byte("base fee per gas"), hashLen),
-				BlockHash:     bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:     bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},
@@ -77,7 +77,7 @@ func TestBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				BlockHash:    bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
 				DepositCount: 1,
 			},
@@ -93,7 +93,7 @@ func TestBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 				SyncCommitteeSignatures: [][]byte{},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    bytesutil.PadTo([]byte("parent root"), hashLen),
+				ParentHash:    bytesutil.PadTo([]byte("parent root"), field_params.ExecutionBlockHashLength),
 				FeeRecipient:  bytesutil.PadTo([]byte("fee recipient"), field_params.FeeRecipientLength),
 				StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 				ReceiptsRoot:  bytesutil.PadTo([]byte("receipts root"), 2*hashLen),
@@ -101,7 +101,7 @@ func TestBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 				PrevRandao:    bytesutil.PadTo([]byte("prev randao"), hashLen),
 				ExtraData:     bytesutil.PadTo([]byte("extra data"), hashLen),
 				BaseFeePerGas: bytesutil.PadTo([]byte("base fee per gas"), hashLen),
-				BlockHash:     bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:     bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},
@@ -145,7 +145,7 @@ func TestSignedBeaconBlockHeaderFromBlock(t *testing.T) {
 		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				BlockHash:    bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
 				DepositCount: 1,
 			},
@@ -160,7 +160,7 @@ func TestSignedBeaconBlockHeaderFromBlock(t *testing.T) {
 				SyncCommitteeBits: bitfield.NewBitvector128(),
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    bytesutil.PadTo([]byte("parent root"), hashLen),
+				ParentHash:    bytesutil.PadTo([]byte("parent root"), field_params.ExecutionBlockHashLength),
 				FeeRecipient:  bytesutil.PadTo([]byte("fee recipient"), field_params.FeeRecipientLength),
 				StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 				ReceiptsRoot:  bytesutil.PadTo([]byte("receipts root"), 2*hashLen),
@@ -168,7 +168,7 @@ func TestSignedBeaconBlockHeaderFromBlock(t *testing.T) {
 				PrevRandao:    bytesutil.PadTo([]byte("prev randao"), hashLen),
 				ExtraData:     bytesutil.PadTo([]byte("extra data"), hashLen),
 				BaseFeePerGas: bytesutil.PadTo([]byte("base fee per gas"), hashLen),
-				BlockHash:     bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:     bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},
@@ -202,7 +202,7 @@ func TestSignedBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 		StateRoot:     bytesutil.PadTo([]byte("state root"), hashLen),
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				BlockHash:    bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:    bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				DepositRoot:  bytesutil.PadTo([]byte("deposit root"), hashLen),
 				DepositCount: 1,
 			},
@@ -218,7 +218,7 @@ func TestSignedBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 				SyncCommitteeSignatures: [][]byte{},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    bytesutil.PadTo([]byte("parent root"), hashLen),
+				ParentHash:    bytesutil.PadTo([]byte("parent root"), field_params.ExecutionBlockHashLength),
 				FeeRecipient:  bytesutil.PadTo([]byte("fee recipient"), field_params.FeeRecipientLength),
 				StateRoot:     bytesutil.PadTo([]byte("state root"), 2*hashLen),
 				ReceiptsRoot:  bytesutil.PadTo([]byte("receipts root"), 2*hashLen),
@@ -226,7 +226,7 @@ func TestSignedBeaconBlockHeaderFromBlockInterface(t *testing.T) {
 				PrevRandao:    bytesutil.PadTo([]byte("prev randao"), hashLen),
 				ExtraData:     bytesutil.PadTo([]byte("extra data"), hashLen),
 				BaseFeePerGas: bytesutil.PadTo([]byte("base fee per gas"), hashLen),
-				BlockHash:     bytesutil.PadTo([]byte("block hash"), hashLen),
+				BlockHash:     bytesutil.PadTo([]byte("block hash"), field_params.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},

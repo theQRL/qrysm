@@ -27,13 +27,13 @@ type EngineClient struct {
 	ErrForkchoiceUpdated        error
 	ErrNewPayload               error
 	ErrGetPayload               error
-	ExecutionPayloadByBlockHash map[[32]byte]*pb.ExecutionPayloadZond
-	BlockByHashMap              map[[32]byte]*pb.ExecutionBlock
+	ExecutionPayloadByBlockHash map[[64]byte]*pb.ExecutionPayloadZond
+	BlockByHashMap              map[[64]byte]*pb.ExecutionBlock
 	NumReconstructedPayloads    uint64
 	TerminalBlockHash           []byte
 	TerminalBlockHashExists     bool
 	BuilderOverride             bool
-	OverrideValidHash           [32]byte
+	OverrideValidHash           [64]byte
 	BlockValue                  uint64
 }
 
@@ -46,7 +46,7 @@ func (e *EngineClient) NewPayload(_ context.Context, _ interfaces.ExecutionData,
 func (e *EngineClient) ForkchoiceUpdated(
 	_ context.Context, fcs *pb.ForkchoiceState, _ payloadattribute.Attributer,
 ) (*pb.PayloadIDBytes, []byte, error) {
-	if e.OverrideValidHash != [32]byte{} && bytesutil.ToBytes32(fcs.HeadBlockHash) == e.OverrideValidHash {
+	if e.OverrideValidHash != [64]byte{} && bytesutil.ToBytes64(fcs.HeadBlockHash) == e.OverrideValidHash {
 		return e.PayloadIDBytes, e.ForkChoiceUpdatedResp, nil
 	}
 	return e.PayloadIDBytes, e.ForkChoiceUpdatedResp, e.ErrForkchoiceUpdated
@@ -67,7 +67,7 @@ func (e *EngineClient) LatestExecutionBlock(_ context.Context) (*pb.ExecutionBlo
 }
 
 // ExecutionBlockByHash --
-func (e *EngineClient) ExecutionBlockByHash(_ context.Context, h common.Hash, _ bool) (*pb.ExecutionBlock, error) {
+func (e *EngineClient) ExecutionBlockByHash(_ context.Context, h common.Hash512, _ bool) (*pb.ExecutionBlock, error) {
 	b, ok := e.BlockByHashMap[h]
 	if !ok {
 		return nil, errors.New("block not found")
@@ -86,7 +86,7 @@ func (e *EngineClient) ReconstructFullBlock(
 	if err != nil {
 		return nil, err
 	}
-	payload, ok := e.ExecutionPayloadByBlockHash[bytesutil.ToBytes32(header.BlockHash())]
+	payload, ok := e.ExecutionPayloadByBlockHash[bytesutil.ToBytes64(header.BlockHash())]
 	if !ok {
 		return nil, errors.New("block not found")
 	}

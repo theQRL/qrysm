@@ -453,7 +453,7 @@ func genExecutionData() *v1alpha1.ExecutionData {
 	return &v1alpha1.ExecutionData{
 		DepositRoot:  bytes(32),
 		DepositCount: 4,
-		BlockHash:    bytes(32),
+		BlockHash:    bytes(64),
 	}
 }
 
@@ -675,7 +675,7 @@ func genSyncCommitteeMessage() *v1alpha1.SyncCommitteeMessage {
 
 func genPayloadZond() *enginev1.ExecutionPayloadZond {
 	return &enginev1.ExecutionPayloadZond{
-		ParentHash:    bytes(32),
+		ParentHash:    bytes(64),
 		FeeRecipient:  bytes(64),
 		StateRoot:     bytes(64),
 		ReceiptsRoot:  bytes(64),
@@ -687,7 +687,7 @@ func genPayloadZond() *enginev1.ExecutionPayloadZond {
 		Timestamp:     4,
 		ExtraData:     bytes(32),
 		BaseFeePerGas: bytes(32),
-		BlockHash:     bytes(32),
+		BlockHash:     bytes(64),
 		Transactions:  [][]byte{{'a'}, {'b'}, {'c'}},
 		Withdrawals: []*enginev1.Withdrawal{
 			{
@@ -708,7 +708,7 @@ func genPayloadZond() *enginev1.ExecutionPayloadZond {
 
 func genPayloadHeaderZond() *enginev1.ExecutionPayloadHeaderZond {
 	return &enginev1.ExecutionPayloadHeaderZond{
-		ParentHash:       bytes(32),
+		ParentHash:       bytes(64),
 		FeeRecipient:     bytes(64),
 		StateRoot:        bytes(64),
 		ReceiptsRoot:     bytes(64),
@@ -720,7 +720,7 @@ func genPayloadHeaderZond() *enginev1.ExecutionPayloadHeaderZond {
 		Timestamp:        4,
 		ExtraData:        bytes(32),
 		BaseFeePerGas:    bytes(32),
-		BlockHash:        bytes(32),
+		BlockHash:        bytes(64),
 		TransactionsRoot: bytes(32),
 		WithdrawalsRoot:  bytes(32),
 	}

@@ -51,7 +51,7 @@ func TestExecuteStateTransition_FullProcess(t *testing.T) {
 	executionData := &qrysmpb.ExecutionData{
 		DepositCount: 100,
 		DepositRoot:  bytesutil.PadTo([]byte{2}, 32),
-		BlockHash:    make([]byte, 32),
+		BlockHash:    make([]byte, 64),
 	}
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch-1))
 	e := beaconState.ExecutionData()
@@ -177,7 +177,7 @@ func TestProcessBlock_IncorrectProcessExits(t *testing.T) {
 	block.Block.Body.AttesterSlashings = attesterSlashings
 	block.Block.Body.VoluntaryExits = exits
 	block.Block.Body.ExecutionData.DepositRoot = bytesutil.PadTo([]byte{2}, 32)
-	block.Block.Body.ExecutionData.BlockHash = bytesutil.PadTo([]byte{3}, 32)
+	block.Block.Body.ExecutionData.BlockHash = bytesutil.PadTo([]byte{3}, 64)
 	err = beaconState.SetSlot(beaconState.Slot() + params.BeaconConfig().MinAttestationInclusionDelay)
 	require.NoError(t, err)
 	cp := beaconState.CurrentJustifiedCheckpoint()

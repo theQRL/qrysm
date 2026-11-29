@@ -90,7 +90,7 @@ func (b *BeaconBlockZond) ToConsensus() (*qrysmpb.BeaconBlockZond, error) {
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.DepositCount")
 	}
-	blockHash, err := DecodeHexWithLength(b.Body.ExecutionData.BlockHash, common.HashLength)
+	blockHash, err := DecodeHexWithLength(b.Body.ExecutionData.BlockHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.BlockHash")
 	}
@@ -132,7 +132,7 @@ func (b *BeaconBlockZond) ToConsensus() (*qrysmpb.BeaconBlockZond, error) {
 		syncCommitteeSigs[i] = syncCommitteeSig
 	}
 
-	payloadParentHash, err := DecodeHexWithLength(b.Body.ExecutionPayload.ParentHash, common.HashLength)
+	payloadParentHash, err := DecodeHexWithLength(b.Body.ExecutionPayload.ParentHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayload.ParentHash")
 	}
@@ -180,7 +180,7 @@ func (b *BeaconBlockZond) ToConsensus() (*qrysmpb.BeaconBlockZond, error) {
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayload.BaseFeePerGas")
 	}
-	payloadBlockHash, err := DecodeHexWithLength(b.Body.ExecutionPayload.BlockHash, common.HashLength)
+	payloadBlockHash, err := DecodeHexWithLength(b.Body.ExecutionPayload.BlockHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayload.BlockHash")
 	}
@@ -341,7 +341,7 @@ func (b *BlindedBeaconBlockZond) ToConsensus() (*qrysmpb.BlindedBeaconBlockZond,
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.DepositCount")
 	}
-	blockHash, err := DecodeHexWithLength(b.Body.ExecutionData.BlockHash, common.HashLength)
+	blockHash, err := DecodeHexWithLength(b.Body.ExecutionData.BlockHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionData.BlockHash")
 	}
@@ -383,7 +383,7 @@ func (b *BlindedBeaconBlockZond) ToConsensus() (*qrysmpb.BlindedBeaconBlockZond,
 		syncCommitteeSigs[i] = syncCommitteeSig
 	}
 
-	payloadParentHash, err := DecodeHexWithLength(b.Body.ExecutionPayloadHeader.ParentHash, common.HashLength)
+	payloadParentHash, err := DecodeHexWithLength(b.Body.ExecutionPayloadHeader.ParentHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayloadHeader.ParentHash")
 	}
@@ -431,7 +431,7 @@ func (b *BlindedBeaconBlockZond) ToConsensus() (*qrysmpb.BlindedBeaconBlockZond,
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayloadHeader.BaseFeePerGas")
 	}
-	payloadBlockHash, err := DecodeHexWithMaxLength(b.Body.ExecutionPayloadHeader.BlockHash, common.HashLength)
+	payloadBlockHash, err := DecodeHexWithMaxLength(b.Body.ExecutionPayloadHeader.BlockHash, fieldparams.ExecutionBlockHashLength)
 	if err != nil {
 		return nil, NewDecodeError(err, "Body.ExecutionPayloadHeader.BlockHash")
 	}

@@ -107,7 +107,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 					ExecutionData: &qrysmpb.ExecutionData{
 						DepositRoot:  test_helpers.FillByteSlice(32, 6),
 						DepositCount: 7,
-						BlockHash:    test_helpers.FillByteSlice(32, 8),
+						BlockHash:    test_helpers.FillByteSlice(64, 8),
 					},
 					Graffiti: test_helpers.FillByteSlice(32, 9),
 					ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -311,7 +311,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 						SyncCommitteeSignatures: [][]byte{test_helpers.FillByteSlice(4627, 111)},
 					},
 					ExecutionPayloadHeader: &enginev1.ExecutionPayloadHeaderZond{
-						ParentHash:       test_helpers.FillByteSlice(32, 112),
+						ParentHash:       test_helpers.FillByteSlice(64, 112),
 						FeeRecipient:     test_helpers.FillByteSlice(fieldparams.FeeRecipientLength, 113),
 						StateRoot:        test_helpers.FillByteSlice(64, 114),
 						ReceiptsRoot:     test_helpers.FillByteSlice(64, 115),
@@ -323,7 +323,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 						Timestamp:        121,
 						ExtraData:        test_helpers.FillByteSlice(32, 122),
 						BaseFeePerGas:    test_helpers.FillByteSlice(32, 123),
-						BlockHash:        test_helpers.FillByteSlice(32, 124),
+						BlockHash:        test_helpers.FillByteSlice(64, 124),
 						TransactionsRoot: test_helpers.FillByteSlice(32, 125),
 						WithdrawalsRoot:  test_helpers.FillByteSlice(32, 126),
 					},

@@ -31,7 +31,7 @@ func New() *ForkChoice {
 		finalizedCheckpoint:           &forkchoicetypes.Checkpoint{},
 		proposerBoostRoot:             [32]byte{},
 		nodeByRoot:                    make(map[[fieldparams.RootLength]byte]*Node),
-		nodeByPayload:                 make(map[[fieldparams.RootLength]byte]*Node),
+		nodeByPayload:                 make(map[[fieldparams.ExecutionBlockHashLength]byte]*Node),
 		slashedIndices:                make(map[primitives.ValidatorIndex]bool),
 		receivedBlocksLastEpoch:       [fieldparams.SlotsPerEpoch]primitives.Slot{},
 	}
@@ -376,7 +376,7 @@ func (f *ForkChoice) FinalizedCheckpoint() *forkchoicetypes.Checkpoint {
 }
 
 // SetOptimisticToInvalid removes a block with an invalid execution payload from fork choice store
-func (f *ForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parentRoot, payloadHash [fieldparams.RootLength]byte) ([][32]byte, error) {
+func (f *ForkChoice) SetOptimisticToInvalid(ctx context.Context, root, parentRoot [fieldparams.RootLength]byte, payloadHash [fieldparams.ExecutionBlockHashLength]byte) ([][32]byte, error) {
 	return f.store.setOptimisticToInvalid(ctx, root, parentRoot, payloadHash)
 }
 
@@ -602,28 +602,28 @@ func (f *ForkChoice) CachedHeadRoot() [32]byte {
 // Reads from the Store cache because the node that resolves the root is pruned
 // at finalization, so resolving via nodeByRoot at call time can race the prune
 // and return zero (suppressing finality signalling to the execution layer).
-func (f *ForkChoice) FinalizedPayloadBlockHash() [32]byte {
+func (f *ForkChoice) FinalizedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte {
 	return f.store.finalizedPayloadBlockHash
 }
 
 // JustifiedPayloadBlockHash returns the hash of the payload at the justified checkpoint
-func (f *ForkChoice) JustifiedPayloadBlockHash() [32]byte {
+func (f *ForkChoice) JustifiedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte {
 	root := f.JustifiedCheckpoint().Root
 	node, ok := f.store.nodeByRoot[root]
 	if !ok || node == nil {
 		// This should not happen
-		return [32]byte{}
+		return [fieldparams.ExecutionBlockHashLength]byte{}
 	}
 	return node.payloadHash
 }
 
 // UnrealizedJustifiedPayloadBlockHash returns the hash of the payload at the unrealized justified checkpoint
-func (f *ForkChoice) UnrealizedJustifiedPayloadBlockHash() [32]byte {
+func (f *ForkChoice) UnrealizedJustifiedPayloadBlockHash() [fieldparams.ExecutionBlockHashLength]byte {
 	root := f.store.unrealizedJustifiedCheckpoint.Root
 	node, ok := f.store.nodeByRoot[root]
 	if !ok || node == nil {
 		// This should not happen
-		return [32]byte{}
+		return [fieldparams.ExecutionBlockHashLength]byte{}
 	}
 	return node.payloadHash
 }

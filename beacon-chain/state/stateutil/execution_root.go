@@ -29,9 +29,14 @@ func ExecutionDataRootWithHasher(executionData *qrysmpb.ExecutionData) ([32]byte
 	executionDataCountBuf := make([]byte, 8)
 	binary.LittleEndian.PutUint64(executionDataCountBuf, executionData.DepositCount)
 	fieldRoots[1] = bytesutil.ToBytes32(executionDataCountBuf)
-	if len(executionData.BlockHash) > 0 {
-		fieldRoots[2] = bytesutil.ToBytes32(executionData.BlockHash)
+	// The execution block hash is a 64-byte vector: it spans two chunks, and
+	// the root of those two chunks is the field root.
+	blockHash := bytesutil.ToBytes64(executionData.BlockHash)
+	blockHashRoot, err := ssz.BitwiseMerkleize([][32]byte{[32]byte(blockHash[:32]), [32]byte(blockHash[32:])}, 2, 2)
+	if err != nil {
+		return [32]byte{}, err
 	}
+	fieldRoots[2] = blockHashRoot
 	root, err := ssz.BitwiseMerkleize(fieldRoots, uint64(len(fieldRoots)), uint64(len(fieldRoots)))
 	if err != nil {
 		return [32]byte{}, err

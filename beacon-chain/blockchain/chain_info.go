@@ -108,8 +108,8 @@ type FinalizationFetcher interface {
 	FinalizedCheckpt() *qrysmpb.Checkpoint
 	CurrentJustifiedCheckpt() *qrysmpb.Checkpoint
 	PreviousJustifiedCheckpt() *qrysmpb.Checkpoint
-	UnrealizedJustifiedPayloadBlockHash() [32]byte
-	FinalizedBlockHash() [32]byte
+	UnrealizedJustifiedPayloadBlockHash() [field_params.ExecutionBlockHashLength]byte
+	FinalizedBlockHash() [field_params.ExecutionBlockHashLength]byte
 	InForkchoice([32]byte) bool
 	IsFinalized(ctx context.Context, blockRoot [32]byte) bool
 }

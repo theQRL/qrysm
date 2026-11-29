@@ -88,7 +88,7 @@ func TestProcessDeposits_RejectedKeysDoNotAccumulate(t *testing.T) {
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot:  make([]byte, 32),
 				DepositCount: 1,
-				BlockHash:    make([]byte, 32),
+				BlockHash:    make([]byte, 64),
 			},
 		})
 		require.NoError(t, err)

@@ -335,7 +335,7 @@ func TestRun_ConnectionFailureHealth(t *testing.T) {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
 				client := &connectionHealthClient{
-					header:    &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash{1}},
+					header:    &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash512{1}},
 					nextError: make(chan error, 1),
 				}
 				stats := &mockBSUpdater{lastBS: clientstats.BeaconNodeStats{SyncExecutionConnected: true}}
@@ -383,8 +383,8 @@ func TestInitExecutionService_ConcurrentGenesisInfo(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { require.NoError(t, s.Stop()) }()
 	defer s.executionHeadTicker.Stop()
-	s.chainStartData.ExecutionData.BlockHash = bytesutil.PadTo([]byte{1}, 32)
-	s.rpcClient = &connectionHealthClient{header: &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash{1}}}
+	s.chainStartData.ExecutionData.BlockHash = bytesutil.PadTo([]byte{1}, 64)
+	s.rpcClient = &connectionHealthClient{header: &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash512{1}}}
 	s.cfg.executionHeaderReqLimit = 1
 	s.httpLogger = &limitedLogFilter{limit: 1}
 	contractABI, err := abi.JSON(strings.NewReader(contracts.DepositContractABI))

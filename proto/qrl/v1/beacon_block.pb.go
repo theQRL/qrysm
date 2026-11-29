@@ -291,7 +291,7 @@ type ExecutionData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DepositRoot   []byte                 `protobuf:"bytes,1,opt,name=deposit_root,json=depositRoot,proto3" json:"deposit_root,omitempty" ssz-size:"32"`
 	DepositCount  uint64                 `protobuf:"varint,2,opt,name=deposit_count,json=depositCount,proto3" json:"deposit_count,omitempty"`
-	BlockHash     []byte                 `protobuf:"bytes,3,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"32"`
+	BlockHash     []byte                 `protobuf:"bytes,3,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1730,7 +1730,7 @@ const file_proto_qrl_v1_beacon_block_proto_rawDesc = "" +
 	"\fdeposit_root\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\vdepositRoot\x12#\n" +
 	"\rdeposit_count\x18\x02 \x01(\x04R\fdepositCount\x12%\n" +
 	"\n" +
-	"block_hash\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockHash\"\xc7\x02\n" +
+	"block_hash\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockHash\"\xc7\x02\n" +
 	"\x11BeaconBlockHeader\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12l\n" +
 	"\x0eproposer_index\x18\x02 \x01(\x04BE\x82\xb5\x18Agithub.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndexR\rproposerIndex\x12'\n" +

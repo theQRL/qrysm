@@ -133,7 +133,7 @@ func (vs *Server) getPayloadHeaderFromBuilder(
 	ctx, cancel := context.WithTimeout(ctx, blockBuilderTimeout)
 	defer cancel()
 
-	signedBid, err := vs.BlockBuilder.GetHeader(ctx, slot, bytesutil.ToBytes32(h.BlockHash()), pk)
+	signedBid, err := vs.BlockBuilder.GetHeader(ctx, slot, bytesutil.ToBytes64(h.BlockHash()), pk)
 	if err != nil {
 		return nil, err
 	}

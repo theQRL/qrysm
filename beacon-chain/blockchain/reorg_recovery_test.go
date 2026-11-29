@@ -94,7 +94,7 @@ func TestService_ReorgSlashingRecovery(t *testing.T) {
 						wantRoot = f.blks[1].Root()
 						f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 						f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-						f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+						f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 						f.s.UpdateHead(f.ctx, 4)
 					} else {
 						f.engine.ErrNewPayload = execution.ErrInvalidPayloadStatus
@@ -164,7 +164,7 @@ func TestService_InvalidationReorgRecovery(t *testing.T) {
 				if tc.invalidFCU {
 					f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 					f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-					f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+					f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 				} else {
 					f.engine.ErrNewPayload = execution.ErrInvalidPayloadStatus
 					f.engine.NewPayloadResp = validPayload.BlockHash()
@@ -262,11 +262,11 @@ func TestService_InvalidationReorgCompetingBranch(t *testing.T) {
 
 type recursiveInvalidationEngine struct {
 	*mockExecution.EngineClient
-	latestValid map[[32]byte][32]byte
+	latestValid map[[64]byte][64]byte
 }
 
 func (e *recursiveInvalidationEngine) ForkchoiceUpdated(ctx context.Context, fcs *enginev1.ForkchoiceState, attr payloadattribute.Attributer) (*enginev1.PayloadIDBytes, []byte, error) {
-	if valid, ok := e.latestValid[bytesutil.ToBytes32(fcs.HeadBlockHash)]; ok {
+	if valid, ok := e.latestValid[bytesutil.ToBytes64(fcs.HeadBlockHash)]; ok {
 		return nil, valid[:], execution.ErrInvalidPayloadStatus
 	}
 	return e.EngineClient.ForkchoiceUpdated(ctx, fcs, attr)
@@ -274,11 +274,11 @@ func (e *recursiveInvalidationEngine) ForkchoiceUpdated(ctx context.Context, fcs
 
 func TestService_InvalidationReorgRecursiveRecovery(t *testing.T) {
 	f := newBatchExecutionFixture(t, 3)
-	var hashes [][32]byte
+	var hashes [][64]byte
 	for _, b := range f.blks {
 		payload, err := b.Block().Body().Execution()
 		require.NoError(t, err)
-		hashes = append(hashes, bytesutil.ToBytes32(payload.BlockHash()))
+		hashes = append(hashes, bytesutil.ToBytes64(payload.BlockHash()))
 	}
 	synctest.Test(t, func(t *testing.T) {
 		t.Cleanup(synctest.Wait)
@@ -290,7 +290,7 @@ func TestService_InvalidationReorgRecursiveRecovery(t *testing.T) {
 		// too. The retained ancestry must extend through both invalidations.
 		f.s.cfg.ExecutionEngineCaller = &recursiveInvalidationEngine{
 			EngineClient: f.engine,
-			latestValid:  map[[32]byte][32]byte{hashes[2]: hashes[1], hashes[1]: hashes[0]},
+			latestValid:  map[[64]byte][64]byte{hashes[2]: hashes[1], hashes[1]: hashes[0]},
 		}
 		events := make(chan *feed.Event, 16)
 		sub := f.s.cfg.StateNotifier.StateFeed().Subscribe(events)

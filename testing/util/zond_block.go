@@ -221,8 +221,13 @@ func GenerateFullBlockZond(
 	return &qrysmpb.SignedBeaconBlockZond{Block: block, Signature: signature.Marshal()}, nil
 }
 
-func indexToHash(i uint64) [32]byte {
+func indexToHash(i uint64) [fieldparams.ExecutionBlockHashLength]byte {
 	var b [8]byte
 	binary.LittleEndian.PutUint64(b[:], i)
-	return hash.Hash(b[:])
+	first := hash.Hash(b[:])
+	second := hash.Hash(first[:])
+	var out [fieldparams.ExecutionBlockHashLength]byte
+	copy(out[:32], first[:])
+	copy(out[32:], second[:])
+	return out
 }

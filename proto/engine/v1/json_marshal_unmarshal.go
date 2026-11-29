@@ -32,7 +32,7 @@ func (b PayloadIDBytes) MarshalJSON() ([]byte, error) {
 type ExecutionBlock struct {
 	Version int
 	gqrltypes.Header
-	Hash         common.Hash              `json:"hash"`
+	Hash         common.Hash512           `json:"hash"`
 	Transactions []*gqrltypes.Transaction `json:"transactions"`
 	Withdrawals  []*Withdrawal            `json:"withdrawals"`
 }
@@ -76,10 +76,10 @@ func (e *ExecutionBlock) UnmarshalJSON(enc []byte) error {
 	if err != nil {
 		return err
 	}
-	if len(decodedHash) != common.HashLength {
-		return errors.Errorf("invalid block hash length %d, expected %d", len(decodedHash), common.HashLength)
+	if len(decodedHash) != common.Hash512Length {
+		return errors.Errorf("invalid block hash length %d, expected %d", len(decodedHash), common.Hash512Length)
 	}
-	e.Hash = common.BytesToHash(decodedHash)
+	e.Hash = common.BytesToHash512(decodedHash)
 
 	rawWithdrawals, ok := decoded["withdrawals"]
 	if !ok || rawWithdrawals == nil {
@@ -200,7 +200,7 @@ type GetPayloadV2ResponseJson struct {
 }
 
 type ExecutionPayloadZondJSON struct {
-	ParentHash    *common.Hash    `json:"parentHash"`
+	ParentHash    *common.Hash512 `json:"parentHash"`
 	FeeRecipient  *common.Address `json:"feeRecipient"`
 	StateRoot     *common.Hash512 `json:"stateRoot"`
 	ReceiptsRoot  *common.Hash512 `json:"receiptsRoot"`
@@ -212,7 +212,7 @@ type ExecutionPayloadZondJSON struct {
 	Timestamp     *hexutil.Uint64 `json:"timestamp"`
 	ExtraData     hexutil.Bytes   `json:"extraData"`
 	BaseFeePerGas string          `json:"baseFeePerGas"`
-	BlockHash     *common.Hash    `json:"blockHash"`
+	BlockHash     *common.Hash512 `json:"blockHash"`
 	Transactions  []hexutil.Bytes `json:"transactions"`
 	Withdrawals   []*Withdrawal   `json:"withdrawals"`
 }
@@ -225,11 +225,11 @@ func (e *ExecutionPayloadZond) MarshalJSON() ([]byte, error) {
 	}
 	baseFee := new(big.Int).SetBytes(bytesutil.ReverseByteOrder(e.BaseFeePerGas))
 	baseFeeHex := hexutil.EncodeBig(baseFee)
-	pHash := common.BytesToHash(e.ParentHash)
+	pHash := common.BytesToHash512(e.ParentHash)
 	sRoot := common.BytesToHash512(e.StateRoot)
 	recRoot := common.BytesToHash512(e.ReceiptsRoot)
 	prevRan := common.BytesToHash(e.PrevRandao)
-	bHash := common.BytesToHash(e.BlockHash)
+	bHash := common.BytesToHash512(e.BlockHash)
 	blockNum := hexutil.Uint64(e.BlockNumber)
 	gasLimit := hexutil.Uint64(e.GasLimit)
 	gasUsed := hexutil.Uint64(e.GasUsed)
@@ -386,16 +386,16 @@ func (p *PayloadAttributesV2) UnmarshalJSON(enc []byte) error {
 }
 
 type payloadStatusJSON struct {
-	LatestValidHash *common.Hash `json:"latestValidHash"`
-	Status          string       `json:"status"`
-	ValidationError *string      `json:"validationError"`
+	LatestValidHash *common.Hash512 `json:"latestValidHash"`
+	Status          string          `json:"status"`
+	ValidationError *string         `json:"validationError"`
 }
 
 // MarshalJSON --
 func (p *PayloadStatus) MarshalJSON() ([]byte, error) {
-	var latestHash *common.Hash
+	var latestHash *common.Hash512
 	if p.LatestValidHash != nil {
-		hash := common.Hash(bytesutil.ToBytes32(p.LatestValidHash))
+		hash := common.Hash512(bytesutil.ToBytes64(p.LatestValidHash))
 		latestHash = &hash
 	}
 	return json.Marshal(payloadStatusJSON{

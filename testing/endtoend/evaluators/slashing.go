@@ -296,7 +296,7 @@ func generateSignedBeaconBlock(
 		ProposerIndex: proposerIndex,
 		Body: &qrysmpb.BeaconBlockBodyZond{
 			ExecutionData: &qrysmpb.ExecutionData{
-				BlockHash:    bytesutil.PadTo([]byte("bad block hash"), hashLen),
+				BlockHash:    bytesutil.PadTo([]byte("bad block hash"), field_params.ExecutionBlockHashLength),
 				DepositRoot:  bytesutil.PadTo([]byte("bad deposit root"), hashLen),
 				DepositCount: 1,
 			},

@@ -6,6 +6,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/beacon-chain/verification"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
 )
 
@@ -108,14 +109,14 @@ type invalidBlock struct {
 	invalidAncestorRoots [][32]byte
 	error
 	root          [32]byte
-	lastValidHash [32]byte
+	lastValidHash [fieldparams.ExecutionBlockHashLength]byte
 }
 
 type invalidBlockError interface {
 	Error() string
 	InvalidAncestorRoots() [][32]byte
 	BlockRoot() [32]byte
-	LastValidHash() [32]byte
+	LastValidHash() [fieldparams.ExecutionBlockHashLength]byte
 }
 
 // BlockRoot returns the invalid block root.
@@ -124,7 +125,7 @@ func (e invalidBlock) BlockRoot() [32]byte {
 }
 
 // LastValidHash returns the last valid hash root.
-func (e invalidBlock) LastValidHash() [32]byte {
+func (e invalidBlock) LastValidHash() [fieldparams.ExecutionBlockHashLength]byte {
 	return e.lastValidHash
 }
 
@@ -153,15 +154,15 @@ func (e invalidBlock) Unwrap() error {
 }
 
 // InvalidBlockLVH returns the invalid block last valid hash root. If the error
-// doesn't have a last valid hash, [32]byte{} is returned.
-func InvalidBlockLVH(e error) [32]byte {
+// doesn't have a last valid hash, the zero hash is returned.
+func InvalidBlockLVH(e error) [fieldparams.ExecutionBlockHashLength]byte {
 	if e == nil {
-		return [32]byte{}
+		return [fieldparams.ExecutionBlockHashLength]byte{}
 	}
 	var d invalidBlockError
 	ok := errors.As(e, &d)
 	if !ok {
-		return [32]byte{}
+		return [fieldparams.ExecutionBlockHashLength]byte{}
 	}
 	return d.LastValidHash()
 }

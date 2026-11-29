@@ -480,7 +480,7 @@ func TestStore_PruneSameRootAtLaterEpoch(t *testing.T) {
 	require.Equal(t, true, f.HasNode(c))
 	require.Equal(t, 1, len(f.store.treeRootNode.children))
 	require.Equal(t, c, f.store.treeRootNode.children[0].root)
-	_, exists := f.store.nodeByPayload[b]
+	_, exists := f.store.nodeByPayload[toPayloadHash(b)]
 	require.Equal(t, false, exists)
 	head, err := f.Head(ctx)
 	require.NoError(t, err)
@@ -543,7 +543,7 @@ func TestSetOptimisticToInvalid_UnrealizedCheckpointRecovery(t *testing.T) {
 	// This finalization is observed only on the invalid branch, even though
 	// its root is a valid common ancestor that will survive invalidation.
 	require.DeepEqual(t, &forkchoicetypes.Checkpoint{Epoch: 1, Root: j}, f.store.unrealizedFinalizedCheckpoint)
-	_, err := f.SetOptimisticToInvalid(ctx, bad, j, j)
+	_, err := f.SetOptimisticToInvalid(ctx, bad, j, toPayloadHash(j))
 	require.NoError(t, err)
 	require.Equal(t, true, f.HasNode(f.JustifiedCheckpoint().Root))
 	require.DeepEqual(t, &forkchoicetypes.Checkpoint{Epoch: 2, Root: good}, f.store.unrealizedJustifiedCheckpoint)

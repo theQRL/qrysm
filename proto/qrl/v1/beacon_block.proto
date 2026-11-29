@@ -104,9 +104,9 @@ message ExecutionData {
     // including the deposits in this block.
     uint64 deposit_count = 2;
 
-    // The 32 byte block hash of the QRL execution block considered for deposit
+    // The 64 byte block hash of the QRL execution block considered for deposit
     // inclusion.
-    bytes block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 // A beacon block header is essentially a beacon block with only a reference to

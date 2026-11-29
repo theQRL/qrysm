@@ -352,7 +352,7 @@ func TestService_ReceiveBlockBatch_HeadSelection(t *testing.T) {
 				// Only an FCU for the winning branch will mark it valid.
 				payload, err := branch.Block().Body().Execution()
 				require.NoError(t, err)
-				s.cfg.ExecutionEngineCaller.(*mockExecution.EngineClient).OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+				s.cfg.ExecutionEngineCaller.(*mockExecution.EngineClient).OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 			}
 
 			require.NoError(t, s.ReceiveBlockBatch(ctx, []blocks.ROBlock{batchBlock}))
@@ -555,7 +555,7 @@ func TestService_ReceiveBlockBatch_FinalizedVotes(t *testing.T) {
 			f := newBatchExecutionFixture(t, 26)
 			payload, err := f.blks[2].Block().Body().Execution()
 			require.NoError(t, err)
-			f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes32(payload.BlockHash())}
+			f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes64(payload.BlockHash())}
 			validThrough := primitives.Slot(3)
 			if validateHead {
 				f.engine.ErrForkchoiceUpdated = nil
@@ -606,11 +606,11 @@ func requireBlockEventOptimism(t *testing.T, events <-chan *feed.Event, blks []b
 
 type batchMixedValidationEngine struct {
 	*mockExecution.EngineClient
-	validHash [32]byte
+	validHash [64]byte
 }
 
 func (e *batchMixedValidationEngine) NewPayload(_ context.Context, payload interfaces.ExecutionData, _ []common.Hash, _ *common.Hash) ([]byte, error) {
-	if bytesutil.ToBytes32(payload.BlockHash()) == e.validHash {
+	if bytesutil.ToBytes64(payload.BlockHash()) == e.validHash {
 		return payload.BlockHash(), nil
 	}
 	return nil, execution.ErrAcceptedSyncingPayloadStatus
@@ -622,7 +622,7 @@ func TestService_ReceiveBlockBatch_ValidatedPrefix(t *testing.T) {
 			f := newBatchExecutionFixture(t, 4)
 			payload, err := f.blks[2].Block().Body().Execution()
 			require.NoError(t, err)
-			f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes32(payload.BlockHash())}
+			f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes64(payload.BlockHash())}
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)
 				driftGenesisTime(f.s, 20, 0)
@@ -806,7 +806,7 @@ func newBatchExecutionFixture(t *testing.T, blockCount int) *batchExecutionFixtu
 
 type batchPayloadErrorEngine struct {
 	*mockExecution.EngineClient
-	failureHash [32]byte
+	failureHash [64]byte
 	payloadErr  error
 	lastValid   []byte
 	calls       int
@@ -814,7 +814,7 @@ type batchPayloadErrorEngine struct {
 
 func (e *batchPayloadErrorEngine) NewPayload(_ context.Context, payload interfaces.ExecutionData, _ []common.Hash, _ *common.Hash) ([]byte, error) {
 	e.calls++
-	if bytesutil.ToBytes32(payload.BlockHash()) == e.failureHash {
+	if bytesutil.ToBytes64(payload.BlockHash()) == e.failureHash {
 		return e.lastValid, e.payloadErr
 	}
 	return nil, execution.ErrAcceptedSyncingPayloadStatus
@@ -840,15 +840,15 @@ func TestService_ReceiveBlockBatch_InvalidPayload(t *testing.T) {
 			f := newBatchExecutionFixture(t, 5)
 			rejectedPayload, err := f.blks[tt.rejected-1].Block().Body().Execution()
 			require.NoError(t, err)
-			lvh := [32]byte{'x'}
+			lvh := [64]byte{'x'}
 			if tt.lastValid > 0 {
 				payload, err := f.blks[tt.lastValid-1].Block().Body().Execution()
 				require.NoError(t, err)
-				lvh = bytesutil.ToBytes32(payload.BlockHash())
+				lvh = bytesutil.ToBytes64(payload.BlockHash())
 			}
 			engine := &batchPayloadErrorEngine{
 				EngineClient: f.engine,
-				failureHash:  bytesutil.ToBytes32(rejectedPayload.BlockHash()),
+				failureHash:  bytesutil.ToBytes64(rejectedPayload.BlockHash()),
 				payloadErr:   execution.ErrInvalidPayloadStatus,
 				lastValid:    lvh[:],
 			}
@@ -912,7 +912,7 @@ func TestService_ReceiveBlockBatch_InvalidationEvictsCache(t *testing.T) {
 			if invalidFCU {
 				f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 				f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-				f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+				f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 			} else {
 				f.engine.ErrNewPayload = execution.ErrInvalidPayloadStatus
 				f.engine.NewPayloadResp = validPayload.BlockHash()
@@ -975,7 +975,7 @@ func TestService_ReceiveBlock_InvalidHeadCleanup(t *testing.T) {
 			require.NoError(t, err)
 			f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 			f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-			f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+			f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 			deleteErr := errors.New("temporary block deletion failure")
 			if failDelete {
 				f.s.cfg.BeaconDB = &invalidHeadCleanupDB{HeadAccessDatabase: f.s.cfg.BeaconDB, root: f.blks[2].Root(), err: deleteErr}
@@ -991,7 +991,7 @@ func TestService_ReceiveBlock_InvalidHeadCleanup(t *testing.T) {
 				require.Equal(t, true, IsInvalidBlock(err))
 				require.Equal(t, true, errors.Is(err, verification.ErrInvalid))
 				require.Equal(t, f.blks[2].Root(), InvalidBlockRoot(err))
-				require.Equal(t, bytesutil.ToBytes32(validPayload.BlockHash()), InvalidBlockLVH(err))
+				require.Equal(t, bytesutil.ToBytes64(validPayload.BlockHash()), InvalidBlockLVH(err))
 				roots := InvalidAncestorRoots(err)
 				require.Equal(t, 2, len(roots))
 				for _, b := range f.blks[1:] {
@@ -1098,7 +1098,7 @@ func TestService_ReceiveBlock_ProcessedEvent(t *testing.T) {
 			f.engine.ErrForkchoiceUpdated = tt.forkchoiceErr
 			f.engine.NewPayloadResp = payload.BlockHash()
 			f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-			f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+			f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)
 				driftGenesisTime(f.s, 20, 0)

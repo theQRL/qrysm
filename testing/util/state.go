@@ -42,7 +42,7 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 		CurrentJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, fieldparams.RootLength)},
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Fork: &qrysmpb.Fork{
 			PreviousVersion: make([]byte, 4),
@@ -63,7 +63,7 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 			Pubkeys: pubkeys,
 		},
 		LatestExecutionPayloadHeader: &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:     make([]byte, 64),
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
@@ -71,7 +71,7 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 			PrevRandao:       make([]byte, 32),
 			ExtraData:        make([]byte, 0),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, 32),
 			WithdrawalsRoot:  make([]byte, 32),
 		},

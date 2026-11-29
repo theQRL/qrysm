@@ -48,7 +48,7 @@ func TestReceiveBlockBatch_FailedPrefixHeadRecovery(t *testing.T) {
 				require.NoError(t, err)
 				f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 				f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-				f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+				f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 			}
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)
@@ -164,7 +164,7 @@ func TestReceiveBlockBatch_RetainedPrefixExecutionValidity(t *testing.T) {
 				fc := f.s.cfg.ForkChoiceStore
 				payload, err := f.blks[validSlot-1].Block().Body().Execution()
 				require.NoError(t, err)
-				f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes32(payload.BlockHash())}
+				f.s.cfg.ExecutionEngineCaller = &batchMixedValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes64(payload.BlockHash())}
 				synctest.Test(t, func(t *testing.T) {
 					t.Cleanup(synctest.Wait)
 					driftGenesisTime(f.s, 5, 0)

@@ -96,16 +96,16 @@ func TestNodeStart_Ok_registerDeterministicGenesisService(t *testing.T) {
 	set.String("suggested-fee-recipient", "Q00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006e35733c5af9B61374A128e6F85f553aF09ff89A", "fee recipient")
 	require.NoError(t, set.Set("suggested-fee-recipient", "Q00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006e35733c5af9B61374A128e6F85f553aF09ff89A"))
 	ee := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
 		PrevRandao:    make([]byte, 32),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 	}
-	genesisState, _, err := interop.GenerateGenesisStateZond(context.Background(), 0, numValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)})
+	genesisState, _, err := interop.GenerateGenesisStateZond(context.Background(), 0, numValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)})
 	require.NoError(t, err, "Could not generate genesis beacon state")
 	for i := uint64(1); i < 2; i++ {
 		var withdrawalRecipient [fieldparams.WithdrawalRecipientLength]byte

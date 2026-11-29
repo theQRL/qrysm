@@ -81,7 +81,7 @@ func (s *Store) insert(ctx context.Context,
 	block := roblock.Block()
 	slot := block.Slot()
 	parentRoot := block.ParentRoot()
-	var payloadHash [32]byte
+	var payloadHash [fieldparams.ExecutionBlockHashLength]byte
 	execution, err := block.Body().Execution()
 	if err != nil {
 		return nil, err

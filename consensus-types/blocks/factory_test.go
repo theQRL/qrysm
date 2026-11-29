@@ -162,9 +162,9 @@ func TestBuildSignedBeaconBlockFromExecutionPayload(t *testing.T) {
 		require.Equal(t, true, errors.Is(err, errNonBlindedSignedBeaconBlock))
 	})
 	t.Run("payload header root and payload root mismatch", func(t *testing.T) {
-		blockHash := bytesutil.Bytes32(1)
+		blockHash := bytesutil.PadTo(bytesutil.Bytes32(1), fieldparams.ExecutionBlockHashLength)
 		payload := &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
@@ -193,14 +193,14 @@ func TestBuildSignedBeaconBlockFromExecutionPayload(t *testing.T) {
 	})
 	t.Run("ok", func(t *testing.T) {
 		payload := &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RootLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 		}
 		wrapped, err := WrappedExecutionPayloadZond(payload, 0)
@@ -227,14 +227,14 @@ func TestBuildSignedBeaconBlockFromEmptyExecutionPayload(t *testing.T) {
 	for _, field := range []string{"matching", "default header", "block hash", "transactions root", "withdrawals root"} {
 		t.Run(field, func(t *testing.T) {
 			payload := &enginev1.ExecutionPayloadZond{
-				ParentHash:    make([]byte, fieldparams.RootLength),
+				ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 				FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 				StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 				ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 				PrevRandao:    make([]byte, fieldparams.RootLength),
 				BaseFeePerGas: make([]byte, fieldparams.RootLength),
-				BlockHash:     make([]byte, fieldparams.RootLength),
+				BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			}
 			wrapped, err := WrappedExecutionPayloadZond(payload, 0)
 			require.NoError(t, err)

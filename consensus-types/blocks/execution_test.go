@@ -150,7 +150,7 @@ func Test_executionPayloadHeaderZond_Pb(t *testing.T) {
 
 func createWrappedPayloadZond(t testing.TB) interfaces.ExecutionData {
 	payload, err := blocks.WrappedExecutionPayloadZond(&enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, fieldparams.RootLength),
+		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
@@ -162,7 +162,7 @@ func createWrappedPayloadZond(t testing.TB) interfaces.ExecutionData {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 0),
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
-		BlockHash:     make([]byte, fieldparams.RootLength),
+		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),
 		Withdrawals:   make([]*enginev1.Withdrawal, 0),
 	}, 0)
@@ -172,7 +172,7 @@ func createWrappedPayloadZond(t testing.TB) interfaces.ExecutionData {
 
 func createWrappedPayloadHeaderZond(t testing.TB) interfaces.ExecutionData {
 	payload, err := blocks.WrappedExecutionPayloadHeaderZond(&enginev1.ExecutionPayloadHeaderZond{
-		ParentHash:       make([]byte, fieldparams.RootLength),
+		ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:     make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
@@ -184,7 +184,7 @@ func createWrappedPayloadHeaderZond(t testing.TB) interfaces.ExecutionData {
 		Timestamp:        0,
 		ExtraData:        make([]byte, 0),
 		BaseFeePerGas:    make([]byte, fieldparams.RootLength),
-		BlockHash:        make([]byte, fieldparams.RootLength),
+		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, fieldparams.RootLength),
 		WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
 	}, 0)
@@ -200,14 +200,14 @@ func createWrappedPayloadHeaderZond(t testing.TB) interfaces.ExecutionData {
 func TestIsEmptyExecutionData_WithWithdrawals(t *testing.T) {
 	zeroPayload := func() *enginev1.ExecutionPayloadZond {
 		return &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 			PrevRandao:    make([]byte, fieldparams.RootLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			Withdrawals:   make([]*enginev1.Withdrawal, 0),
 		}
@@ -237,14 +237,14 @@ func TestIsEmptyExecutionData_WithWithdrawals(t *testing.T) {
 func TestIsEmptyExecutionData_HeaderWithdrawalsRoot(t *testing.T) {
 	zeroHeader := func() *enginev1.ExecutionPayloadHeaderZond {
 		return &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, fieldparams.RootLength),
+			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:     make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 			PrevRandao:       make([]byte, fieldparams.RootLength),
 			BaseFeePerGas:    make([]byte, fieldparams.RootLength),
-			BlockHash:        make([]byte, fieldparams.RootLength),
+			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, fieldparams.RootLength),
 			WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
 		}

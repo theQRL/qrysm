@@ -73,14 +73,14 @@ func setupGenesisState(tb testing.TB, count uint64) *qrysmpb.BeaconStateZond {
 		})
 		genesisState.Balances = append(genesisState.Balances, params.BeaconConfig().MaxEffectiveBalance)
 		genesisState.LatestExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, 64),
 			FeeRecipient:     make([]byte, field_params.FeeRecipientLength),
 			StateRoot:        make([]byte, 64),
 			ReceiptsRoot:     make([]byte, 64),
 			LogsBloom:        make([]byte, 256),
 			PrevRandao:       make([]byte, 32),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, 64),
 			TransactionsRoot: make([]byte, 32),
 			WithdrawalsRoot:  make([]byte, 32),
 		}

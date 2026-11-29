@@ -72,7 +72,7 @@ type EngineCaller interface {
 		ctx context.Context, state *pb.ForkchoiceState, attrs payloadattribute.Attributer,
 	) (*pb.PayloadIDBytes, []byte, error)
 	GetPayload(ctx context.Context, payloadId [8]byte, slot primitives.Slot) (interfaces.ExecutionData, bool, error)
-	ExecutionBlockByHash(ctx context.Context, hash common.Hash, withTxs bool) (*pb.ExecutionBlock, error)
+	ExecutionBlockByHash(ctx context.Context, hash common.Hash512, withTxs bool) (*pb.ExecutionBlock, error)
 }
 
 var EmptyBlockHash = errors.New("Block hash is empty 0x0000...")
@@ -224,7 +224,7 @@ func (s *Service) LatestExecutionBlock(ctx context.Context) (*pb.ExecutionBlock,
 
 // ExecutionBlockByHash fetches an execution engine block by hash by calling
 // qrl_blockByHash via JSON-RPC.
-func (s *Service) ExecutionBlockByHash(ctx context.Context, hash common.Hash, withTxs bool) (*pb.ExecutionBlock, error) {
+func (s *Service) ExecutionBlockByHash(ctx context.Context, hash common.Hash512, withTxs bool) (*pb.ExecutionBlock, error) {
 	ctx, span := trace.StartSpan(ctx, "execution-chain.engine-api-client.ExecutionBlockByHash")
 	defer span.End()
 	result := &pb.ExecutionBlock{}
@@ -234,7 +234,7 @@ func (s *Service) ExecutionBlockByHash(ctx context.Context, hash common.Hash, wi
 
 // ExecutionBlocksByHashes fetches a batch of execution engine blocks by hash by calling
 // qrl_blockByHash via JSON-RPC.
-func (s *Service) ExecutionBlocksByHashes(ctx context.Context, hashes []common.Hash, withTxs bool) ([]*pb.ExecutionBlock, error) {
+func (s *Service) ExecutionBlocksByHashes(ctx context.Context, hashes []common.Hash512, withTxs bool) ([]*pb.ExecutionBlock, error) {
 	ctx, span := trace.StartSpan(ctx, "execution-chain.engine-api-client.ExecutionBlocksByHashes")
 	defer span.End()
 	numOfHashes := len(hashes)
@@ -267,7 +267,7 @@ func (s *Service) ExecutionBlocksByHashes(ctx context.Context, hashes []common.H
 }
 
 // HeaderByHash returns the relevant header details for the provided block hash.
-func (s *Service) HeaderByHash(ctx context.Context, hash common.Hash) (*types.HeaderInfo, error) {
+func (s *Service) HeaderByHash(ctx context.Context, hash common.Hash512) (*types.HeaderInfo, error) {
 	var hdr *types.HeaderInfo
 	err := s.executionClient().CallContext(ctx, &hdr, ExecutionBlockByHashMethod, hash, false /* no transactions */)
 	if err == nil && hdr == nil {
@@ -287,7 +287,7 @@ func (s *Service) HeaderByNumber(ctx context.Context, number *big.Int) (*types.H
 }
 
 // GetPayloadBodiesByHash returns the relevant payload bodies for the provided block hash.
-func (s *Service) GetPayloadBodiesByHash(ctx context.Context, executionBlockHashes []common.Hash) ([]*pb.ExecutionPayloadBodyV1, error) {
+func (s *Service) GetPayloadBodiesByHash(ctx context.Context, executionBlockHashes []common.Hash512) ([]*pb.ExecutionPayloadBodyV1, error) {
 	ctx, span := trace.StartSpan(ctx, "execution-chain.engine-api-client.GetPayloadBodiesByHashV1")
 	defer span.End()
 
@@ -371,7 +371,7 @@ func (s *Service) ReconstructFullBlock(
 		return nil, errors.New("execution payload header in blinded block was nil")
 	}
 
-	executionBlockHash := common.BytesToHash(header.BlockHash())
+	executionBlockHash := common.BytesToHash512(header.BlockHash())
 	payload, err := s.retrievePayloadFromExecutionHash(ctx, executionBlockHash, header, blindedBlock.Version())
 	if err != nil {
 		return nil, err
@@ -392,7 +392,7 @@ func (s *Service) ReconstructFullBlockBatch(
 	if len(blindedBlocks) == 0 {
 		return []interfaces.SignedBeaconBlock{}, nil
 	}
-	executionHashes := []common.Hash{}
+	executionHashes := []common.Hash512{}
 	validExecPayloads := []int{}
 	for i, b := range blindedBlocks {
 		if err := blocks.BeaconBlockIsNil(b); err != nil {
@@ -409,7 +409,7 @@ func (s *Service) ReconstructFullBlockBatch(
 			return nil, errors.New("execution payload header in blinded block was nil")
 		}
 
-		executionBlockHash := common.BytesToHash(header.BlockHash())
+		executionBlockHash := common.BytesToHash512(header.BlockHash())
 		validExecPayloads = append(validExecPayloads, i)
 		executionHashes = append(executionHashes, executionBlockHash)
 	}
@@ -422,9 +422,9 @@ func (s *Service) ReconstructFullBlockBatch(
 	return fullBlocks, nil
 }
 
-func (s *Service) retrievePayloadFromExecutionHash(ctx context.Context, executionBlockHash common.Hash, header interfaces.ExecutionData, version int) (interfaces.ExecutionData, error) {
+func (s *Service) retrievePayloadFromExecutionHash(ctx context.Context, executionBlockHash common.Hash512, header interfaces.ExecutionData, version int) (interfaces.ExecutionData, error) {
 	if features.Get().EnableOptionalEngineMethods {
-		pBodies, err := s.GetPayloadBodiesByHash(ctx, []common.Hash{executionBlockHash})
+		pBodies, err := s.GetPayloadBodiesByHash(ctx, []common.Hash512{executionBlockHash})
 		if err != nil {
 			return nil, fmt.Errorf("could not get payload body by hash %#x: %v", executionBlockHash, err)
 		}
@@ -452,7 +452,7 @@ func (s *Service) retrievePayloadFromExecutionHash(ctx context.Context, executio
 
 func (s *Service) retrievePayloadsFromExecutionHashes(
 	ctx context.Context,
-	executionHashes []common.Hash,
+	executionHashes []common.Hash512,
 	validExecPayloads []int,
 	blindedBlocks []interfaces.ReadOnlySignedBeaconBlock) ([]interfaces.SignedBeaconBlock, error) {
 	fullBlocks := make([]interfaces.SignedBeaconBlock, len(blindedBlocks))

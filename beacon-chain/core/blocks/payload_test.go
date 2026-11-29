@@ -33,7 +33,7 @@ func Test_IsExecutionBlock(t *testing.T) {
 			name: "non-empty payload",
 			payload: func() *enginev1.ExecutionPayloadZond {
 				p := emptyPayloadZond()
-				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength)
 				return p
 			}(),
 			want: true,
@@ -99,7 +99,7 @@ func Test_IsExecutionEnabled(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength)
 				return h
 			}(),
 			want: true,
@@ -125,7 +125,7 @@ func Test_IsExecutionEnabled(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength)
 				return h
 			}(),
 			payload: func() *enginev1.ExecutionPayloadZond {
@@ -181,7 +181,7 @@ func Test_IsExecutionEnabledUsingHeader(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength)
 				return h
 			}(),
 			want: true,
@@ -207,7 +207,7 @@ func Test_IsExecutionEnabledUsingHeader(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'a'}, fieldparams.ExecutionBlockHashLength)
 				return h
 			}(),
 			payload: func() *enginev1.ExecutionPayloadZond {
@@ -272,7 +272,7 @@ func Test_ValidatePayload(t *testing.T) {
 			name: "incorrect parent hash",
 			payload: func() *enginev1.ExecutionPayloadZond {
 				h := emptyPayloadZond()
-				h.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.RootLength)
+				h.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.ExecutionBlockHashLength)
 				h.PrevRandao = random
 				h.Timestamp = uint64(ts.Unix())
 				return h
@@ -333,7 +333,7 @@ func Test_ProcessPayload(t *testing.T) {
 			name: "incorrect parent hash",
 			payload: func() *enginev1.ExecutionPayloadZond {
 				h := emptyPayloadZond()
-				h.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.RootLength)
+				h.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.ExecutionBlockHashLength)
 				h.PrevRandao = random
 				h.Timestamp = uint64(ts.Unix())
 				return h
@@ -440,7 +440,7 @@ func Test_ProcessPayloadHeader(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.ExecutionBlockHashLength)
 				p.PrevRandao = random
 				p.Timestamp = uint64(ts.Unix())
 				p.WithdrawalsRoot = wdRoot
@@ -520,7 +520,7 @@ func Test_ValidatePayloadHeader(t *testing.T) {
 				require.NoError(t, err)
 				p, ok := h.Proto().(*enginev1.ExecutionPayloadHeaderZond)
 				require.Equal(t, true, ok)
-				p.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.RootLength)
+				p.ParentHash = bytesutil.PadTo([]byte{'b'}, fieldparams.ExecutionBlockHashLength)
 				p.PrevRandao = random
 				p.Timestamp = uint64(ts.Unix())
 				return h
@@ -562,7 +562,7 @@ func Test_PayloadToHeader(t *testing.T) {
 	p.GasLimit = 1
 	p.Timestamp = 1
 
-	require.DeepSSZEqual(t, h.ParentHash, make([]byte, fieldparams.RootLength))
+	require.DeepSSZEqual(t, h.ParentHash, make([]byte, fieldparams.ExecutionBlockHashLength))
 	require.DeepSSZEqual(t, h.FeeRecipient, make([]byte, fieldparams.FeeRecipientLength))
 	require.DeepSSZEqual(t, h.StateRoot, make([]byte, fieldparams.ExecutionRootLength))
 	require.DeepSSZEqual(t, h.ReceiptsRoot, make([]byte, fieldparams.ExecutionRootLength))
@@ -570,7 +570,7 @@ func Test_PayloadToHeader(t *testing.T) {
 	require.DeepSSZEqual(t, h.PrevRandao, make([]byte, fieldparams.RootLength))
 	require.DeepSSZEqual(t, h.ExtraData, make([]byte, 0))
 	require.DeepSSZEqual(t, h.BaseFeePerGas, make([]byte, fieldparams.RootLength))
-	require.DeepSSZEqual(t, h.BlockHash, make([]byte, fieldparams.RootLength))
+	require.DeepSSZEqual(t, h.BlockHash, make([]byte, fieldparams.ExecutionBlockHashLength))
 	require.Equal(t, h.BlockNumber, uint64(0))
 	require.Equal(t, h.GasUsed, uint64(0))
 	require.Equal(t, h.GasLimit, uint64(0))
@@ -579,14 +579,14 @@ func Test_PayloadToHeader(t *testing.T) {
 
 func emptyPayloadHeaderZond() (interfaces.ExecutionData, error) {
 	return consensusblocks.WrappedExecutionPayloadHeaderZond(&enginev1.ExecutionPayloadHeaderZond{
-		ParentHash:       make([]byte, fieldparams.RootLength),
+		ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:     make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
 		PrevRandao:       make([]byte, fieldparams.RootLength),
 		BaseFeePerGas:    make([]byte, fieldparams.RootLength),
-		BlockHash:        make([]byte, fieldparams.RootLength),
+		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, fieldparams.RootLength),
 		WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
 		ExtraData:        make([]byte, 0),
@@ -595,14 +595,14 @@ func emptyPayloadHeaderZond() (interfaces.ExecutionData, error) {
 
 func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 	return &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, fieldparams.RootLength),
+		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
 		PrevRandao:    make([]byte, fieldparams.RootLength),
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
-		BlockHash:     make([]byte, fieldparams.RootLength),
+		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),
 		Withdrawals:   make([]*enginev1.Withdrawal, 0),
 		ExtraData:     make([]byte, 0),

@@ -95,7 +95,7 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 		randaoReveal: [field_params.RandaoRevealLength]byte{},
 		executionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, 32),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, 64),
 		},
 		graffiti: [32]byte{},
 		syncAggregate: &qrysmpb.SyncAggregate{
@@ -104,7 +104,7 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 		},
 		executionPayload: executionPayloadZond{
 			p: &pb.ExecutionPayloadZond{
-				ParentHash:    make([]byte, 32),
+				ParentHash:    make([]byte, 64),
 				FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 				StateRoot:     make([]byte, 64),
 				ReceiptsRoot:  make([]byte, 64),
@@ -112,7 +112,7 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 				PrevRandao:    make([]byte, 32),
 				ExtraData:     make([]byte, 32),
 				BaseFeePerGas: make([]byte, 32),
-				BlockHash:     make([]byte, 32),
+				BlockHash:     make([]byte, 64),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*pb.Withdrawal, 0),
 			},
@@ -420,14 +420,14 @@ func hydrateBeaconBlockBody() *qrysmpb.BeaconBlockBodyZond {
 		Graffiti:     make([]byte, fieldparams.RootLength),
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, fieldparams.RootLength),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		SyncAggregate: &qrysmpb.SyncAggregate{
 			SyncCommitteeBits:       make([]byte, 16),
 			SyncCommitteeSignatures: make([][]byte, 0),
 		},
 		ExecutionPayload: &pb.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
@@ -435,7 +435,7 @@ func hydrateBeaconBlockBody() *qrysmpb.BeaconBlockBodyZond {
 			PrevRandao:    make([]byte, fieldparams.RootLength),
 			ExtraData:     make([]byte, fieldparams.RootLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			Withdrawals:   make([]*pb.Withdrawal, 0),
 		},

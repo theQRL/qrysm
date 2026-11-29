@@ -111,7 +111,7 @@ func TestService_InvalidBlockCleanupDuringCacheSave(t *testing.T) {
 		// Exercise the same invalidation used for an INVALID NewPayload
 		// response, while the gossip pre-state lookup is saving old blocks.
 		f.s.cfg.ForkChoiceStore.Lock()
-		err := f.s.pruneInvalidBlock(f.ctx, f.blks[5].Root(), f.blks[4].Root(), bytesutil.ToBytes32(payload.BlockHash()))
+		err := f.s.pruneInvalidBlock(f.ctx, f.blks[5].Root(), f.blks[4].Root(), bytesutil.ToBytes64(payload.BlockHash()))
 		f.s.cfg.ForkChoiceStore.Unlock()
 		invalidResult <- err
 	}()

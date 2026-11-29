@@ -136,7 +136,7 @@ func (x *ExecutionPayloadBodyV1) GetWithdrawals() []*Withdrawal {
 
 type ExecutionPayloadZond struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ParentHash    []byte                 `protobuf:"bytes,1,opt,name=parent_hash,json=parentHash,proto3" json:"parent_hash,omitempty" ssz-size:"32"`
+	ParentHash    []byte                 `protobuf:"bytes,1,opt,name=parent_hash,json=parentHash,proto3" json:"parent_hash,omitempty" ssz-size:"64"`
 	FeeRecipient  []byte                 `protobuf:"bytes,2,opt,name=fee_recipient,json=feeRecipient,proto3" json:"fee_recipient,omitempty" ssz-size:"64"`
 	StateRoot     []byte                 `protobuf:"bytes,3,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	ReceiptsRoot  []byte                 `protobuf:"bytes,4,opt,name=receipts_root,json=receiptsRoot,proto3" json:"receipts_root,omitempty" ssz-size:"64"`
@@ -148,7 +148,7 @@ type ExecutionPayloadZond struct {
 	Timestamp     uint64                 `protobuf:"varint,10,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	ExtraData     []byte                 `protobuf:"bytes,11,opt,name=extra_data,json=extraData,proto3" json:"extra_data,omitempty" ssz-max:"32"`
 	BaseFeePerGas []byte                 `protobuf:"bytes,12,opt,name=base_fee_per_gas,json=baseFeePerGas,proto3" json:"base_fee_per_gas,omitempty" ssz-size:"32"`
-	BlockHash     []byte                 `protobuf:"bytes,13,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"32"`
+	BlockHash     []byte                 `protobuf:"bytes,13,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"64"`
 	Transactions  [][]byte               `protobuf:"bytes,14,rep,name=transactions,proto3" json:"transactions,omitempty" ssz-max:"1048576,1073741824" ssz-size:"?,?"`
 	Withdrawals   []*Withdrawal          `protobuf:"bytes,15,rep,name=withdrawals,proto3" json:"withdrawals,omitempty" ssz-max:"16"`
 	unknownFields protoimpl.UnknownFields
@@ -344,7 +344,7 @@ func (x *ExecutionPayloadZondWithValue) GetValue() []byte {
 
 type ExecutionPayloadHeaderZond struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
-	ParentHash       []byte                 `protobuf:"bytes,1,opt,name=parent_hash,json=parentHash,proto3" json:"parent_hash,omitempty" ssz-size:"32"`
+	ParentHash       []byte                 `protobuf:"bytes,1,opt,name=parent_hash,json=parentHash,proto3" json:"parent_hash,omitempty" ssz-size:"64"`
 	FeeRecipient     []byte                 `protobuf:"bytes,2,opt,name=fee_recipient,json=feeRecipient,proto3" json:"fee_recipient,omitempty" ssz-size:"64"`
 	StateRoot        []byte                 `protobuf:"bytes,3,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	ReceiptsRoot     []byte                 `protobuf:"bytes,4,opt,name=receipts_root,json=receiptsRoot,proto3" json:"receipts_root,omitempty" ssz-size:"64"`
@@ -356,7 +356,7 @@ type ExecutionPayloadHeaderZond struct {
 	Timestamp        uint64                 `protobuf:"varint,10,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	ExtraData        []byte                 `protobuf:"bytes,11,opt,name=extra_data,json=extraData,proto3" json:"extra_data,omitempty" ssz-max:"32"`
 	BaseFeePerGas    []byte                 `protobuf:"bytes,12,opt,name=base_fee_per_gas,json=baseFeePerGas,proto3" json:"base_fee_per_gas,omitempty" ssz-size:"32"`
-	BlockHash        []byte                 `protobuf:"bytes,13,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"32"`
+	BlockHash        []byte                 `protobuf:"bytes,13,opt,name=block_hash,json=blockHash,proto3" json:"block_hash,omitempty" ssz-size:"64"`
 	TransactionsRoot []byte                 `protobuf:"bytes,14,opt,name=transactions_root,json=transactionsRoot,proto3" json:"transactions_root,omitempty" ssz-size:"32"`
 	WithdrawalsRoot  []byte                 `protobuf:"bytes,15,opt,name=withdrawals_root,json=withdrawalsRoot,proto3" json:"withdrawals_root,omitempty" ssz-size:"32"`
 	unknownFields    protoimpl.UnknownFields
@@ -569,7 +569,7 @@ func (x *PayloadAttributesV2) GetWithdrawals() []*Withdrawal {
 type PayloadStatus struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Status          PayloadStatus_Status   `protobuf:"varint,1,opt,name=status,proto3,enum=theqrl.engine.v1.PayloadStatus_Status" json:"status,omitempty"`
-	LatestValidHash []byte                 `protobuf:"bytes,2,opt,name=latest_valid_hash,json=latestValidHash,proto3" json:"latest_valid_hash,omitempty" ssz-size:"32"`
+	LatestValidHash []byte                 `protobuf:"bytes,2,opt,name=latest_valid_hash,json=latestValidHash,proto3" json:"latest_valid_hash,omitempty" ssz-size:"64"`
 	ValidationError string                 `protobuf:"bytes,3,opt,name=validation_error,json=validationError,proto3" json:"validation_error,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -628,9 +628,9 @@ func (x *PayloadStatus) GetValidationError() string {
 
 type ForkchoiceState struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	HeadBlockHash      []byte                 `protobuf:"bytes,1,opt,name=head_block_hash,json=headBlockHash,proto3" json:"head_block_hash,omitempty" ssz-size:"32"`
-	SafeBlockHash      []byte                 `protobuf:"bytes,2,opt,name=safe_block_hash,json=safeBlockHash,proto3" json:"safe_block_hash,omitempty" ssz-size:"32"`
-	FinalizedBlockHash []byte                 `protobuf:"bytes,3,opt,name=finalized_block_hash,json=finalizedBlockHash,proto3" json:"finalized_block_hash,omitempty" ssz-size:"32"`
+	HeadBlockHash      []byte                 `protobuf:"bytes,1,opt,name=head_block_hash,json=headBlockHash,proto3" json:"head_block_hash,omitempty" ssz-size:"64"`
+	SafeBlockHash      []byte                 `protobuf:"bytes,2,opt,name=safe_block_hash,json=safeBlockHash,proto3" json:"safe_block_hash,omitempty" ssz-size:"64"`
+	FinalizedBlockHash []byte                 `protobuf:"bytes,3,opt,name=finalized_block_hash,json=finalizedBlockHash,proto3" json:"finalized_block_hash,omitempty" ssz-size:"64"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -763,7 +763,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\ftransactions\x18\x01 \x03(\fR\ftransactions\x12>\n" +
 	"\vwithdrawals\x18\x02 \x03(\v2\x1c.theqrl.engine.v1.WithdrawalR\vwithdrawals\"\x94\x05\n" +
 	"\x14ExecutionPayloadZond\x12'\n" +
-	"\vparent_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vparent_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentHash\x12+\n" +
 	"\rfee_recipient\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\ffeeRecipient\x12%\n" +
 	"\n" +
@@ -782,14 +782,14 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"extra_data\x18\v \x01(\fB\x06\x92\xb5\x18\x0232R\textraData\x12/\n" +
 	"\x10base_fee_per_gas\x18\f \x01(\fB\x06\x8a\xb5\x18\x0232R\rbaseFeePerGas\x12%\n" +
 	"\n" +
-	"block_hash\x18\r \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockHash\x12A\n" +
+	"block_hash\x18\r \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockHash\x12A\n" +
 	"\ftransactions\x18\x0e \x03(\fB\x1d\x8a\xb5\x18\x03?,?\x92\xb5\x18\x121048576,1073741824R\ftransactions\x12F\n" +
 	"\vwithdrawals\x18\x0f \x03(\v2\x1c.theqrl.engine.v1.WithdrawalB\x06\x92\xb5\x18\x0216R\vwithdrawals\"w\n" +
 	"\x1dExecutionPayloadZondWithValue\x12@\n" +
 	"\apayload\x18\x01 \x01(\v2&.theqrl.engine.v1.ExecutionPayloadZondR\apayload\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\fR\x05value\"\xf7\x04\n" +
 	"\x1aExecutionPayloadHeaderZond\x12'\n" +
-	"\vparent_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vparent_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"parentHash\x12+\n" +
 	"\rfee_recipient\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\ffeeRecipient\x12%\n" +
 	"\n" +
@@ -808,7 +808,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"extra_data\x18\v \x01(\fB\x06\x92\xb5\x18\x0232R\textraData\x12/\n" +
 	"\x10base_fee_per_gas\x18\f \x01(\fB\x06\x8a\xb5\x18\x0232R\rbaseFeePerGas\x12%\n" +
 	"\n" +
-	"block_hash\x18\r \x01(\fB\x06\x8a\xb5\x18\x0232R\tblockHash\x123\n" +
+	"block_hash\x18\r \x01(\fB\x06\x8a\xb5\x18\x0264R\tblockHash\x123\n" +
 	"\x11transactions_root\x18\x0e \x01(\fB\x06\x8a\xb5\x18\x0232R\x10transactionsRoot\x121\n" +
 	"\x10withdrawals_root\x18\x0f \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fwithdrawalsRoot\"\xe4\x01\n" +
 	"\x13PayloadAttributesV2\x12\x1c\n" +
@@ -819,7 +819,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\vwithdrawals\x18\x04 \x03(\v2\x1c.theqrl.engine.v1.WithdrawalB\x06\x92\xb5\x18\x0216R\vwithdrawals\"\x90\x02\n" +
 	"\rPayloadStatus\x12>\n" +
 	"\x06status\x18\x01 \x01(\x0e2&.theqrl.engine.v1.PayloadStatus.StatusR\x06status\x122\n" +
-	"\x11latest_valid_hash\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\x0flatestValidHash\x12)\n" +
+	"\x11latest_valid_hash\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x0flatestValidHash\x12)\n" +
 	"\x10validation_error\x18\x03 \x01(\tR\x0fvalidationError\"`\n" +
 	"\x06Status\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\t\n" +
@@ -829,9 +829,9 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\bACCEPTED\x10\x04\x12\x16\n" +
 	"\x12INVALID_BLOCK_HASH\x10\x05\"\xab\x01\n" +
 	"\x0fForkchoiceState\x12.\n" +
-	"\x0fhead_block_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\rheadBlockHash\x12.\n" +
-	"\x0fsafe_block_hash\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\rsafeBlockHash\x128\n" +
-	"\x14finalized_block_hash\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\x12finalizedBlockHash\"\xcc\x01\n" +
+	"\x0fhead_block_hash\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\rheadBlockHash\x12.\n" +
+	"\x0fsafe_block_hash\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\rsafeBlockHash\x128\n" +
+	"\x14finalized_block_hash\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x12finalizedBlockHash\"\xcc\x01\n" +
 	"\n" +
 	"Withdrawal\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x04R\x05index\x12n\n" +

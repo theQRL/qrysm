@@ -53,7 +53,7 @@ func TestService_RecursiveInvalidRecovery(t *testing.T) {
 					synctest.Wait()
 					f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 					f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-					f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+					f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 					d := &forkchoiceRecoveryDB{
 						HeadAccessDatabase: f.s.cfg.BeaconDB,
 						failure:            errors.New("fallback finalized checkpoint read failed"),
@@ -70,7 +70,7 @@ func TestService_RecursiveInvalidRecovery(t *testing.T) {
 					}
 					assert.Equal(t, true, IsInvalidBlock(err))
 					assert.Equal(t, f.blks[2].Root(), InvalidBlockRoot(err), "retain the original rejected head")
-					assert.Equal(t, bytesutil.ToBytes32(payload.BlockHash()), InvalidBlockLVH(err))
+					assert.Equal(t, bytesutil.ToBytes64(payload.BlockHash()), InvalidBlockLVH(err))
 					roots := InvalidAncestorRoots(err)
 					assert.Equal(t, len(wantInvalid), len(roots))
 					for _, root := range wantInvalid {

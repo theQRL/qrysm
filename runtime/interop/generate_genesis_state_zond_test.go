@@ -20,7 +20,7 @@ func TestGenerateGenesisStateZond(t *testing.T) {
 	}
 
 	ep := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
@@ -32,13 +32,13 @@ func TestGenerateGenesisStateZond(t *testing.T) {
 		Timestamp:     0,
 		ExtraData:     make([]byte, 32),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 		Transactions:  make([][]byte, 0),
 	}
 	e1d := &qrysmpb.ExecutionData{
 		DepositRoot:  make([]byte, 32),
 		DepositCount: 0,
-		BlockHash:    make([]byte, 32),
+		BlockHash:    make([]byte, 64),
 	}
 	g, _, err := GenerateGenesisStateZond(context.Background(), 0, params.BeaconConfig().MinGenesisActiveValidatorCount, ep, e1d)
 	require.NoError(t, err)
@@ -55,7 +55,7 @@ func TestGenerateGenesisStateZond(t *testing.T) {
 	dr, err := tr.HashTreeRoot()
 	require.NoError(t, err)
 	g.ExecutionData.DepositRoot = dr[:]
-	g.ExecutionData.BlockHash = make([]byte, 32)
+	g.ExecutionData.BlockHash = make([]byte, 64)
 	st, err := state_native.InitializeFromProtoUnsafeZond(g)
 	require.NoError(t, err)
 	_, err = st.MarshalSSZ()

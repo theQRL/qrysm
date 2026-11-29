@@ -57,7 +57,7 @@ func TestSetOptimisticToInvalid_NoViableTips(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, invalidChild, head)
 
-			removed, err := f.SetOptimisticToInvalid(ctx, invalidRoot, checkpoint, checkpoint)
+			removed, err := f.SetOptimisticToInvalid(ctx, invalidRoot, checkpoint, toPayloadHash(checkpoint))
 			require.NoError(t, err)
 			require.DeepEqual(t, [][32]byte{invalidChild, invalidRoot}, removed)
 			// Status must already be correct before Head recomputes cached
@@ -116,7 +116,7 @@ func TestSetOptimisticToInvalid_JustifiedCheckpointRemoved(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: 2, Root: checkpoint}))
 	require.NoError(t, f.SetOptimisticToValid(ctx, params.BeaconConfig().ZeroHash))
-	_, err = f.SetOptimisticToInvalid(ctx, checkpoint, params.BeaconConfig().ZeroHash, params.BeaconConfig().ZeroHash)
+	_, err = f.SetOptimisticToInvalid(ctx, checkpoint, params.BeaconConfig().ZeroHash, [64]byte{})
 	require.NoError(t, err)
 	_, err = f.Head(ctx)
 	require.ErrorContains(t, errUnknownJustifiedRoot.Error(), err)
@@ -139,7 +139,7 @@ func TestSetOptimisticToInvalid_GenesisRootAlias(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.store.insert(ctx, block, 0, 0)
 	require.NoError(t, err)
-	_, err = f.SetOptimisticToInvalid(ctx, invalid, genesis, genesis)
+	_, err = f.SetOptimisticToInvalid(ctx, invalid, genesis, toPayloadHash(genesis))
 	require.NoError(t, err)
 	// Genesis checkpoints may use a zero root even though the actual tree
 	// root is nonzero. Its validated, viable leaf must remain non-optimistic.
@@ -168,7 +168,7 @@ func TestPruneInvalid(t *testing.T) {
 	tests := []struct {
 		root             [32]byte // the root of the new INVALID block
 		parentRoot       [32]byte // the root of the parent block
-		payload          [32]byte // the last valid hash
+		payload          [64]byte // the last valid hash
 		wantedNodeNumber int
 		wantedRoots      [][32]byte
 		wantedErr        error
@@ -176,7 +176,7 @@ func TestPruneInvalid(t *testing.T) {
 		{ // Bogus LVH, root not in forkchoice
 			[32]byte{'x'},
 			[32]byte{'i'},
-			[32]byte{'R'},
+			[64]byte{'R'},
 			13,
 			[][32]byte{},
 			nil,
@@ -185,7 +185,7 @@ func TestPruneInvalid(t *testing.T) {
 			// Bogus LVH
 			[32]byte{'i'},
 			[32]byte{'h'},
-			[32]byte{'R'},
+			[64]byte{'R'},
 			12,
 			[][32]byte{{'i'}},
 			nil,
@@ -193,7 +193,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'j'},
 			[32]byte{'b'},
-			[32]byte{'B'},
+			[64]byte{'B'},
 			12,
 			[][32]byte{{'j'}},
 			nil,
@@ -201,7 +201,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'c'},
 			[32]byte{'b'},
-			[32]byte{'B'},
+			[64]byte{'B'},
 			4,
 			[][32]byte{{'f'}, {'e'}, {'i'}, {'h'}, {'l'},
 				{'k'}, {'g'}, {'d'}, {'c'}},
@@ -210,7 +210,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'i'},
 			[32]byte{'h'},
-			[32]byte{'H'},
+			[64]byte{'H'},
 			12,
 			[][32]byte{{'i'}},
 			nil,
@@ -218,7 +218,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'h'},
 			[32]byte{'g'},
-			[32]byte{'G'},
+			[64]byte{'G'},
 			11,
 			[][32]byte{{'i'}, {'h'}},
 			nil,
@@ -226,7 +226,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'g'},
 			[32]byte{'d'},
-			[32]byte{'D'},
+			[64]byte{'D'},
 			8,
 			[][32]byte{{'i'}, {'h'}, {'l'}, {'k'}, {'g'}},
 			nil,
@@ -234,7 +234,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'i'},
 			[32]byte{'h'},
-			[32]byte{'D'},
+			[64]byte{'D'},
 			8,
 			[][32]byte{{'i'}, {'h'}, {'l'}, {'k'}, {'g'}},
 			nil,
@@ -242,7 +242,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'f'},
 			[32]byte{'e'},
-			[32]byte{'D'},
+			[64]byte{'D'},
 			11,
 			[][32]byte{{'f'}, {'e'}},
 			nil,
@@ -250,7 +250,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'h'},
 			[32]byte{'g'},
-			[32]byte{'C'},
+			[64]byte{'C'},
 			5,
 			[][32]byte{
 				{'f'},
@@ -267,7 +267,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'g'},
 			[32]byte{'d'},
-			[32]byte{'E'},
+			[64]byte{'E'},
 			8,
 			[][32]byte{{'i'}, {'h'}, {'l'}, {'k'}, {'g'}},
 			nil,
@@ -275,7 +275,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'z'},
 			[32]byte{'j'},
-			[32]byte{'B'},
+			[64]byte{'B'},
 			12,
 			[][32]byte{{'j'}},
 			nil,
@@ -283,7 +283,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'z'},
 			[32]byte{'j'},
-			[32]byte{'J'},
+			[64]byte{'J'},
 			13,
 			[][32]byte{},
 			nil,
@@ -291,7 +291,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'j'},
 			[32]byte{'a'},
-			[32]byte{'B'},
+			[64]byte{'B'},
 			0,
 			[][32]byte{},
 			errInvalidParentRoot,
@@ -299,7 +299,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'z'},
 			[32]byte{'h'},
-			[32]byte{'D'},
+			[64]byte{'D'},
 			8,
 			[][32]byte{{'i'}, {'h'}, {'l'}, {'k'}, {'g'}},
 			nil,
@@ -307,7 +307,7 @@ func TestPruneInvalid(t *testing.T) {
 		{
 			[32]byte{'z'},
 			[32]byte{'h'},
-			[32]byte{'D'},
+			[64]byte{'D'},
 			8,
 			[][32]byte{{'i'}, {'h'}, {'l'}, {'k'}, {'g'}},
 			nil,
@@ -383,7 +383,7 @@ func TestSetOptimisticToInvalid_ProposerBoost(t *testing.T) {
 	f.store.previousProposerBoostScore = 10
 	f.store.previousProposerBoostRoot = [32]byte{'b'}
 
-	_, err = f.SetOptimisticToInvalid(ctx, [32]byte{'c'}, [32]byte{'b'}, [32]byte{'A'})
+	_, err = f.SetOptimisticToInvalid(ctx, [32]byte{'c'}, [32]byte{'b'}, [64]byte{'A'})
 	require.NoError(t, err)
 	require.Equal(t, uint64(0), f.store.previousProposerBoostScore)
 	require.DeepEqual(t, [32]byte{}, f.store.proposerBoostRoot)
@@ -415,7 +415,7 @@ func TestSetOptimisticToInvalid_CorrectChildren(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, state, blkRoot))
 
-	_, err = f.store.setOptimisticToInvalid(ctx, [32]byte{'d'}, [32]byte{'a'}, [32]byte{'A'})
+	_, err = f.store.setOptimisticToInvalid(ctx, [32]byte{'d'}, [32]byte{'a'}, [64]byte{'A'})
 	require.NoError(t, err)
 	require.Equal(t, 2, len(f.store.nodeByRoot[[32]byte{'a'}].children))
 
@@ -439,7 +439,7 @@ func TestSetOptimisticToInvalid_NilParent(t *testing.T) {
 		}
 	}()
 
-	_, err := f.store.setOptimisticToInvalid(context.Background(), root, parentRoot, [32]byte{'L'})
+	_, err := f.store.setOptimisticToInvalid(context.Background(), root, parentRoot, [64]byte{'L'})
 	require.ErrorIs(t, err, errInvalidParentRoot)
 }
 
@@ -487,7 +487,7 @@ func TestSetOptimisticToInvalid_ForkAtMerge(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, root))
 
-	roots, err := f.SetOptimisticToInvalid(ctx, [32]byte{'x'}, [32]byte{'d'}, [32]byte{})
+	roots, err := f.SetOptimisticToInvalid(ctx, [32]byte{'x'}, [32]byte{'d'}, [64]byte{})
 	require.NoError(t, err)
 	require.Equal(t, 4, len(roots))
 	sort.Slice(roots, func(i, j int) bool {
@@ -540,7 +540,7 @@ func TestSetOptimisticToInvalid_ForkAtMerge_bis(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.InsertNode(ctx, st, root))
 
-	roots, err := f.SetOptimisticToInvalid(ctx, [32]byte{'x'}, [32]byte{'d'}, [32]byte{})
+	roots, err := f.SetOptimisticToInvalid(ctx, [32]byte{'x'}, [32]byte{'d'}, [64]byte{})
 	require.NoError(t, err)
 	require.Equal(t, 4, len(roots))
 	sort.Slice(roots, func(i, j int) bool {

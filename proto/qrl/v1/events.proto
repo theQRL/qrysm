@@ -121,7 +121,7 @@ message EventPayloadAttributeV2 {
         bytes parent_block_root = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
 
         // The execution block hash of the parent block.
-        bytes parent_block_hash = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+        bytes parent_block_hash = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 
         // The validator index of the proposer at proposal_slot on the chain identified by parent_block_root.
         uint64 proposer_index = 7 [(theqrl.qrl.ext.cast_type) = "github.com/theQRL/qrysm/consensus-types/primitives.ValidatorIndex"];

@@ -76,7 +76,7 @@ func TestService_ReceiveBlock_ConsensusBeforeInvalidation(t *testing.T) {
 					if badParent {
 						require.ErrorIs(t, err, coreblocks.ErrInvalidPayloadBlockHash)
 						assert.Equal(t, 0, len(InvalidAncestorRoots(err)), "consensus failure must not blame beacon ancestors")
-						assert.Equal(t, [32]byte{}, InvalidBlockLVH(err))
+						assert.Equal(t, [64]byte{}, InvalidBlockLVH(err))
 						assert.Equal(t, ancestor, f.s.CachedHeadRoot())
 					} else {
 						require.ErrorContains(t, "received an INVALID payload", err)

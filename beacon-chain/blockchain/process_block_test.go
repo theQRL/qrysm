@@ -809,7 +809,7 @@ func TestInsertFinalizedDeposits(t *testing.T) {
 	gs, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, service.saveGenesisData(ctx, gs))
 	gs = gs.Copy()
-	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 32)}))
+	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(8))
 	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
 	var zeroSig [4627]byte
@@ -842,7 +842,7 @@ func TestInsertFinalizedDeposits_PrunePendingDeposits(t *testing.T) {
 	gs, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, service.saveGenesisData(ctx, gs))
 	gs = gs.Copy()
-	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 32)}))
+	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 10, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(8))
 	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
 	var zeroSig [4627]byte
@@ -887,11 +887,11 @@ func TestInsertFinalizedDeposits_MultipleFinalizedRoutines(t *testing.T) {
 	gs, _ := util.DeterministicGenesisStateZond(t, 32)
 	require.NoError(t, service.saveGenesisData(ctx, gs))
 	gs = gs.Copy()
-	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 7, BlockHash: make([]byte, 32)}))
+	assert.NoError(t, gs.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 7, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs.SetExecutionDepositIndex(6))
 	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k'}, gs))
 	gs2 := gs.Copy()
-	assert.NoError(t, gs2.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 15, BlockHash: make([]byte, 32)}))
+	assert.NoError(t, gs2.SetExecutionData(&qrysmpb.ExecutionData{DepositCount: 15, BlockHash: make([]byte, 64)}))
 	assert.NoError(t, gs2.SetExecutionDepositIndex(13))
 	assert.NoError(t, service.cfg.StateGen.SaveState(ctx, [32]byte{'m', 'o', 'c', 'k', '2'}, gs2))
 	var zeroSig [4627]byte
@@ -908,7 +908,7 @@ func TestInsertFinalizedDeposits_MultipleFinalizedRoutines(t *testing.T) {
 		}, Proof: [][]byte{root}}, 100+i, int64(i), bytesutil.ToBytes32(root)))
 	}
 	// Insert 3 deposits before hand.
-	require.NoError(t, depositCache.InsertFinalizedDeposits(ctx, 2, [32]byte{}, 0))
+	require.NoError(t, depositCache.InsertFinalizedDeposits(ctx, 2, [64]byte{}, 0))
 	service.insertFinalizedDeposits(ctx, [32]byte{'m', 'o', 'c', 'k'})
 	fDeposits, err := depositCache.FinalizedDeposits(ctx)
 	require.NoError(t, err)
@@ -1409,7 +1409,8 @@ func testInvalidationRecovery(t *testing.T, invalidFCU bool) {
 	}
 
 	var validState state.BeaconState
-	var validRoot, lastValidHash [32]byte
+	var validRoot [32]byte
+	var lastValidHash [64]byte
 	var invalidRoots [][32]byte
 	for slot := primitives.Slot(1); slot <= 18; slot++ {
 		advance(slot)
@@ -1421,7 +1422,7 @@ func testInvalidationRecovery(t *testing.T, invalidFCU bool) {
 			validRoot = block.Root()
 			payload, err := block.Block().Body().Execution()
 			require.NoError(t, err)
-			lastValidHash = bytesutil.ToBytes32(payload.BlockHash())
+			lastValidHash = bytesutil.ToBytes64(payload.BlockHash())
 		} else if slot > 12 {
 			invalidRoots = append(invalidRoots, block.Root())
 		}
@@ -1891,7 +1892,7 @@ func TestLateBlockTasks_ForkchoiceWriteLock(t *testing.T) {
 	// and then SetOptimisticToValid (the forkchoice write).
 	payloadHash := [32]byte{'p'}
 	b := util.NewBeaconBlockZond()
-	b.Block.Body.ExecutionPayload.BlockHash = payloadHash[:]
+	b.Block.Body.ExecutionPayload.BlockHash = bytesutil.PadTo(payloadHash[:], 64)
 	wsb := util.SaveBlock(t, ctx, beaconDB, b)
 	headRoot, err := wsb.Block().HashTreeRoot()
 	require.NoError(t, err)
@@ -1942,17 +1943,17 @@ func TestLateBlockTasks_ForkchoiceWriteLock(t *testing.T) {
 type lateBlockRecordingEngine struct {
 	*mockExecution.EngineClient
 	mu   sync.Mutex
-	head [32]byte
+	head [64]byte
 }
 
 func (e *lateBlockRecordingEngine) ForkchoiceUpdated(ctx context.Context, fcs *enginev1.ForkchoiceState, attr payloadattribute.Attributer) (*enginev1.PayloadIDBytes, []byte, error) {
 	e.mu.Lock()
-	e.head = bytesutil.ToBytes32(fcs.HeadBlockHash)
+	e.head = bytesutil.ToBytes64(fcs.HeadBlockHash)
 	e.mu.Unlock()
 	return e.EngineClient.ForkchoiceUpdated(ctx, fcs, attr)
 }
 
-func (e *lateBlockRecordingEngine) lastHead() [32]byte {
+func (e *lateBlockRecordingEngine) lastHead() [64]byte {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.head
@@ -2042,7 +2043,7 @@ func TestLateBlockTasks_ConcurrentHeadChange(t *testing.T) {
 	require.NoError(t, service.ReceiveBlockBatch(ctx, []consensusblocks.ROBlock{newHead}))
 	newPayload, err := newHead.Block().Body().Execution()
 	require.NoError(t, err)
-	wantPayloadHash := bytesutil.ToBytes32(newPayload.BlockHash())
+	wantPayloadHash := bytesutil.ToBytes64(newPayload.BlockHash())
 	require.Equal(t, wantPayloadHash, engine.lastHead())
 	release()
 	select {

@@ -109,6 +109,8 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 		return nil, err
 	}
 
+	// A RANDAO mix is 32 bytes while the execution block hash is 64 bytes: the
+	// genesis mixes are seeded with the first 32 bytes of the block hash.
 	randaoMixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range randaoMixes {
 		h := make([]byte, 32)
@@ -231,7 +233,7 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 		RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, 32),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Graffiti: make([]byte, 32),
 		SyncAggregate: &qrysmpb.SyncAggregate{
@@ -239,14 +241,14 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 			SyncCommitteeSignatures: [][]byte{},
 		},
 		ExecutionPayload: &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, 32),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, 32),
 			BaseFeePerGas: make([]byte, 32),
-			BlockHash:     make([]byte, 32),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 		},
 	}).HashTreeRoot()
@@ -299,14 +301,14 @@ func EmptyGenesisStateZond() (state.BeaconState, error) {
 		ExecutionDataVotes:    []*qrysmpb.ExecutionData{},
 		ExecutionDepositIndex: 0,
 		LatestExecutionPayloadHeader: &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:     make([]byte, fieldparams.FeeRecipientLength),
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
 			PrevRandao:       make([]byte, 32),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, 32),
 		},
 	}

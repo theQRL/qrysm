@@ -61,11 +61,11 @@ func (m *Chain) GenesisExecutionChainInfo() (uint64, *big.Int) {
 }
 
 // BlockExists --
-func (m *Chain) BlockExists(_ context.Context, hash common.Hash) (bool, *big.Int, error) {
+func (m *Chain) BlockExists(_ context.Context, hash common.Hash512) (bool, *big.Int, error) {
 	// Reverse the map of heights by hash.
-	heightsByHash := make(map[[32]byte]int, len(m.HashesByHeight))
+	heightsByHash := make(map[[64]byte]int, len(m.HashesByHeight))
 	for k, v := range m.HashesByHeight {
-		h := bytesutil.ToBytes32(v)
+		h := bytesutil.ToBytes64(v)
 		heightsByHash[h] = k
 	}
 	val, ok := heightsByHash[hash]
@@ -76,13 +76,13 @@ func (m *Chain) BlockExists(_ context.Context, hash common.Hash) (bool, *big.Int
 }
 
 // BlockHashByHeight --
-func (m *Chain) BlockHashByHeight(_ context.Context, height *big.Int) (common.Hash, error) {
+func (m *Chain) BlockHashByHeight(_ context.Context, height *big.Int) (common.Hash512, error) {
 	k := int(height.Int64())
 	val, ok := m.HashesByHeight[k]
 	if !ok {
-		return [32]byte{}, fmt.Errorf("could not fetch hash for height: %v", height)
+		return common.Hash512{}, fmt.Errorf("could not fetch hash for height: %v", height)
 	}
-	return bytesutil.ToBytes32(val), nil
+	return bytesutil.ToBytes64(val), nil
 }
 
 // BlockTimeByHeight --
@@ -199,7 +199,7 @@ func (r *RPCClient) CallContext(ctx context.Context, obj any, methodName string,
 			Time:   h.Time,
 		}
 	case "qrl_getBlockByHash":
-		val, ok := args[0].(common.Hash)
+		val, ok := args[0].(common.Hash512)
 		if !ok {
 			return errors.Errorf("wrong argument type provided: %T", args[0])
 		}

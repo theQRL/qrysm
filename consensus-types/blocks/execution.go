@@ -371,7 +371,7 @@ func PayloadToHeaderZond(payload interfaces.ExecutionData) (*enginev1.ExecutionP
 // IsEmptyExecutionData checks if an execution data is empty underneath. If a single field has
 // a non-zero value, this function will return false.
 func IsEmptyExecutionData(data interfaces.ExecutionData) (bool, error) {
-	if !bytes.Equal(data.ParentHash(), make([]byte, fieldparams.RootLength)) {
+	if !bytes.Equal(data.ParentHash(), make([]byte, fieldparams.ExecutionBlockHashLength)) {
 		return false, nil
 	}
 	if !bytes.Equal(data.FeeRecipient(), make([]byte, fieldparams.FeeRecipientLength)) {
@@ -392,7 +392,7 @@ func IsEmptyExecutionData(data interfaces.ExecutionData) (bool, error) {
 	if !bytes.Equal(data.BaseFeePerGas(), make([]byte, fieldparams.RootLength)) {
 		return false, nil
 	}
-	if !bytes.Equal(data.BlockHash(), make([]byte, fieldparams.RootLength)) {
+	if !bytes.Equal(data.BlockHash(), make([]byte, fieldparams.ExecutionBlockHashLength)) {
 		return false, nil
 	}
 

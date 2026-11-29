@@ -47,9 +47,9 @@ func TestReceiveBlock_CompetingHeadInvalidated(t *testing.T) {
 					f.engine.ErrNewPayload = execution.ErrAcceptedSyncingPayloadStatus
 					f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 					f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-					f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+					f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 					if !selfInvalid {
-						f.engine.OverrideValidHash = bytesutil.ToBytes32(receivedPayload.BlockHash())
+						f.engine.OverrideValidHash = bytesutil.ToBytes64(receivedPayload.BlockHash())
 					}
 					events := make(chan *feed.Event, 32)
 					sub := f.s.cfg.StateNotifier.StateFeed().Subscribe(events)

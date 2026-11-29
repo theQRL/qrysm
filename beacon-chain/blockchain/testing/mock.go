@@ -511,7 +511,7 @@ func (*ChainService) InvalidateForkchoiceUpdate() {}
 // UpdateHead mocks the same method in the chain service.
 func (s *ChainService) UpdateHead(ctx context.Context, slot primitives.Slot) {
 	ojc := &qrysmpb.Checkpoint{}
-	st, root, err := prepareForkchoiceState(ctx, slot, bytesutil.ToBytes32(s.Root), [32]byte{}, [32]byte{}, ojc, ojc)
+	st, root, err := prepareForkchoiceState(ctx, slot, bytesutil.ToBytes32(s.Root), [32]byte{}, [field_params.ExecutionBlockHashLength]byte{}, ojc, ojc)
 	if err != nil {
 		logrus.WithError(err).Error("Could not update head")
 	}
@@ -536,7 +536,7 @@ func prepareForkchoiceState(
 	slot primitives.Slot,
 	blockRoot [32]byte,
 	parentRoot [32]byte,
-	payloadHash [32]byte,
+	payloadHash [field_params.ExecutionBlockHashLength]byte,
 	justified *qrysmpb.Checkpoint,
 	finalized *qrysmpb.Checkpoint,
 ) (state.BeaconState, blocks.ROBlock, error) {
@@ -655,13 +655,13 @@ func (s *ChainService) ProposerBoost() [32]byte {
 }
 
 // FinalizedBlockHash mocks the same method in the chain service
-func (s *ChainService) FinalizedBlockHash() [32]byte {
-	return [32]byte{}
+func (s *ChainService) FinalizedBlockHash() [field_params.ExecutionBlockHashLength]byte {
+	return [field_params.ExecutionBlockHashLength]byte{}
 }
 
 // UnrealizedJustifiedPayloadBlockHash mocks the same method in the chain service
-func (s *ChainService) UnrealizedJustifiedPayloadBlockHash() [32]byte {
-	return [32]byte{}
+func (s *ChainService) UnrealizedJustifiedPayloadBlockHash() [field_params.ExecutionBlockHashLength]byte {
+	return [field_params.ExecutionBlockHashLength]byte{}
 }
 
 // BlockBeingSynced mocks the same method in the chain service

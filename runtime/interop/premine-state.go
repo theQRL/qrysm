@@ -242,6 +242,9 @@ func (s *PremineGenesisConfig) populate(g state.BeaconState) error {
 	if err := s.setFork(g); err != nil {
 		return err
 	}
+	// A RANDAO mix is 32 bytes while the execution block hash is 64 bytes:
+	// nSetRoots seeds every mix with the first 32 bytes of the block hash, the
+	// same value transition.GenesisBeaconStateZond uses.
 	rao := nSetRoots(uint64(params.BeaconConfig().EpochsPerHistoricalVector), s.GB.Hash().Bytes())
 	if err := g.SetRandaoMixes(rao); err != nil {
 		return err
@@ -368,7 +371,7 @@ func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
 			RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot: make([]byte, 32),
-				BlockHash:   make([]byte, 32),
+				BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 			},
 			Graffiti: make([]byte, 32),
 			SyncAggregate: &qrysmpb.SyncAggregate{
@@ -376,14 +379,14 @@ func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
 				SyncCommitteeSignatures: [][]byte{},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    make([]byte, 32),
+				ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 				FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
 				StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 				ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:     make([]byte, 256),
 				PrevRandao:    make([]byte, 32),
 				BaseFeePerGas: make([]byte, 32),
-				BlockHash:     make([]byte, 32),
+				BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},

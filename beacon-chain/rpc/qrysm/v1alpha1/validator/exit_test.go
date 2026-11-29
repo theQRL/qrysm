@@ -29,7 +29,7 @@ func TestProposeExit_Notification(t *testing.T) {
 
 	deposits, keys, err := util.DeterministicDepositsAndKeys(params.BeaconConfig().MinGenesisActiveValidatorCount)
 	require.NoError(t, err)
-	beaconState, err := transition.GenesisBeaconStateZond(ctx, deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)}, &enginev1.ExecutionPayloadZond{})
+	beaconState, err := transition.GenesisBeaconStateZond(ctx, deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)}, &enginev1.ExecutionPayloadZond{})
 	require.NoError(t, err)
 	epoch := primitives.Epoch(2048)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(epoch))))
@@ -96,7 +96,7 @@ func TestProposeExit_NoPanic(t *testing.T) {
 
 	deposits, keys, err := util.DeterministicDepositsAndKeys(params.BeaconConfig().MinGenesisActiveValidatorCount)
 	require.NoError(t, err)
-	beaconState, err := transition.GenesisBeaconStateZond(ctx, deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)}, &enginev1.ExecutionPayloadZond{})
+	beaconState, err := transition.GenesisBeaconStateZond(ctx, deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)}, &enginev1.ExecutionPayloadZond{})
 	require.NoError(t, err)
 	epoch := primitives.Epoch(2048)
 	require.NoError(t, beaconState.SetSlot(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(epoch))))

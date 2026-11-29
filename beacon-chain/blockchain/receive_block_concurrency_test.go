@@ -37,14 +37,14 @@ func (d *overlappingImportDB) SaveStateSummary(ctx context.Context, summary *qry
 
 type overlappingImportEngine struct {
 	*mockExecution.EngineClient
-	hash, lastValid  [32]byte
+	hash, lastValid  [64]byte
 	response         error
 	entered, release chan struct{}
 	waiting          bool
 }
 
 func (e *overlappingImportEngine) NewPayload(ctx context.Context, payload interfaces.ExecutionData, hashes []common.Hash, root *common.Hash) ([]byte, error) {
-	if bytesutil.ToBytes32(payload.BlockHash()) == e.hash && !e.waiting {
+	if bytesutil.ToBytes64(payload.BlockHash()) == e.hash && !e.waiting {
 		e.waiting = true
 		close(e.entered)
 		<-e.release
@@ -84,8 +84,8 @@ func TestReceiveBlock_OverlappingBatchImport(t *testing.T) {
 			parentPayload, err := f.blks[1].Block().Body().Execution()
 			require.NoError(t, err)
 			e := &overlappingImportEngine{
-				EngineClient: f.engine, hash: bytesutil.ToBytes32(payload.BlockHash()),
-				lastValid: bytesutil.ToBytes32(parentPayload.BlockHash()), response: tc.response,
+				EngineClient: f.engine, hash: bytesutil.ToBytes64(payload.BlockHash()),
+				lastValid: bytesutil.ToBytes64(parentPayload.BlockHash()), response: tc.response,
 			}
 			f.s.cfg.ExecutionEngineCaller = e
 			synctest.Test(t, func(t *testing.T) {
@@ -193,8 +193,8 @@ func TestReceiveBlock_OverlappingBatchFinalization(t *testing.T) {
 			parentPayload, err := f.blks[tc.slot-2].Block().Body().Execution()
 			require.NoError(t, err)
 			e := &overlappingImportEngine{
-				EngineClient: f.engine, hash: bytesutil.ToBytes32(payload.BlockHash()),
-				lastValid: bytesutil.ToBytes32(parentPayload.BlockHash()), response: tc.response,
+				EngineClient: f.engine, hash: bytesutil.ToBytes64(payload.BlockHash()),
+				lastValid: bytesutil.ToBytes64(parentPayload.BlockHash()), response: tc.response,
 			}
 			f.s.cfg.ExecutionEngineCaller = e
 			synctest.Test(t, func(t *testing.T) {

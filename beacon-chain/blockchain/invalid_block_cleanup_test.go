@@ -104,7 +104,7 @@ func TestService_InvalidationSurvivesImportCancellation(t *testing.T) {
 					require.Equal(t, true, IsInvalidBlock(err))
 					require.ErrorIs(t, err, wantErr)
 					require.Equal(t, f.blks[2].Root(), InvalidBlockRoot(err))
-					require.Equal(t, bytesutil.ToBytes32(validPayload.BlockHash()), InvalidBlockLVH(err))
+					require.Equal(t, bytesutil.ToBytes64(validPayload.BlockHash()), InvalidBlockLVH(err))
 					root := f.blks[1].Root()
 					found := false
 					for _, invalidRoot := range InvalidAncestorRoots(err) {
@@ -155,7 +155,7 @@ func TestService_InvalidBlockCleanupInterruptedRecovery(t *testing.T) {
 		require.NoError(t, f.s.cfg.BeaconDB.DeleteBlock(f.ctx, root))
 		f.s.cfg.ForkChoiceStore.Lock()
 		roots, err := f.s.cfg.ForkChoiceStore.SetOptimisticToInvalid(f.ctx,
-			f.blks[3].Root(), f.blks[2].Root(), bytesutil.ToBytes32(payload.BlockHash()))
+			f.blks[3].Root(), f.blks[2].Root(), bytesutil.ToBytes64(payload.BlockHash()))
 		require.NoError(t, err)
 		canceled, cancel := context.WithCancel(f.ctx)
 		cancel()
@@ -186,13 +186,13 @@ func TestService_InvalidBlockCleanupInterruptedRecovery(t *testing.T) {
 
 type inflightInvalidationEngine struct {
 	*mockExecution.EngineClient
-	delayed, invalid, lastValid [32]byte
+	delayed, invalid, lastValid [64]byte
 	entered, release            chan struct{}
 	waiting                     bool
 }
 
 func (e *inflightInvalidationEngine) NewPayload(_ context.Context, payload interfaces.ExecutionData, _ []common.Hash, _ *common.Hash) ([]byte, error) {
-	hash := bytesutil.ToBytes32(payload.BlockHash())
+	hash := bytesutil.ToBytes64(payload.BlockHash())
 	if hash == e.delayed && !e.waiting {
 		e.waiting = true
 		close(e.entered)
@@ -206,11 +206,11 @@ func (e *inflightInvalidationEngine) NewPayload(_ context.Context, payload inter
 
 func TestService_InvalidBlockCleanupInFlight(t *testing.T) {
 	f := newBatchExecutionFixture(t, 4)
-	var hashes [][32]byte
+	var hashes [][64]byte
 	for _, b := range f.blks[1:] {
 		payload, err := b.Block().Body().Execution()
 		require.NoError(t, err)
-		hashes = append(hashes, bytesutil.ToBytes32(payload.BlockHash()))
+		hashes = append(hashes, bytesutil.ToBytes64(payload.BlockHash()))
 	}
 	e := &inflightInvalidationEngine{
 		EngineClient: f.engine, delayed: hashes[1], invalid: hashes[2], lastValid: hashes[0],
@@ -290,7 +290,7 @@ func TestService_InvalidBlockCleanupRetry(t *testing.T) {
 					if mode == "ForkchoiceUpdated" {
 						f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 						f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-						f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+						f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 					} else {
 						f.engine.ErrNewPayload = execution.ErrInvalidPayloadStatus
 						f.engine.NewPayloadResp = payload.BlockHash()
@@ -306,7 +306,7 @@ func TestService_InvalidBlockCleanupRetry(t *testing.T) {
 					}
 					assert.Equal(t, true, IsInvalidBlock(err), "cleanup failure must retain the INVALID verdict for sync")
 					assert.Equal(t, f.blks[3].Root(), InvalidBlockRoot(err))
-					assert.Equal(t, bytesutil.ToBytes32(payload.BlockHash()), InvalidBlockLVH(err))
+					assert.Equal(t, bytesutil.ToBytes64(payload.BlockHash()), InvalidBlockLVH(err))
 					found := false
 					for _, root := range InvalidAncestorRoots(err) {
 						found = found || root == d.root

@@ -215,7 +215,7 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 		RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, 32),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Graffiti: make([]byte, 32),
 		SyncAggregate: &qrysmpb.SyncAggregate{
@@ -223,14 +223,14 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 			SyncCommitteeSignatures: [][]byte{},
 		},
 		ExecutionPayload: &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, 32),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, 64),
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, 32),
 			BaseFeePerGas: make([]byte, 32),
-			BlockHash:     make([]byte, 32),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 	}).HashTreeRoot()
 	if err != nil {
@@ -258,14 +258,14 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 	}
 
 	st.LatestExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-		ParentHash:       make([]byte, 32),
+		ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:     make([]byte, 64),
 		StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:        make([]byte, 256),
 		PrevRandao:       make([]byte, 32),
 		BaseFeePerGas:    make([]byte, 32),
-		BlockHash:        make([]byte, 32),
+		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, 32),
 		WithdrawalsRoot:  make([]byte, 32),
 	}

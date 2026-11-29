@@ -16,7 +16,7 @@ import (
 // This account is given a large initial balance in the genesis block in test setups.
 const defaultTestChainId int64 = 1337
 const defaultMixhash = "0x0000000000000000000000000000000000000000000000000000000000000000"
-const defaultParenthash = "0x0000000000000000000000000000000000000000000000000000000000000000"
+const defaultParenthash = "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 const defaultTestAccountBalance = "80000000000000000000000000"
 
 var defaultTestAccountAddress, _ = common.NewAddressFromString("Qaf84bc06703edfc371a0177ac8b482622d5ad24204145f01746cb381dcd546c53b8825839cc61bfc1fc3d78bc560c7bb7a9895432e1e87435474a1bc5a2e1200")
@@ -78,7 +78,7 @@ func GqrlTestnetGenesis(genesisTime uint64, cfg *clparams.BeaconChainConfig) *co
 			da.Address: da.Account,
 			ma.Address: ma.Account,
 		},
-		ParentHash: common.HexToHash(defaultParenthash),
+		ParentHash: common.HexToHash512(defaultParenthash),
 	}
 }
 

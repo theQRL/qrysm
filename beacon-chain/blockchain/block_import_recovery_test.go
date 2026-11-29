@@ -386,14 +386,14 @@ func TestReportEpochMetrics_SnapshotSurvivesFailedBatch(t *testing.T) {
 
 type ancestorValidationEngine struct {
 	*mockExecution.EngineClient
-	validHash, failureHash [32]byte
+	validHash, failureHash [64]byte
 	failure                error
 	validCalls             int
 	afterValid             func()
 }
 
 func (e *ancestorValidationEngine) NewPayload(ctx context.Context, payload interfaces.ExecutionData, hashes []common.Hash, root *common.Hash) ([]byte, error) {
-	hash := bytesutil.ToBytes32(payload.BlockHash())
+	hash := bytesutil.ToBytes64(payload.BlockHash())
 	if hash == e.validHash {
 		e.validCalls++
 		if e.afterValid != nil {
@@ -430,7 +430,7 @@ func TestReceiveBlock_PreservesAncestorValidityBeforeInsertion(t *testing.T) {
 			validPayload, err := incoming.Block().Body().Execution()
 			require.NoError(t, err)
 			failure := errors.New("temporary import failure")
-			engine := &ancestorValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes32(validPayload.BlockHash()), failure: failure}
+			engine := &ancestorValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes64(validPayload.BlockHash()), failure: failure}
 			f.s.cfg.ExecutionEngineCaller = engine
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)
@@ -457,7 +457,7 @@ func TestReceiveBlock_PreservesAncestorValidityBeforeInsertion(t *testing.T) {
 					batch = f.blks[2:]
 					p, err := f.blks[3].Block().Body().Execution()
 					require.NoError(t, err)
-					engine.failureHash = bytesutil.ToBytes32(p.BlockHash())
+					engine.failureHash = bytesutil.ToBytes64(p.BlockHash())
 					wantErr = ErrUndefinedExecutionEngineError
 				}
 				if mode == "healthy gossip" || mode == "gossip save failure" {
@@ -524,7 +524,7 @@ func TestReceiveBlock_AncestorValidationRequiresConsensus(t *testing.T) {
 				}
 				payload, err := incoming.Block().Body().Execution()
 				require.NoError(t, err)
-				engine := &ancestorValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes32(payload.BlockHash())}
+				engine := &ancestorValidationEngine{EngineClient: f.engine, validHash: bytesutil.ToBytes64(payload.BlockHash())}
 				f.s.cfg.ExecutionEngineCaller = engine
 				synctest.Test(t, func(t *testing.T) {
 					t.Cleanup(synctest.Wait)

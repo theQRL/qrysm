@@ -123,7 +123,7 @@ func (dc *DepositCache) InsertDepositContainers(ctx context.Context, ctrs []*qry
 
 // InsertFinalizedDeposits inserts deposits up to executionDepositIndex (inclusive) into the finalized deposits cache.
 func (dc *DepositCache) InsertFinalizedDeposits(ctx context.Context,
-	executionDepositIndex int64, _ common.Hash, _ uint64) error {
+	executionDepositIndex int64, _ common.Hash512, _ uint64) error {
 	_, span := trace.StartSpan(ctx, "DepositsCache.InsertFinalizedDeposits")
 	defer span.End()
 	dc.depositsLock.Lock()

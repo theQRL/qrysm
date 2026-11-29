@@ -238,7 +238,7 @@ func TestMapBeaconBlockAltair(t *testing.T) {
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
-							BlockHash:    make([]byte, 32),
+							BlockHash:    make([]byte, 64),
 						},
 						Graffiti: make([]byte, 32),
 						ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -375,7 +375,7 @@ func TestMapBeaconBlockBody(t *testing.T) {
 					ExecutionData: &qrysmpb.ExecutionData{
 						DepositRoot:  make([]byte, fieldparams.RootLength),
 						DepositCount: 0,
-						BlockHash:    make([]byte, 32),
+						BlockHash:    make([]byte, 64),
 					},
 					Graffiti: make([]byte, 32),
 					ProposerSlashings: []*qrysmpb.ProposerSlashing{

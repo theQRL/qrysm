@@ -114,7 +114,7 @@ func GetMockSignRequest(t string) *validatorpb.SignRequest {
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
-							BlockHash:    make([]byte, 32),
+							BlockHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 						},
 						Graffiti: make([]byte, 32),
 						ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -227,7 +227,7 @@ func GetMockSignRequest(t string) *validatorpb.SignRequest {
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
-							BlockHash:    make([]byte, 32),
+							BlockHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 						},
 						Graffiti: make([]byte, 32),
 						ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -675,7 +675,7 @@ func MockBeaconBlockAltair() *v1.BeaconBlockAltair {
 			ExecutionData: &v1.ExecutionData{
 				DepositRoot:  make([]byte, fieldparams.RootLength),
 				DepositCount: "0",
-				BlockHash:    make([]byte, 32),
+				BlockHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			},
 			Graffiti: make([]byte, 32),
 			ProposerSlashings: []*v1.ProposerSlashing{
@@ -745,7 +745,7 @@ func MockBeaconBlockBody() *v1.BeaconBlockBody {
 		ExecutionData: &v1.ExecutionData{
 			DepositRoot:  make([]byte, fieldparams.RootLength),
 			DepositCount: "0",
-			BlockHash:    make([]byte, 32),
+			BlockHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		Graffiti: make([]byte, 32),
 		ProposerSlashings: []*v1.ProposerSlashing{

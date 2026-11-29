@@ -8,6 +8,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/theQRL/go-qrl/common"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/crypto/hash"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/math"
@@ -35,7 +36,7 @@ type DepositTree struct {
 }
 
 type executionBlock struct {
-	Hash  [32]byte
+	Hash  [fieldparams.ExecutionBlockHashLength]byte
 	Depth uint64
 }
 
@@ -81,8 +82,8 @@ func fromSnapshot(snapshot DepositTreeSnapshot) (*DepositTree, error) {
 }
 
 // Finalize marks a deposit as finalized.
-func (d *DepositTree) Finalize(executionDepositIndex int64, executionHash common.Hash, executionNumber uint64) error {
-	var blockHash [32]byte
+func (d *DepositTree) Finalize(executionDepositIndex int64, executionHash common.Hash512, executionNumber uint64) error {
+	var blockHash [fieldparams.ExecutionBlockHashLength]byte
 	copy(blockHash[:], executionHash[:])
 	d.finalizedExecutionBlock = executionBlock{
 		Hash:  blockHash,
