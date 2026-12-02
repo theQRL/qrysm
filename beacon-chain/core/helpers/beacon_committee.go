@@ -412,6 +412,7 @@ func UpdateProposerIndicesInCache(ctx context.Context, state state.ReadOnlyBeaco
 
 // ClearCache clears the beacon committee cache and sync committee cache.
 func ClearCache() {
+	pendingSyncCommitteeCacheFills.Wait()
 	committeeCache.Clear()
 	proposerIndicesCache.Clear()
 	syncCommitteeCache.Clear()
