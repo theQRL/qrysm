@@ -98,11 +98,7 @@ func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][32]
 		return nil, errors.Errorf("Wanted type of %T but got %T", customtypes.RandaoMixes{}, elements)
 	}
 	if convertAll {
-		roots := make([][32]byte, 0, len(val))
-		for i := range val {
-			roots = append(roots, stateutil.RandaoMixRoot(val[i]))
-		}
-		return roots, nil
+		return stateutil.RandaoMixRoots(val), nil
 	}
 	roots := make([][32]byte, 0, len(indices))
 	if len(val) > 0 {

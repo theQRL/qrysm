@@ -116,7 +116,7 @@ func ComputeFieldRootsWithHasher(ctx context.Context, state *BeaconState) ([][]b
 	fieldRoots[types.Balances.RealPosition()] = balancesRoot[:]
 
 	// RandaoMixes array root.
-	randaoRootsRoot, err := stateutil.RandaoMixesRoot(state.randaoMixesVal().Slice(), fieldparams.RandaoMixesLength)
+	randaoRootsRoot, err := stateutil.RandaoMixesRoot(state.randaoMixesVal(), fieldparams.RandaoMixesLength)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not compute randao roots merkleization")
 	}

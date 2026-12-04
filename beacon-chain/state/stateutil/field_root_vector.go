@@ -4,6 +4,7 @@ import (
 	"github.com/pkg/errors"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/crypto/hash"
+	"github.com/theQRL/qrysm/crypto/hash/htr"
 	"github.com/theQRL/qrysm/encoding/ssz"
 )
 
@@ -26,18 +27,37 @@ func RandaoMixRoot(mix [fieldparams.RandaoMixLength]byte) [32]byte {
 	return hash.Hash(mix[:])
 }
 
+// RandaoMixRoots returns the hash tree roots of the given RANDAO mixes. All
+// mixes are hashed in one vectorized pass: rebuilding the leaves of the whole
+// mixes vector one RandaoMixRoot call at a time costs RandaoMixesLength pooled
+// hasher round trips, which dominated full state hashing.
+func RandaoMixRoots(mixes [][fieldparams.RandaoMixLength]byte) [][32]byte {
+	return randaoMixRoots(mixes, uint64(len(mixes)))
+}
+
 // RandaoMixesRoot computes the hash tree root of the RANDAO mixes vector, whose
-// leaves are the roots of the mixes.
-func RandaoMixesRoot(mixes [][]byte, length uint64) ([32]byte, error) {
-	leaves := make([][32]byte, length)
-	for i := range leaves {
-		var mix [fieldparams.RandaoMixLength]byte
-		if i < len(mixes) {
-			copy(mix[:], mixes[i])
-		}
-		leaves[i] = RandaoMixRoot(mix)
+// leaves are the roots of the mixes. Mixes beyond length are ignored and
+// missing ones count as zero.
+func RandaoMixesRoot(mixes [][fieldparams.RandaoMixLength]byte, length uint64) ([32]byte, error) {
+	return merkleize(randaoMixRoots(mixes, length), length)
+}
+
+// randaoMixRoots returns the roots of the first n mixes, taking a missing mix
+// as zero. Every mix is laid out as its two chunks, so one vectorized hash
+// over the chunk pairs yields all the roots.
+func randaoMixRoots(mixes [][fieldparams.RandaoMixLength]byte, n uint64) [][32]byte {
+	if n == 0 {
+		return [][32]byte{}
 	}
-	return merkleize(leaves, length)
+	if uint64(len(mixes)) > n {
+		mixes = mixes[:n]
+	}
+	chunks := make([][32]byte, 2*n)
+	for i := range mixes {
+		copy(chunks[2*i][:], mixes[i][:32])
+		copy(chunks[2*i+1][:], mixes[i][32:])
+	}
+	return htr.VectorizedSha256(chunks)
 }
 
 func merkleize(leaves [][32]byte, length uint64) ([32]byte, error) {
