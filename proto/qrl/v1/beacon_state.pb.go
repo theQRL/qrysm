@@ -230,7 +230,7 @@ type BeaconStateZond struct {
 	ExecutionDepositIndex        uint64                                                            `protobuf:"varint,3003,opt,name=execution_deposit_index,json=executionDepositIndex,proto3" json:"execution_deposit_index,omitempty"`
 	Validators                   []*Validator                                                      `protobuf:"bytes,4001,rep,name=validators,proto3" json:"validators,omitempty" ssz-max:"1099511627776"`
 	Balances                     []uint64                                                          `protobuf:"varint,4002,rep,packed,name=balances,proto3" json:"balances,omitempty" ssz-max:"1099511627776"`
-	RandaoMixes                  [][]byte                                                          `protobuf:"bytes,5001,rep,name=randao_mixes,json=randaoMixes,proto3" json:"randao_mixes,omitempty" ssz-size:"65536,32"`
+	RandaoMixes                  [][]byte                                                          `protobuf:"bytes,5001,rep,name=randao_mixes,json=randaoMixes,proto3" json:"randao_mixes,omitempty" ssz-size:"65536,64"`
 	Slashings                    []uint64                                                          `protobuf:"varint,6001,rep,packed,name=slashings,proto3" json:"slashings,omitempty" ssz-size:"512"`
 	PreviousEpochParticipation   []byte                                                            `protobuf:"bytes,7001,opt,name=previous_epoch_participation,json=previousEpochParticipation,proto3" json:"previous_epoch_participation,omitempty" ssz-max:"1099511627776"`
 	CurrentEpochParticipation    []byte                                                            `protobuf:"bytes,7002,opt,name=current_epoch_participation,json=currentEpochParticipation,proto3" json:"current_epoch_participation,omitempty" ssz-max:"1099511627776"`
@@ -923,7 +923,7 @@ func (x *RandaoResponse) GetFinalized() bool {
 
 type RandaoResponse_Randao struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Randao        []byte                 `protobuf:"bytes,1,opt,name=randao,proto3" json:"randao,omitempty" ssz-size:"32"`
+	Randao        []byte                 `protobuf:"bytes,1,opt,name=randao,proto3" json:"randao,omitempty" ssz-size:"64"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1003,7 +1003,7 @@ const file_proto_qrl_v1_beacon_state_proto_rawDesc = "" +
 	"validators\x18\xa1\x1f \x03(\v2\x18.theqrl.qrl.v1.ValidatorB\x11\x92\xb5\x18\r1099511627776R\n" +
 	"validators\x12.\n" +
 	"\bbalances\x18\xa2\x1f \x03(\x04B\x11\x92\xb5\x18\r1099511627776R\bbalances\x120\n" +
-	"\frandao_mixes\x18\x89' \x03(\fB\f\x8a\xb5\x18\b65536,32R\vrandaoMixes\x12&\n" +
+	"\frandao_mixes\x18\x89' \x03(\fB\f\x8a\xb5\x18\b65536,64R\vrandaoMixes\x12&\n" +
 	"\tslashings\x18\xf1. \x03(\x04B\a\x8a\xb5\x18\x03512R\tslashings\x12T\n" +
 	"\x1cprevious_epoch_participation\x18\xd96 \x01(\fB\x11\x92\xb5\x18\r1099511627776R\x1apreviousEpochParticipation\x12R\n" +
 	"\x1bcurrent_epoch_participation\x18\xda6 \x01(\fB\x11\x92\xb5\x18\r1099511627776R\x19currentEpochParticipation\x12a\n" +
@@ -1047,7 +1047,7 @@ const file_proto_qrl_v1_beacon_state_proto_rawDesc = "" +
 	"\x14execution_optimistic\x18\x02 \x01(\bR\x13executionOptimistic\x12\x1c\n" +
 	"\tfinalized\x18\x03 \x01(\bR\tfinalized\x1a(\n" +
 	"\x06Randao\x12\x1e\n" +
-	"\x06randao\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\x06randaoBm\n" +
+	"\x06randao\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\x06randaoBm\n" +
 	"\x11org.theqrl.qrl.v1B\x10BeaconStateProtoP\x01Z$github.com/theQRL/qrysm/proto/qrl/v1\xaa\x02\rTheQRL.QRL.V1\xca\x02\rTheQRL\\QRL\\v1b\x06proto3"
 
 var (

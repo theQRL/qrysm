@@ -112,7 +112,7 @@ func largeCheckpointFixture(t *testing.T) ([]byte, []byte) {
 				PublicKey: pubkey, WithdrawalRecipient: make([]byte, fieldparams.WithdrawalRecipientLength),
 				EffectiveBalance: cfg.MaxEffectiveBalance,
 				ExitEpoch:        cfg.FarFutureEpoch, WithdrawableEpoch: cfg.FarFutureEpoch,
-				RandaoCommitment: make([]byte, fieldparams.RootLength),
+				RandaoCommitment: make([]byte, fieldparams.RandaoCommitmentLength),
 			}
 			st.Balances[i] = cfg.MaxEffectiveBalance
 		}

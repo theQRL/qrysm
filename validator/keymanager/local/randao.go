@@ -13,7 +13,7 @@ import (
 var (
 	onionsLock sync.Mutex
 	// onions caches the RANDAO hash onion of every key in the keys cache. An
-	// onion costs randao.DefaultLayers hashes to build and ~32 KiB to keep.
+	// onion costs randao.DefaultLayers hashes to build and ~64 KiB to keep.
 	onions = make(map[[field_params.MLDSA87PubkeyLength]byte]*randao.Onion)
 )
 

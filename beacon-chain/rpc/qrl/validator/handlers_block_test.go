@@ -42,6 +42,7 @@ func TestProduceBlockV3(t *testing.T) {
 			OptimisticModeFetcher: mockChainService,
 		}
 		rr := "0x23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
+			"23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
 			"&graffiti=0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 		request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("http://foo.example/eth/v3/validator/blocks/1?randao_reveal=%s", rr), nil)
 		writer := httptest.NewRecorder()
@@ -75,6 +76,7 @@ func TestProduceBlockV3(t *testing.T) {
 			OptimisticModeFetcher: mockChainService,
 		}
 		rr := "0x23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
+			"23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
 			"&graffiti=0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 		request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("http://foo.example/eth/v3/validator/blocks/1?randao_reveal=%s", rr), nil)
 		writer := httptest.NewRecorder()
@@ -161,6 +163,7 @@ func TestProduceBlockV3SSZ(t *testing.T) {
 			OptimisticModeFetcher: mockChainService,
 		}
 		rr := "0x23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
+			"23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
 			"&graffiti=0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 		request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("http://foo.example/eth/v3/validator/blocks/1?randao_reveal=%s", rr), nil)
 		request.Header.Set("Accept", "application/octet-stream")
@@ -197,6 +200,7 @@ func TestProduceBlockV3SSZ(t *testing.T) {
 			OptimisticModeFetcher: mockChainService,
 		}
 		rr := "0x23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
+			"23b7f3eb8de34c192a57e259a4857a62a1f5308f949fb0de8a6ae80934bc9251" +
 			"&graffiti=0xcf8e0d4e9587369b2301d0790347320302cc0943d5a1884560367e8208d920f2"
 		request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("http://foo.example/eth/v3/validator/blocks/1?randao_reveal=%s", rr), nil)
 		request.Header.Set("Accept", "application/octet-stream")

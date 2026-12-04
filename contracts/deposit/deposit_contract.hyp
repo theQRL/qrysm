@@ -27,7 +27,7 @@ interface IDepositContract {
     /// @notice Submit a Phase 0 DepositData object.
     /// @param pubkey A ML-DSA-87 public key.
     /// @param withdrawal_recipient QRL address that receives withdrawals.
-    /// @param randao_commitment The 32 byte top layer of the validator's RANDAO hash onion.
+    /// @param randao_commitment The 64 byte top layer of the validator's RANDAO hash onion.
     /// @param signature A ML-DSA-87 signature.
     /// @param deposit_data_root The SHA-256 hash of the SSZ-encoded DepositData object.
     /// Used as a protection against malformed input.
@@ -113,7 +113,7 @@ contract DepositContract is IDepositContract, ERC165 {
         // Extended ABI length checks since dynamic types are used.
         require(pubkey.length == 2592, "DepositContract: invalid pubkey length");
         require(withdrawal_recipient.length == 64, "DepositContract: invalid withdrawal_recipient length");
-        require(randao_commitment.length == 32, "DepositContract: invalid randao_commitment length");
+        require(randao_commitment.length == 64, "DepositContract: invalid randao_commitment length");
         require(signature.length == 4627, "DepositContract: invalid signature length");
 
         // Check deposit amount

@@ -395,6 +395,7 @@ func getFields() fields {
 	b2592 := make([]byte, 2592)
 	b256 := make([]byte, 256)
 	var root [32]byte
+	var prevRandao [field_params.RandaoMixLength]byte
 	var execRoot [field_params.ExecutionRootLength]byte
 	var blockHash [field_params.ExecutionBlockHashLength]byte
 	var withdrawalRecipient [field_params.WithdrawalRecipientLength]byte
@@ -403,6 +404,7 @@ func getFields() fields {
 	b2592[0], b2592[5], b2592[10] = 'b', 'a', 'r'
 	b256[0], b256[5], b256[10] = 'x', 'y', 'z'
 	root[0], root[5], root[10] = 'a', 'b', 'c'
+	prevRandao[0], prevRandao[5], prevRandao[10] = 'a', 'b', 'c'
 	blockHash[0], blockHash[5], blockHash[10] = 'a', 'b', 'c'
 	withdrawalRecipient[0], withdrawalRecipient[5], withdrawalRecipient[10] = 'a', 'b', 'c'
 	sig[0], sig[5], sig[10] = 'd', 'e', 'f'
@@ -519,7 +521,7 @@ func getFields() fields {
 		StateRoot:     execRoot[:],
 		ReceiptsRoot:  execRoot[:],
 		LogsBloom:     b256,
-		PrevRandao:    root[:],
+		PrevRandao:    prevRandao[:],
 		BlockNumber:   128,
 		GasLimit:      128,
 		GasUsed:       128,
@@ -546,7 +548,7 @@ func getFields() fields {
 		StateRoot:        execRoot[:],
 		ReceiptsRoot:     execRoot[:],
 		LogsBloom:        b256,
-		PrevRandao:       root[:],
+		PrevRandao:       prevRandao[:],
 		BlockNumber:      128,
 		GasLimit:         128,
 		GasUsed:          128,

@@ -157,7 +157,7 @@ func TestStateReferenceSharing_Finalizer_Zond(t *testing.T) {
 	b, ok := copied.(*BeaconState)
 	require.Equal(t, true, ok)
 	assert.Equal(t, uint(2), b.sharedFieldReferences[types.RandaoMixes].Refs(), "Expected 2 shared references to RANDAO mixes")
-	require.NoError(t, b.UpdateRandaoMixesAtIndex(0, bytesutil.ToBytes32([]byte("bar"))))
+	require.NoError(t, b.UpdateRandaoMixesAtIndex(0, bytesutil.ToBytes64([]byte("bar"))))
 	if b.sharedFieldReferences[types.RandaoMixes].Refs() != 1 || a.sharedFieldReferences[types.RandaoMixes].Refs() != 1 {
 		t.Error("Expected 1 shared reference to RANDAO mix for both a and b")
 	}
@@ -223,7 +223,7 @@ func TestStateReferenceCopy_NoUnexpectedRootsMutation_Zond(t *testing.T) {
 }
 
 func TestStateReferenceCopy_NoUnexpectedRandaoMutation_Zond(t *testing.T) {
-	val1, val2 := bytesutil.ToBytes32([]byte("foo")), bytesutil.ToBytes32([]byte("bar"))
+	val1, val2 := bytesutil.ToBytes64([]byte("foo")), bytesutil.ToBytes64([]byte("bar"))
 	s, err := InitializeFromProtoUnsafeZond(&qrysmpb.BeaconStateZond{
 		RandaoMixes: [][]byte{
 			val1[:],

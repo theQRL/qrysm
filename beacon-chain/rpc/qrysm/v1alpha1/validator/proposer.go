@@ -88,7 +88,7 @@ func (vs *Server) GetBeaconBlock(ctx context.Context, req *qrysmpb.BlockRequest)
 	if len(req.RandaoReveal) != fieldparams.RandaoRevealLength {
 		return nil, status.Errorf(codes.InvalidArgument, "randao reveal must be %d bytes, got %d", fieldparams.RandaoRevealLength, len(req.RandaoReveal))
 	}
-	if reveal := bytesutil.ToBytes32(req.RandaoReveal); reveal != [32]byte{} {
+	if reveal := bytesutil.ToBytes64(req.RandaoReveal); reveal != [fieldparams.RandaoRevealLength]byte{} {
 		if err := coreblocks.VerifyRandaoReveal(ctx, head, reveal); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "Could not verify randao reveal: %v", err)
 		}

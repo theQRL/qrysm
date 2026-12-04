@@ -152,7 +152,7 @@ func createDepositData(privKey ml_dsa_87.MLDSA87Key, pubKey ml_dsa_87.PublicKey)
 // randaoCommitments caches the RANDAO hash-onion commitment of every key seen,
 // keyed by seed: building one costs randao.DefaultLayers hashes and the same
 // deterministic keys are reused across genesis generations.
-var randaoCommitments sync.Map // [fieldparams.MLDSA87SeedLength]byte -> [32]byte
+var randaoCommitments sync.Map // [fieldparams.MLDSA87SeedLength]byte -> [fieldparams.RandaoCommitmentLength]byte
 
 // randaoCommitmentForKey returns the default-length RANDAO onion commitment
 // for the validator key, matching what the validator client will derive.

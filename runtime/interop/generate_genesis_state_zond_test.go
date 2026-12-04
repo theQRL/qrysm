@@ -25,7 +25,7 @@ func TestGenerateGenesisStateZond(t *testing.T) {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BlockNumber:   0,
 		GasLimit:      0,
 		GasUsed:       0,

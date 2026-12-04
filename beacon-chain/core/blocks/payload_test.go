@@ -567,7 +567,7 @@ func Test_PayloadToHeader(t *testing.T) {
 	require.DeepSSZEqual(t, h.StateRoot, make([]byte, fieldparams.ExecutionRootLength))
 	require.DeepSSZEqual(t, h.ReceiptsRoot, make([]byte, fieldparams.ExecutionRootLength))
 	require.DeepSSZEqual(t, h.LogsBloom, make([]byte, fieldparams.LogsBloomLength))
-	require.DeepSSZEqual(t, h.PrevRandao, make([]byte, fieldparams.RootLength))
+	require.DeepSSZEqual(t, h.PrevRandao, make([]byte, fieldparams.RandaoMixLength))
 	require.DeepSSZEqual(t, h.ExtraData, make([]byte, 0))
 	require.DeepSSZEqual(t, h.BaseFeePerGas, make([]byte, fieldparams.RootLength))
 	require.DeepSSZEqual(t, h.BlockHash, make([]byte, fieldparams.ExecutionBlockHashLength))
@@ -584,7 +584,7 @@ func emptyPayloadHeaderZond() (interfaces.ExecutionData, error) {
 		StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
-		PrevRandao:       make([]byte, fieldparams.RootLength),
+		PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas:    make([]byte, fieldparams.RootLength),
 		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, fieldparams.RootLength),
@@ -600,7 +600,7 @@ func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-		PrevRandao:    make([]byte, fieldparams.RootLength),
+		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
 		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),

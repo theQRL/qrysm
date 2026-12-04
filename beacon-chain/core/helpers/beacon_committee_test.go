@@ -216,31 +216,32 @@ func TestCommitteeAssignments_CanRetrieve(t *testing.T) {
 
 		{
 			index:          0,
-			slot:           304,
-			committee:      []primitives.ValidatorIndex{0, 235},
+			slot:           333,
+			committee:      []primitives.ValidatorIndex{0, 81},
 			committeeIndex: 0,
-			isProposer:     false,
+			isProposer:     true,
+			proposerSlot:   304,
 		},
 
 		{
 			index:          1,
-			slot:           347,
-			committee:      []primitives.ValidatorIndex{1, 65},
-			committeeIndex: 0,
-			isProposer:     true,
-			proposerSlot:   357,
-		},
-		{
-			index:          11,
-			slot:           334,
-			committee:      []primitives.ValidatorIndex{219, 11},
+			slot:           281,
+			committee:      []primitives.ValidatorIndex{1, 18},
 			committeeIndex: 0,
 			isProposer:     false,
 		},
 		{
+			index:          11,
+			slot:           280,
+			committee:      []primitives.ValidatorIndex{201, 11},
+			committeeIndex: 0,
+			isProposer:     true,
+			proposerSlot:   291,
+		},
+		{
 			index:          2,
-			slot:           384, // 3rd epoch has more active validators
-			committee:      []primitives.ValidatorIndex{412, 2, 280, 187},
+			slot:           468, // 3rd epoch has more active validators
+			committee:      []primitives.ValidatorIndex{40, 2, 312, 14},
 			committeeIndex: 0,
 			isProposer:     false,
 		},
@@ -819,7 +820,7 @@ func TestUpdateProposerIndicesInCache_SkipsOtherEpochs(t *testing.T) {
 	}
 	mixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range mixes {
-		mixes[i] = make([]byte, fieldparams.RootLength)
+		mixes[i] = make([]byte, fieldparams.RandaoMixLength)
 	}
 	st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{
 		Validators:  validators,

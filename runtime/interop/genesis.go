@@ -15,7 +15,7 @@ import (
 // defaultMinerAddress is used to send deposits and test transactions in the e2e test.
 // This account is given a large initial balance in the genesis block in test setups.
 const defaultTestChainId int64 = 1337
-const defaultMixhash = "0x0000000000000000000000000000000000000000000000000000000000000000"
+const defaultMixhash = "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 const defaultParenthash = "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
 const defaultTestAccountBalance = "80000000000000000000000000"
 
@@ -72,7 +72,7 @@ func GqrlTestnetGenesis(genesisTime uint64, cfg *clparams.BeaconChainConfig) *co
 		// during the e2e tests
 		ExtraData: make([]byte, 32),
 		GasLimit:  params.MaxGasLimit,
-		Mixhash:   common.HexToHash(defaultMixhash),
+		Mixhash:   common.HexToHash512(defaultMixhash),
 		Coinbase:  defaultCoinbase,
 		Alloc: core.GenesisAlloc{
 			da.Address: da.Account,

@@ -107,8 +107,8 @@ func TestGetStateRoot(t *testing.T) {
 }
 
 func TestGetRandao(t *testing.T) {
-	mixCurrent := bytesutil.ToBytes32([]byte("current"))
-	mixOld := bytesutil.ToBytes32([]byte("old"))
+	mixCurrent := bytesutil.ToBytes64([]byte("current"))
+	mixOld := bytesutil.ToBytes64([]byte("old"))
 	epochCurrent := primitives.Epoch(100000)
 	epochOld := 100000 - params.BeaconConfig().EpochsPerHistoricalVector + 1
 
@@ -124,7 +124,7 @@ func TestGetRandao(t *testing.T) {
 	headSt, err := util.NewBeaconStateZond()
 	require.NoError(t, err)
 	require.NoError(t, headSt.SetSlot(params.BeaconConfig().SlotsPerEpoch))
-	headRandao := bytesutil.ToBytes32([]byte("head"))
+	headRandao := bytesutil.ToBytes64([]byte("head"))
 	require.NoError(t, headSt.UpdateRandaoMixesAtIndex(uint64(headEpoch), headRandao))
 
 	db := dbTest.SetupDB(t)
@@ -203,7 +203,7 @@ func TestGetRandao(t *testing.T) {
 		require.NoError(t, err)
 		earlyEpoch := params.BeaconConfig().EpochsPerHistoricalVector - 1
 		require.NoError(t, earlyEpochState.SetSlot(params.BeaconConfig().SlotsPerEpoch*primitives.Slot(earlyEpoch)))
-		epoch0Randao := bytesutil.ToBytes32([]byte("epoch0"))
+		epoch0Randao := bytesutil.ToBytes64([]byte("epoch0"))
 		require.NoError(t, earlyEpochState.UpdateRandaoMixesAtIndex(0, epoch0Randao))
 
 		earlyServer := &Server{
@@ -226,7 +226,7 @@ func TestGetRandao(t *testing.T) {
 		require.NoError(t, err)
 		earlyEpoch := params.BeaconConfig().EpochsPerHistoricalVector
 		require.NoError(t, earlyEpochState.SetSlot(params.BeaconConfig().SlotsPerEpoch*primitives.Slot(earlyEpoch)))
-		epoch0Randao := bytesutil.ToBytes32([]byte("epoch0"))
+		epoch0Randao := bytesutil.ToBytes64([]byte("epoch0"))
 		require.NoError(t, earlyEpochState.UpdateRandaoMixesAtIndex(0, epoch0Randao))
 
 		earlyServer := &Server{

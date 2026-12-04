@@ -21,8 +21,8 @@ func TestBeaconStateMerkleProofs_zond(t *testing.T) {
 		"0xb58d900f5e182e3c50ef74969ea16c7726c549757cc23523c369587da7293784",
 		"0xe8facaa9be1c488207092f135ca6159f7998f313459b4198f46a9433f8b346e6",
 		"0x0a7910590f2a08faa740a5c40e919722b80a786d18d146318309926a6b2ab95e",
-		"0x33aac397b9d17e9b244d78d40e02a8976a3fe196cdbf70a27b36542f7ff87d57",
-		"0x03e3d624c30e7f81186d39ac20bf503b1a93afc4956394331f3157a7ae584d78",
+		"0xd7f2af05ca679bb2644faae9daa77bd3e5e99c690034f262cbd9bffc6b52d5ad",
+		"0x9a338a4efed0f63787de6d27cc6060eebda067b26bb7952686c50324a03358dc",
 	}
 	t.Run("current sync committee", func(t *testing.T) {
 		cscp, err := zond.CurrentSyncCommitteeProof(ctx)

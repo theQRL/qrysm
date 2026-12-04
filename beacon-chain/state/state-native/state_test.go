@@ -243,7 +243,7 @@ func generateState(t *testing.T) state.BeaconState {
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, 64),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, 64),
 			TransactionsRoot: make([]byte, fieldparams.RootLength),

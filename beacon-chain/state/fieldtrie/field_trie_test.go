@@ -96,9 +96,9 @@ func TestNewFieldTrie_UnknownType(t *testing.T) {
 func TestFieldTrie_CopyTrieImmutable(t *testing.T) {
 	newState, _ := util.DeterministicGenesisStateZond(t, 32)
 	mixes := newState.RandaoMixes()
-	randaoMixes := make([][32]byte, len(mixes))
+	randaoMixes := make([][64]byte, len(mixes))
 	for i, r := range mixes {
-		randaoMixes[i] = [32]byte(r)
+		randaoMixes[i] = [64]byte(r)
 	}
 
 	trie, err := fieldtrie.NewFieldTrie(types.RandaoMixes, types.BasicArray, customtypes.RandaoMixes(randaoMixes), uint64(params.BeaconConfig().EpochsPerHistoricalVector))
@@ -108,14 +108,14 @@ func TestFieldTrie_CopyTrieImmutable(t *testing.T) {
 
 	changedIdx := []uint64{2, 29}
 
-	changedVals := [][32]byte{{'A', 'B'}, {'C', 'D'}}
+	changedVals := [][64]byte{{'A', 'B'}, {'C', 'D'}}
 	require.NoError(t, newState.UpdateRandaoMixesAtIndex(changedIdx[0], changedVals[0]))
 	require.NoError(t, newState.UpdateRandaoMixesAtIndex(changedIdx[1], changedVals[1]))
 
 	mixes = newState.RandaoMixes()
-	randaoMixes = make([][32]byte, len(mixes))
+	randaoMixes = make([][64]byte, len(mixes))
 	for i, r := range mixes {
-		randaoMixes[i] = [32]byte(r)
+		randaoMixes[i] = [64]byte(r)
 	}
 	root, err := trie.RecomputeTrie(changedIdx, customtypes.RandaoMixes(randaoMixes))
 	require.NoError(t, err)

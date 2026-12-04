@@ -101,7 +101,7 @@ func TestNodeStart_Ok_registerDeterministicGenesisService(t *testing.T) {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, 64),
 	}
@@ -121,7 +121,7 @@ func TestNodeStart_Ok_registerDeterministicGenesisService(t *testing.T) {
 			ActivationEpoch:            1,
 			ExitEpoch:                  1,
 			WithdrawableEpoch:          1,
-			RandaoCommitment:           make([]byte, 32),
+			RandaoCommitment:           make([]byte, 64),
 		})
 		genesisState.Balances = append(genesisState.Balances, params.BeaconConfig().MaxEffectiveBalance)
 	}

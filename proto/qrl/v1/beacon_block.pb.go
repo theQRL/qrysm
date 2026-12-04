@@ -1394,7 +1394,7 @@ func (x *BlindedBeaconBlockZond) GetBody() *BlindedBeaconBlockBodyZond {
 
 type BeaconBlockBodyZond struct {
 	state             protoimpl.MessageState   `protogen:"open.v1"`
-	RandaoReveal      []byte                   `protobuf:"bytes,1,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"32"`
+	RandaoReveal      []byte                   `protobuf:"bytes,1,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"64"`
 	ExecutionData     *ExecutionData           `protobuf:"bytes,2,opt,name=execution_data,json=executionData,proto3" json:"execution_data,omitempty"`
 	Graffiti          []byte                   `protobuf:"bytes,3,opt,name=graffiti,proto3" json:"graffiti,omitempty" ssz-size:"32"`
 	ProposerSlashings []*ProposerSlashing      `protobuf:"bytes,4,rep,name=proposer_slashings,json=proposerSlashings,proto3" json:"proposer_slashings,omitempty" ssz-max:"16"`
@@ -1510,7 +1510,7 @@ func (x *BeaconBlockBodyZond) GetExecutionPayload() *v1.ExecutionPayloadZond {
 
 type BlindedBeaconBlockBodyZond struct {
 	state                  protoimpl.MessageState         `protogen:"open.v1"`
-	RandaoReveal           []byte                         `protobuf:"bytes,1,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"32"`
+	RandaoReveal           []byte                         `protobuf:"bytes,1,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"64"`
 	ExecutionData          *ExecutionData                 `protobuf:"bytes,2,opt,name=execution_data,json=executionData,proto3" json:"execution_data,omitempty"`
 	Graffiti               []byte                         `protobuf:"bytes,3,opt,name=graffiti,proto3" json:"graffiti,omitempty" ssz-size:"32"`
 	ProposerSlashings      []*ProposerSlashing            `protobuf:"bytes,4,rep,name=proposer_slashings,json=proposerSlashings,proto3" json:"proposer_slashings,omitempty" ssz-max:"16"`
@@ -1629,7 +1629,7 @@ type Deposit_Data struct {
 	Pubkey              []byte                 `protobuf:"bytes,1,opt,name=pubkey,proto3" json:"pubkey,omitempty" spec-name:"pubkey" ssz-size:"2592"`
 	WithdrawalRecipient []byte                 `protobuf:"bytes,2,opt,name=withdrawal_recipient,json=withdrawalRecipient,proto3" json:"withdrawal_recipient,omitempty" ssz-size:"64"`
 	Amount              uint64                 `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`
-	RandaoCommitment    []byte                 `protobuf:"bytes,5,opt,name=randao_commitment,json=randaoCommitment,proto3" json:"randao_commitment,omitempty" ssz-size:"32"`
+	RandaoCommitment    []byte                 `protobuf:"bytes,5,opt,name=randao_commitment,json=randaoCommitment,proto3" json:"randao_commitment,omitempty" ssz-size:"64"`
 	Signature           []byte                 `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty" ssz-size:"4627"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -1718,7 +1718,7 @@ const file_proto_qrl_v1_beacon_block_proto_rawDesc = "" +
 	"\x06pubkey\x18\x01 \x01(\fB\x12\x8a\xb5\x18\x042592\x9a\xb5\x18\x06pubkeyR\x06pubkey\x129\n" +
 	"\x14withdrawal_recipient\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\x13withdrawalRecipient\x12\x16\n" +
 	"\x06amount\x18\x03 \x01(\x04R\x06amount\x123\n" +
-	"\x11randao_commitment\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0232R\x10randaoCommitment\x12&\n" +
+	"\x11randao_commitment\x18\x05 \x01(\fB\x06\x8a\xb5\x18\x0264R\x10randaoCommitment\x12&\n" +
 	"\tsignature\x18\x04 \x01(\fB\b\x8a\xb5\x18\x044627R\tsignature\"\xd3\x01\n" +
 	"\rVoluntaryExit\x12R\n" +
 	"\x05epoch\x18\x01 \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x05epoch\x12n\n" +
@@ -1810,7 +1810,7 @@ const file_proto_qrl_v1_beacon_block_proto_rawDesc = "" +
 	"state_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0232R\tstateRoot\x12=\n" +
 	"\x04body\x18\x05 \x01(\v2).theqrl.qrl.v1.BlindedBeaconBlockBodyZondR\x04body\"\xcc\x05\n" +
 	"\x13BeaconBlockBodyZond\x12+\n" +
-	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\frandaoReveal\x12C\n" +
+	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\frandaoReveal\x12C\n" +
 	"\x0eexecution_data\x18\x02 \x01(\v2\x1c.theqrl.qrl.v1.ExecutionDataR\rexecutionData\x12\"\n" +
 	"\bgraffiti\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\bgraffiti\x12V\n" +
 	"\x12proposer_slashings\x18\x04 \x03(\v2\x1f.theqrl.qrl.v1.ProposerSlashingB\x06\x92\xb5\x18\x0216R\x11proposerSlashings\x12U\n" +
@@ -1822,7 +1822,7 @@ const file_proto_qrl_v1_beacon_block_proto_rawDesc = "" +
 	"\x11execution_payload\x18\n" +
 	" \x01(\v2&.theqrl.engine.v1.ExecutionPayloadZondR\x10executionPayload\"\xe6\x05\n" +
 	"\x1aBlindedBeaconBlockBodyZond\x12+\n" +
-	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0232R\frandaoReveal\x12C\n" +
+	"\rrandao_reveal\x18\x01 \x01(\fB\x06\x8a\xb5\x18\x0264R\frandaoReveal\x12C\n" +
 	"\x0eexecution_data\x18\x02 \x01(\v2\x1c.theqrl.qrl.v1.ExecutionDataR\rexecutionData\x12\"\n" +
 	"\bgraffiti\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\bgraffiti\x12V\n" +
 	"\x12proposer_slashings\x18\x04 \x03(\v2\x1f.theqrl.qrl.v1.ProposerSlashingB\x06\x92\xb5\x18\x0216R\x11proposerSlashings\x12U\n" +

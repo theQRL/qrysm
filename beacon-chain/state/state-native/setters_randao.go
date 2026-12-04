@@ -29,7 +29,7 @@ func (b *BeaconState) SetRandaoMixes(val [][]byte) error {
 		b.sharedFieldReferences[types.RandaoMixes].MinusRef()
 		b.sharedFieldReferences[types.RandaoMixes] = stateutil.NewRef(1)
 
-		rootsArr := make([][32]byte, fieldparams.RandaoMixesLength)
+		rootsArr := make([][fieldparams.RandaoMixLength]byte, fieldparams.RandaoMixesLength)
 		for i := range rootsArr {
 			copy(rootsArr[i][:], val[i])
 		}
@@ -43,7 +43,7 @@ func (b *BeaconState) SetRandaoMixes(val [][]byte) error {
 
 // UpdateRandaoMixesAtIndex for the beacon state. Updates the randao mixes
 // at a specific index to a new value.
-func (b *BeaconState) UpdateRandaoMixesAtIndex(idx uint64, val [32]byte) error {
+func (b *BeaconState) UpdateRandaoMixesAtIndex(idx uint64, val [fieldparams.RandaoMixLength]byte) error {
 	b.lock.Lock()
 	defer b.lock.Unlock()
 
@@ -59,7 +59,7 @@ func (b *BeaconState) UpdateRandaoMixesAtIndex(idx uint64, val [32]byte) error {
 		m := b.randaoMixes
 		if ref := b.sharedFieldReferences[types.RandaoMixes]; ref.Refs() > 1 {
 			// Copy elements in underlying array by reference.
-			m = make([][32]byte, len(b.randaoMixes))
+			m = make([][fieldparams.RandaoMixLength]byte, len(b.randaoMixes))
 			copy(m, b.randaoMixes)
 			ref.MinusRef()
 			b.sharedFieldReferences[types.RandaoMixes] = stateutil.NewRef(1)

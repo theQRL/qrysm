@@ -118,7 +118,7 @@ func (s *Service) Start() {
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 	}

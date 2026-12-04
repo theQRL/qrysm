@@ -56,6 +56,6 @@ func TestRandaoReveal(t *testing.T) {
 	require.NoError(t, err)
 	// The reveal must open the proposer's commitment from the genesis deposit.
 	require.Equal(t, fieldparams.RandaoRevealLength, len(randaoReveal))
-	assert.Equal(t, true, randao.Verify(bytesutil.ToBytes32(randaoReveal), proposer.RandaoCommitment()))
+	assert.Equal(t, true, randao.Verify(bytesutil.ToBytes64(randaoReveal), proposer.RandaoCommitment()))
 	assert.Equal(t, TestRandaoCommitment(privKeys[proposerIdx]), proposer.RandaoCommitment())
 }

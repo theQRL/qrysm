@@ -205,7 +205,7 @@ type ExecutionPayloadZondJSON struct {
 	StateRoot     *common.Hash512 `json:"stateRoot"`
 	ReceiptsRoot  *common.Hash512 `json:"receiptsRoot"`
 	LogsBloom     *hexutil.Bytes  `json:"logsBloom"`
-	PrevRandao    *common.Hash    `json:"prevRandao"`
+	PrevRandao    *common.Hash512 `json:"prevRandao"`
 	BlockNumber   *hexutil.Uint64 `json:"blockNumber"`
 	GasLimit      *hexutil.Uint64 `json:"gasLimit"`
 	GasUsed       *hexutil.Uint64 `json:"gasUsed"`
@@ -228,7 +228,7 @@ func (e *ExecutionPayloadZond) MarshalJSON() ([]byte, error) {
 	pHash := common.BytesToHash512(e.ParentHash)
 	sRoot := common.BytesToHash512(e.StateRoot)
 	recRoot := common.BytesToHash512(e.ReceiptsRoot)
-	prevRan := common.BytesToHash(e.PrevRandao)
+	prevRan := common.BytesToHash512(e.PrevRandao)
 	bHash := common.BytesToHash512(e.BlockHash)
 	blockNum := hexutil.Uint64(e.BlockNumber)
 	gasLimit := hexutil.Uint64(e.GasLimit)

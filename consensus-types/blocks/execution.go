@@ -386,7 +386,7 @@ func IsEmptyExecutionData(data interfaces.ExecutionData) (bool, error) {
 	if !bytes.Equal(data.LogsBloom(), make([]byte, fieldparams.LogsBloomLength)) {
 		return false, nil
 	}
-	if !bytes.Equal(data.PrevRandao(), make([]byte, fieldparams.RootLength)) {
+	if !bytes.Equal(data.PrevRandao(), make([]byte, fieldparams.RandaoMixLength)) {
 		return false, nil
 	}
 	if !bytes.Equal(data.BaseFeePerGas(), make([]byte, fieldparams.RootLength)) {

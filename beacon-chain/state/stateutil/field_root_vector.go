@@ -2,6 +2,8 @@ package stateutil
 
 import (
 	"github.com/pkg/errors"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/crypto/hash"
 	"github.com/theQRL/qrysm/encoding/ssz"
 )
 
@@ -16,6 +18,26 @@ func ArraysRoot(input [][]byte, length uint64) ([32]byte, error) {
 	}
 
 	return res, nil
+}
+
+// RandaoMixRoot returns the hash tree root of a RANDAO mix. A mix is 64 bytes,
+// two chunks, so it goes into the mixes vector as the hash of the two.
+func RandaoMixRoot(mix [fieldparams.RandaoMixLength]byte) [32]byte {
+	return hash.Hash(mix[:])
+}
+
+// RandaoMixesRoot computes the hash tree root of the RANDAO mixes vector, whose
+// leaves are the roots of the mixes.
+func RandaoMixesRoot(mixes [][]byte, length uint64) ([32]byte, error) {
+	leaves := make([][32]byte, length)
+	for i := range leaves {
+		var mix [fieldparams.RandaoMixLength]byte
+		if i < len(mixes) {
+			copy(mix[:], mixes[i])
+		}
+		leaves[i] = RandaoMixRoot(mix)
+	}
+	return merkleize(leaves, length)
 }
 
 func merkleize(leaves [][32]byte, length uint64) ([32]byte, error) {

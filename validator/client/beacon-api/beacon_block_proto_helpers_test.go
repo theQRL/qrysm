@@ -754,7 +754,7 @@ func TestBeaconBlockProtoHelpers_ConvertDepositsToProto(t *testing.T) {
 						Amount:              5,
 						Signature:           []byte{6},
 
-						RandaoCommitment: make([]byte, 32),
+						RandaoCommitment: make([]byte, 64),
 					},
 				},
 				{
@@ -768,7 +768,7 @@ func TestBeaconBlockProtoHelpers_ConvertDepositsToProto(t *testing.T) {
 						Amount:              11,
 						Signature:           []byte{12},
 
-						RandaoCommitment: make([]byte, 32),
+						RandaoCommitment: make([]byte, 64),
 					},
 				},
 			},
@@ -1240,7 +1240,7 @@ func generateDeposits() []*apimiddleware.DepositJson {
 				PublicKey:           hexutil.Encode([]byte{3}),
 				WithdrawalRecipient: hexutil.Encode([]byte{4}),
 				Amount:              "5",
-				RandaoCommitment:    hexutil.Encode(make([]byte, 32)),
+				RandaoCommitment:    hexutil.Encode(make([]byte, 64)),
 				Signature:           hexutil.Encode([]byte{6}),
 			},
 		},
@@ -1253,7 +1253,7 @@ func generateDeposits() []*apimiddleware.DepositJson {
 				PublicKey:           hexutil.Encode([]byte{9}),
 				WithdrawalRecipient: hexutil.Encode([]byte{10}),
 				Amount:              "11",
-				RandaoCommitment:    hexutil.Encode(make([]byte, 32)),
+				RandaoCommitment:    hexutil.Encode(make([]byte, 64)),
 				Signature:           hexutil.Encode([]byte{12}),
 			},
 		},

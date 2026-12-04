@@ -121,7 +121,7 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 
 	randaoMixes := make([][]byte, fieldparams.RandaoMixesLength)
 	for i := range randaoMixes {
-		h := make([]byte, 32)
+		h := make([]byte, fieldparams.RandaoMixLength)
 		copy(h, executionData.BlockHash)
 		randaoMixes[i] = h
 	}
@@ -228,7 +228,7 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
-			PrevRandao:    make([]byte, 32),
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas: make([]byte, 32),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
@@ -263,7 +263,7 @@ func buildGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconState,
 		StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:        make([]byte, 256),
-		PrevRandao:       make([]byte, 32),
+		PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas:    make([]byte, 32),
 		BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 		TransactionsRoot: make([]byte, 32),

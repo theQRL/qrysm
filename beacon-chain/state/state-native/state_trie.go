@@ -135,9 +135,9 @@ func InitializeFromProtoUnsafeZond(st *qrysmpb.BeaconStateZond) (state.BeaconSta
 		}
 		b.stateRoots = sRoots
 
-		mixes := make([][32]byte, fieldparams.RandaoMixesLength)
+		mixes := make([][fieldparams.RandaoMixLength]byte, fieldparams.RandaoMixesLength)
 		for i, m := range st.RandaoMixes {
-			mixes[i] = bytesutil.ToBytes32(m)
+			mixes[i] = bytesutil.ToBytes64(m)
 		}
 		b.randaoMixes = mixes
 

@@ -89,13 +89,13 @@ func TestAggregatorSelectionSeed_ChainAndLookahead(t *testing.T) {
 	seed, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
 	// The current epoch's changing randomness must not affect its lottery.
-	require.NoError(t, st.UpdateRandaoMixesAtIndex(uint64(epoch), [32]byte{2}))
+	require.NoError(t, st.UpdateRandaoMixesAtIndex(uint64(epoch), [64]byte{2}))
 	sameSeed, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
 	require.Equal(t, seed, sameSeed)
 	// Changing the historical mix (a reorg) must refresh eligibility with duties.
 	lookahead := (epoch + cfg.EpochsPerHistoricalVector - cfg.MinSeedLookahead - 1) % cfg.EpochsPerHistoricalVector
-	require.NoError(t, st.UpdateRandaoMixesAtIndex(uint64(lookahead), [32]byte{3}))
+	require.NoError(t, st.UpdateRandaoMixesAtIndex(uint64(lookahead), [64]byte{3}))
 	newSeed, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
 	require.NotEqual(t, seed, newSeed)

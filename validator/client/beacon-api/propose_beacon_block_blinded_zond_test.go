@@ -103,7 +103,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 				ParentRoot:    test_helpers.FillByteSlice(32, 3),
 				StateRoot:     test_helpers.FillByteSlice(32, 4),
 				Body: &qrysmpb.BlindedBeaconBlockBodyZond{
-					RandaoReveal: test_helpers.FillByteSlice(32, 5),
+					RandaoReveal: test_helpers.FillByteSlice(64, 5),
 					ExecutionData: &qrysmpb.ExecutionData{
 						DepositRoot:  test_helpers.FillByteSlice(32, 6),
 						DepositCount: 7,
@@ -275,7 +275,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Amount:              96,
 								Signature:           test_helpers.FillByteSlice(4627, 97),
 
-								RandaoCommitment: make([]byte, 32),
+								RandaoCommitment: make([]byte, 64),
 							},
 						},
 						{
@@ -286,7 +286,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 								Amount:              102,
 								Signature:           test_helpers.FillByteSlice(4627, 103),
 
-								RandaoCommitment: make([]byte, 32),
+								RandaoCommitment: make([]byte, 64),
 							},
 						},
 					},
@@ -316,7 +316,7 @@ func generateSignedBlindedZondBlock() *qrysmpb.GenericSignedBeaconBlock_BlindedZ
 						StateRoot:        test_helpers.FillByteSlice(64, 114),
 						ReceiptsRoot:     test_helpers.FillByteSlice(64, 115),
 						LogsBloom:        test_helpers.FillByteSlice(256, 116),
-						PrevRandao:       test_helpers.FillByteSlice(32, 117),
+						PrevRandao:       test_helpers.FillByteSlice(64, 117),
 						BlockNumber:      118,
 						GasLimit:         119,
 						GasUsed:          120,

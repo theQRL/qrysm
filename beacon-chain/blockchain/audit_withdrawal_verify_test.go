@@ -52,7 +52,7 @@ func TestFix_WithdrawalBearingEmptyPayloadRejected(t *testing.T) {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, 64),
 		Withdrawals:   []*enginev1.Withdrawal{{Index: 999, ValidatorIndex: 0, Address: make([]byte, 64), Amount: 1}},

@@ -30,7 +30,7 @@ func legacy48AddressAs64(b []byte) []byte {
 
 func TestJsonMarshalUnmarshal(t *testing.T) {
 	t.Run("payload attributes", func(t *testing.T) {
-		random := bytesutil.PadTo([]byte("random"), fieldparams.RootLength)
+		random := bytesutil.PadTo([]byte("random"), fieldparams.RandaoMixLength)
 		feeRecipient := bytesutil.PadTo([]byte("feeRecipient"), fieldparams.FeeRecipientLength)
 		jsonPayload := &enginev1.PayloadAttributesV2{
 			Timestamp:             1,
@@ -86,7 +86,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		stateRoot := common.BytesToHash512([]byte("stateRoot"))
 		receiptsRoot := common.BytesToHash512([]byte("receiptsRoot"))
 		logsBloom := hexutil.Bytes(bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength))
-		random := common.BytesToHash([]byte("random"))
+		random := common.BytesToHash512([]byte("random"))
 		extra := common.BytesToHash([]byte("extra"))
 		hash := common.BytesToHash512([]byte("hash"))
 		bn := hexutil.Uint64(1)
@@ -161,7 +161,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 			Time:        5,
 			BaseFee:     baseFeePerGas,
 			Extra:       []byte("extraData"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 		}
 		enc, err := json.Marshal(want)
 		require.NoError(t, err)
@@ -222,7 +222,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 			Time:        5,
 			BaseFee:     baseFeePerGas,
 			Extra:       []byte("extraData"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 		}
 		enc, err := json.Marshal(want)
 		require.NoError(t, err)
@@ -286,7 +286,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 			Time:        5,
 			BaseFee:     baseFeePerGas,
 			Extra:       []byte("extraData"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 		}
 		enc, err := json.Marshal(want)
 		require.NoError(t, err)
@@ -359,7 +359,7 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 			Time:        5,
 			BaseFee:     baseFeePerGas,
 			Extra:       []byte("extraData"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 		}
 		enc, err := json.Marshal(want)
 		require.NoError(t, err)
@@ -539,7 +539,7 @@ var blockJson = `
   "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8f5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
   "logsBloom": "0x002000000010100110000000800008200000000000000000000020001000200000040104000000000000101000000100820080800800080000a008000a01200000000000000001202042000c000000200841000000002001200004008000102002000000000200000000010440000042000000000000080000000010001000002000020000020000000000000000000002000001000010080020004008100000880001080000400000004080060200000800010000040002204000000000020000000002000000000000000001000008000000400000001002010804000000000020a40800000000070000000401080000000000000880400000000000001000",
   "miner": "Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000829bd824b016326a401d083b33d092293333a830",
-  "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
+  "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747c1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
   "number": "0xe6f8db",
   "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a6267269595749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
   "receiptsRoot": "0x3b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b03b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b0",
@@ -867,7 +867,7 @@ var blockNoTxJson = `
   "hash": "0xf5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8f5bda634715a9d8af2693b600a725a0db285f0267f25b7f60f5b9c502691aef8",
   "logsBloom": "0x002000000010100110000000800008200000000000000000000020001000200000040104000000000000101000000100820080800800080000a008000a01200000000000000001202042000c000000200841000000002001200004008000102002000000000200000000010440000042000000000000080000000010001000002000020000020000000000000000000002000001000010080020004008100000880001080000400000004080060200000800010000040002204000000000020000000002000000000000000001000008000000400000001002010804000000000020a40800000000070000000401080000000000000880400000000000001000",
   "miner": "Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000829bd824b016326a401d083b33d092293333a830",
-  "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
+  "prevRandao": "0xc1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747c1bcfb6dc83cdc106faad9870ab697dd6c7a5a05ca00b3a5f3c2e021b22e0747",
   "number": "0xe6f8db",
   "parentHash": "0x5749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a6267269595749469a59b1207d4b6d42dd9e31c059aa1586fe070573bf6e5442a626726959",
   "receiptsRoot": "0x3b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b03b131e70a5d2e013c5946d6bf0290732ad1d195b05abd72bc0bfb7ed4be202b0",

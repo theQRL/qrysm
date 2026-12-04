@@ -169,7 +169,7 @@ func TestProcessDeposit_IncompleteDeposit(t *testing.T) {
 			WithdrawalRecipient: bytesutil.PadTo([]byte("testing"), field_params.WithdrawalRecipientLength),
 			Signature:           bytesutil.PadTo([]byte("test"), field_params.MLDSA87SignatureLength),
 
-			RandaoCommitment: make([]byte, 32),
+			RandaoCommitment: make([]byte, 64),
 		},
 	}
 

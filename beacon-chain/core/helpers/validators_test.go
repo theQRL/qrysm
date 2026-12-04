@@ -205,23 +205,23 @@ func TestBeaconProposerIndex_OK(t *testing.T) {
 	}{
 		{
 			slot:  1,
-			index: 2039,
+			index: 411,
 		},
 		{
 			slot:  5,
-			index: 1895,
+			index: 2017,
 		},
 		{
 			slot:  19,
-			index: 1947,
+			index: 444,
 		},
 		{
 			slot:  30,
-			index: 369,
+			index: 1489,
 		},
 		{
 			slot:  43,
-			index: 2003,
+			index: 1726,
 		},
 	}
 

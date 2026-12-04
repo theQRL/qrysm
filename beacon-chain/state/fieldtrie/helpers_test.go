@@ -247,7 +247,7 @@ func TestFieldTrie_NativeState_fieldConvertersNative(t *testing.T) {
 				},
 				convertAll: true,
 			},
-			wantHex: []string{"0xc025b6f6a0d912f7a513865196342a83431adcd3372030f7811b4f9d208d4a12"},
+			wantHex: []string{"0x943de027c009753d6f0c783274004aa5e3f72edc2318baaa777662a1b0b689bd"},
 		},
 		{
 			name: "Validators not found",

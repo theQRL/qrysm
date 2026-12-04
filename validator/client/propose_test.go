@@ -161,7 +161,7 @@ func TestProposeBlock_RandaoCommitmentUnknown(t *testing.T) {
 		gomock.Any(), // request
 	).Return(&qrysmpb.Validators{
 		ValidatorList: []*qrysmpb.Validators_ValidatorContainer{{
-			Validator: &qrysmpb.Validator{PublicKey: pubKey[:], RandaoCommitment: bytesutil.PadTo([]byte("nope"), 32)},
+			Validator: &qrysmpb.Validator{PublicKey: pubKey[:], RandaoCommitment: bytesutil.PadTo([]byte("nope"), 64)},
 		}},
 	}, nil)
 

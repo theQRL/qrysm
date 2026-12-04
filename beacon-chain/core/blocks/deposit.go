@@ -185,7 +185,7 @@ func ProcessDeposit(beaconState state.BeaconState, deposit *qrysmpb.Deposit, ver
 		// commitment has no known pre-image (e.g. all zeros) simply never
 		// proposes a valid block; that harms only itself, so it is not a
 		// validity condition of the deposit.
-		randaoCommitment := bytesutil.ToBytes32(deposit.Data.RandaoCommitment)
+		randaoCommitment := bytesutil.ToBytes64(deposit.Data.RandaoCommitment)
 
 		effectiveBalance := min(params.BeaconConfig().MaxEffectiveBalance, amount-(amount%params.BeaconConfig().EffectiveBalanceIncrement))
 		if err := beaconState.AppendValidator(&qrysmpb.Validator{

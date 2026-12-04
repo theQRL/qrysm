@@ -81,9 +81,9 @@ func TestGenesisBeaconState_OK(t *testing.T) {
 	assert.Equal(t, latestRandaoMixesLength, primitives.Epoch(len(newState.RandaoMixes())), "Length of RandaoMixes was not correctly initialized")
 	mix, err := newState.RandaoMixAtIndex(0)
 	require.NoError(t, err)
-	// The 32-byte mix is seeded with the first 32 bytes of the 64-byte block hash.
+	// The mix is as wide as the block hash and is seeded with it.
 	require.Equal(t, 64, len(executionData.BlockHash))
-	assert.DeepEqual(t, executionData.BlockHash[:32], mix, "RandaoMixes was not correctly initialized")
+	assert.DeepEqual(t, executionData.BlockHash, mix, "RandaoMixes was not correctly initialized")
 
 	// Finality fields checks.
 	assert.Equal(t, genesisEpoch, newState.PreviousJustifiedCheckpoint().Epoch, "PreviousJustifiedCheckpoint.Epoch was not correctly initialized")
@@ -113,7 +113,7 @@ func TestGenesisState_HashEquality(t *testing.T) {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, 64),
 	}
@@ -125,7 +125,7 @@ func TestGenesisState_HashEquality(t *testing.T) {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, 64),
 	}
@@ -317,7 +317,7 @@ func genesisExecutionPayload() *enginev1.ExecutionPayloadZond {
 		StateRoot:     make([]byte, 64),
 		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
 		BlockHash:     make([]byte, 64),
 	}

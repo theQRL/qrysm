@@ -100,7 +100,7 @@ func TestServer_GetBeaconBlock_Zond(t *testing.T) {
 					StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-					PrevRandao:    make([]byte, fieldparams.RootLength),
+					PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 					BaseFeePerGas: make([]byte, fieldparams.RootLength),
 					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				},
@@ -451,7 +451,7 @@ func TestProposer_PendingDeposits_OutsideExecutionFollowWindow(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -463,7 +463,7 @@ func TestProposer_PendingDeposits_OutsideExecutionFollowWindow(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -478,7 +478,7 @@ func TestProposer_PendingDeposits_OutsideExecutionFollowWindow(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -490,7 +490,7 @@ func TestProposer_PendingDeposits_OutsideExecutionFollowWindow(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -598,7 +598,7 @@ func TestProposer_PendingDeposits_FollowsCorrectExecutionBlock(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -610,7 +610,7 @@ func TestProposer_PendingDeposits_FollowsCorrectExecutionBlock(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -625,7 +625,7 @@ func TestProposer_PendingDeposits_FollowsCorrectExecutionBlock(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -637,7 +637,7 @@ func TestProposer_PendingDeposits_FollowsCorrectExecutionBlock(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -720,7 +720,7 @@ func TestProposer_PendingDeposits_CantReturnBelowStateExecutionDepositIndex(t *t
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -731,7 +731,7 @@ func TestProposer_PendingDeposits_CantReturnBelowStateExecutionDepositIndex(t *t
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -746,7 +746,7 @@ func TestProposer_PendingDeposits_CantReturnBelowStateExecutionDepositIndex(t *t
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		})
 	}
@@ -826,7 +826,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanMax(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -837,7 +837,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanMax(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -852,7 +852,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanMax(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		})
 	}
@@ -930,7 +930,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanDepositCount(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -941,7 +941,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanDepositCount(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -956,7 +956,7 @@ func TestProposer_PendingDeposits_CantReturnMoreThanDepositCount(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		})
 	}
@@ -1038,7 +1038,7 @@ func TestProposer_DepositTrie_UtilizesCachedFinalizedDeposits(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -1050,7 +1050,7 @@ func TestProposer_DepositTrie_UtilizesCachedFinalizedDeposits(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -1065,7 +1065,7 @@ func TestProposer_DepositTrie_UtilizesCachedFinalizedDeposits(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -1077,7 +1077,7 @@ func TestProposer_DepositTrie_UtilizesCachedFinalizedDeposits(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -1162,7 +1162,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -1174,7 +1174,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -1189,7 +1189,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -1201,7 +1201,7 @@ func TestProposer_DepositTrie_RebuildTrie(t *testing.T) {
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -1385,7 +1385,7 @@ func TestProposer_ExecutionData_MajorityVote(t *testing.T) {
 				Signature:           make([]byte, field_params.MLDSA87SignatureLength),
 				WithdrawalRecipient: make([]byte, 64),
 
-				RandaoCommitment: make([]byte, 32),
+				RandaoCommitment: make([]byte, 64),
 			}},
 	}
 	depositTrie, err := trie.NewTrie(params.BeaconConfig().DepositContractTreeDepth)
@@ -2067,7 +2067,7 @@ func TestProposer_Deposits_ReturnsEmptyList_IfLatestExecutionDataEqGenesisExecut
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 		{
@@ -2078,7 +2078,7 @@ func TestProposer_Deposits_ReturnsEmptyList_IfLatestExecutionDataEqGenesisExecut
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		},
 	}
@@ -2093,7 +2093,7 @@ func TestProposer_Deposits_ReturnsEmptyList_IfLatestExecutionDataEqGenesisExecut
 					Signature:           mockSig[:],
 					WithdrawalRecipient: mockWithdrawalRecipient[:],
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				}},
 		})
 	}

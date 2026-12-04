@@ -110,7 +110,7 @@ func GetMockSignRequest(t string) *validatorpb.SignRequest {
 					ParentRoot:    make([]byte, fieldparams.RootLength),
 					StateRoot:     make([]byte, fieldparams.RootLength),
 					Body: &qrysmpb.BeaconBlockBody{
-						RandaoReveal: make([]byte, 32),
+						RandaoReveal: make([]byte, 64),
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
@@ -223,7 +223,7 @@ func GetMockSignRequest(t string) *validatorpb.SignRequest {
 					ParentRoot:    make([]byte, fieldparams.RootLength),
 					StateRoot:     make([]byte, fieldparams.RootLength),
 					Body: &qrysmpb.BeaconBlockBodyAltair{
-						RandaoReveal: make([]byte, 32),
+						RandaoReveal: make([]byte, 64),
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
@@ -671,7 +671,7 @@ func MockBeaconBlockAltair() *v1.BeaconBlockAltair {
 		ParentRoot:    make([]byte, fieldparams.RootLength),
 		StateRoot:     make([]byte, fieldparams.RootLength),
 		Body: &v1.BeaconBlockBodyAltair{
-			RandaoReveal: make([]byte, 32),
+			RandaoReveal: make([]byte, 64),
 			ExecutionData: &v1.ExecutionData{
 				DepositRoot:  make([]byte, fieldparams.RootLength),
 				DepositCount: "0",
@@ -741,7 +741,7 @@ func MockBeaconBlockAltair() *v1.BeaconBlockAltair {
 
 func MockBeaconBlockBody() *v1.BeaconBlockBody {
 	return &v1.BeaconBlockBody{
-		RandaoReveal: make([]byte, 32),
+		RandaoReveal: make([]byte, 64),
 		ExecutionData: &v1.ExecutionData{
 			DepositRoot:  make([]byte, fieldparams.RootLength),
 			DepositCount: "0",

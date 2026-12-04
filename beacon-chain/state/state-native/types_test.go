@@ -78,7 +78,7 @@ func setupGenesisState(tb testing.TB, count uint64) *qrysmpb.BeaconStateZond {
 			StateRoot:        make([]byte, 64),
 			ReceiptsRoot:     make([]byte, 64),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, 64),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, 64),
 			TransactionsRoot: make([]byte, 32),
@@ -191,7 +191,7 @@ func TestBeaconState_ImmutabilityWithSharedResources(t *testing.T) {
 
 	// Randao mixes
 	require.DeepEqual(t, a.RandaoMixes(), b.RandaoMixes(), "Test precondition failed, fields are not equal")
-	require.NoError(t, a.UpdateRandaoMixesAtIndex(1, bytesutil.ToBytes32([]byte("foo"))))
+	require.NoError(t, a.UpdateRandaoMixesAtIndex(1, bytesutil.ToBytes64([]byte("foo"))))
 	if reflect.DeepEqual(a.RandaoMixes(), b.RandaoMixes()) {
 		t.Error("Expect a.RandaoMixes() to be different from b.RandaoMixes()")
 	}

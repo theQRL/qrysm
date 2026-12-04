@@ -208,7 +208,7 @@ func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-		PrevRandao:    make([]byte, fieldparams.RootLength),
+		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
 		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),

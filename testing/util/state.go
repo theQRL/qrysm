@@ -37,7 +37,7 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 		BlockRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), 32),
 		StateRoots:                 filledByteSlice2D(uint64(params.BeaconConfig().SlotsPerHistoricalRoot), 32),
 		Slashings:                  make([]uint64, params.BeaconConfig().EpochsPerSlashingsVector),
-		RandaoMixes:                filledByteSlice2D(uint64(params.BeaconConfig().EpochsPerHistoricalVector), 32),
+		RandaoMixes:                filledByteSlice2D(uint64(params.BeaconConfig().EpochsPerHistoricalVector), fieldparams.RandaoMixLength),
 		Validators:                 make([]*qrysmpb.Validator, 0),
 		CurrentJustifiedCheckpoint: &qrysmpb.Checkpoint{Root: make([]byte, fieldparams.RootLength)},
 		ExecutionData: &qrysmpb.ExecutionData{
@@ -68,7 +68,7 @@ func NewBeaconStateZond(options ...func(state *qrysmpb.BeaconStateZond) error) (
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 			ExtraData:        make([]byte, 0),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),

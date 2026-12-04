@@ -4,6 +4,7 @@ import (
 	"github.com/pkg/errors"
 	customtypes "github.com/theQRL/qrysm/beacon-chain/state/state-native/custom-types"
 	"github.com/theQRL/qrysm/config/features"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	consensus_types "github.com/theQRL/qrysm/consensus-types"
 )
 
@@ -59,9 +60,9 @@ func (b *BeaconState) RandaoMixAtIndex(idx uint64) ([]byte, error) {
 // randaoMixAtIndex retrieves a specific block root based on an
 // input index value.
 // This assumes that a lock is already held on BeaconState.
-func (b *BeaconState) randaoMixAtIndex(idx uint64) ([32]byte, error) {
+func (b *BeaconState) randaoMixAtIndex(idx uint64) ([fieldparams.RandaoMixLength]byte, error) {
 	if uint64(len(b.randaoMixes)) <= idx {
-		return [32]byte{}, errors.Wrapf(consensus_types.ErrOutOfBounds, "randao mix index %d does not exist", idx)
+		return [fieldparams.RandaoMixLength]byte{}, errors.Wrapf(consensus_types.ErrOutOfBounds, "randao mix index %d does not exist", idx)
 	}
 
 	return b.randaoMixes[idx], nil

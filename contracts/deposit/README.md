@@ -5,7 +5,7 @@ This package contains a copy of the official Ethereum [Validator Deposit Contrac
 ## QRL changes and regenerating `bytecode.bin`
 
 `deposit_contract.hyp` is the QRL port (Hyperion, ML-DSA-87 keys, 64-byte
-withdrawal recipients) and additionally carries the validator's 32-byte
+withdrawal recipients) and additionally carries the validator's 64-byte
 `randao_commitment` (top layer of the RANDAO hash onion), both in the
 `DepositEvent` and in the signed `DepositData` root. The root is computed by
 the QRVM `depositroot` precompile (go-qrl `core/vm`, address `0x01`), called

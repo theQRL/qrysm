@@ -40,6 +40,9 @@ func Seed(state state.ReadOnlyBeaconState, epoch primitives.Epoch, domain [ml_ds
 // RandaoMix returns the randao mix (xor'ed seed)
 // of a given slot. It is used to shuffle validators.
 //
+// A QRL mix is 64 bytes, as wide as a RANDAO reveal, where the Ethereum spec
+// below has Bytes32.
+//
 // Spec pseudocode definition:
 //
 //	def get_randao_mix(state: BeaconState, epoch: Epoch) -> Bytes32:

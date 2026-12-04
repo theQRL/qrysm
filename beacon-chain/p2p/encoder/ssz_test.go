@@ -122,8 +122,8 @@ func TestSszNetworkEncoder_DecodeWithMultipleFrames(t *testing.T) {
 	e := &encoder.SszNetworkEncoder{}
 	params.SetupTestConfigCleanup(t)
 	c := params.BeaconNetworkConfig()
-	// 4 * 1 Mib
-	maxChunkSize := uint64(1 << 22)
+	// 8 * 1 Mib: the state is above 4 MiB, of which the RANDAO mixes are 4.
+	maxChunkSize := uint64(1 << 23)
 	encoder.MaxChunkSize = maxChunkSize
 	params.OverrideBeaconNetworkConfig(c)
 	_, err := e.EncodeWithMaxLength(buf, st.ToProtoUnsafe().(*qrysmpb.BeaconStateZond))

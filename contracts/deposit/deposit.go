@@ -26,7 +26,7 @@ import (
 //	- Set deposit_data.amount = amount.
 //	- Let signature be the result of bls_sign of the signing_root(deposit_data) with domain=compute_domain(DOMAIN_DEPOSIT). (Deposits are valid regardless of fork version, compute_domain will default to zeroes there).
 //	- Set deposit_data.randao_commitment to the top layer of the validator's RANDAO hash onion (see crypto/randao).
-//	- Send a transaction on the QRL execution layer to DEPOSIT_CONTRACT_ADDRESS executing `deposit(pubkey: bytes[2592], withdrawal_recipient: bytes[64], randao_commitment: bytes[32], signature: bytes[4627])` along with a deposit of amount Shor.
+//	- Send a transaction on the QRL execution layer to DEPOSIT_CONTRACT_ADDRESS executing `deposit(pubkey: bytes[2592], withdrawal_recipient: bytes[64], randao_commitment: bytes[64], signature: bytes[4627])` along with a deposit of amount Shor.
 //
 // The RANDAO commitment is derived from the deposit key's seed with the
 // default onion length. Use DepositInputWithRandaoCommitment to supply one.

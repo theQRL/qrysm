@@ -105,7 +105,7 @@ func TestMarshalDepositWithProof(t *testing.T) {
 			Amount:              32,
 			Signature:           someSig[:],
 
-			RandaoCommitment: make([]byte, 32),
+			RandaoCommitment: make([]byte, 64),
 		},
 	}
 	enc, err := dep.MarshalSSZ()

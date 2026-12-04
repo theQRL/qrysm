@@ -717,7 +717,7 @@ func TestReconstructFullBlock(t *testing.T) {
 		jsonPayload["baseFeePerGas"] = encodedNum
 		jsonPayload["withdrawals"] = []*gqrltypes.Withdrawal{}
 		jsonPayload["withdrawalsRoot"] = gqrltypes.EmptyWithdrawalsHash
-		jsonPayload["prevRandao"] = common.BytesToHash(payload.PrevRandao)
+		jsonPayload["prevRandao"] = common.BytesToHash512(payload.PrevRandao)
 
 		wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
 		require.NoError(t, err)
@@ -814,7 +814,7 @@ func TestReconstructFullBlockBatch(t *testing.T) {
 		jsonPayload["baseFeePerGas"] = encodedNum
 		jsonPayload["withdrawals"] = []*gqrltypes.Withdrawal{}
 		jsonPayload["withdrawalsRoot"] = gqrltypes.EmptyWithdrawalsHash
-		jsonPayload["prevRandao"] = common.BytesToHash(payload.PrevRandao)
+		jsonPayload["prevRandao"] = common.BytesToHash512(payload.PrevRandao)
 
 		wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
 		require.NoError(t, err)
@@ -1006,6 +1006,7 @@ func fixtures() map[string]any {
 	foo := bytesutil.ToBytes32([]byte("foo"))
 	fooHash := bytesutil.PadTo([]byte("foo"), fieldparams.ExecutionBlockHashLength)
 	fooRoot := bytesutil.PadTo([]byte("foo"), fieldparams.ExecutionRootLength)
+	fooRandao := bytesutil.PadTo([]byte("foo"), fieldparams.RandaoMixLength)
 	bar := bytesutil.PadTo([]byte("bar"), fieldparams.FeeRecipientLength)
 	baz := bytesutil.PadTo([]byte("baz"), 256)
 	baseFeePerGas := big.NewInt(12345)
@@ -1015,7 +1016,7 @@ func fixtures() map[string]any {
 		StateRoot:     fooRoot,
 		ReceiptsRoot:  fooRoot,
 		LogsBloom:     baz,
-		PrevRandao:    foo[:],
+		PrevRandao:    fooRandao,
 		BlockNumber:   1,
 		GasLimit:      1,
 		GasUsed:       1,
@@ -1034,7 +1035,7 @@ func fixtures() map[string]any {
 			StateRoot:     &common.Hash512{'c'},
 			ReceiptsRoot:  &common.Hash512{'d'},
 			LogsBloom:     &hexutil.Bytes{'e'},
-			PrevRandao:    &common.Hash{'f'},
+			PrevRandao:    &common.Hash512{'f'},
 			BaseFeePerGas: "0x123",
 			BlockHash:     &common.Hash512{'g'},
 			Transactions:  []hexutil.Bytes{{'h'}},
@@ -1066,7 +1067,7 @@ func fixtures() map[string]any {
 			GasUsed:     4,
 			Time:        5,
 			Extra:       []byte("extra"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 			BaseFee:     big.NewInt(7),
 		},
 		Withdrawals: []*pb.Withdrawal{},

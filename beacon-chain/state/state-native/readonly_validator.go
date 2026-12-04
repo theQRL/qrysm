@@ -81,9 +81,9 @@ func (v readOnlyValidator) WithdrawalRecipient() []byte {
 
 // Slashed returns the read only validator is slashed.
 // RandaoCommitment returns the validator's current RANDAO hash-onion
-// commitment: the SHA-256 of the next randao_reveal it may put in a block.
+// commitment: the SHA-512 of the next randao_reveal it may put in a block.
 func (v readOnlyValidator) RandaoCommitment() [field_params.RandaoCommitmentLength]byte {
-	return bytesutil.ToBytes32(v.validator.RandaoCommitment)
+	return bytesutil.ToBytes64(v.validator.RandaoCommitment)
 }
 
 func (v readOnlyValidator) Slashed() bool {

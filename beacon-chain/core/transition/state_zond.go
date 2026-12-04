@@ -109,11 +109,11 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 		return nil, err
 	}
 
-	// A RANDAO mix is 32 bytes while the execution block hash is 64 bytes: the
-	// genesis mixes are seeded with the first 32 bytes of the block hash.
+	// A RANDAO mix is as wide as the execution block hash, 64 bytes: the genesis
+	// mixes are seeded with the block hash.
 	randaoMixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range randaoMixes {
-		h := make([]byte, 32)
+		h := make([]byte, fieldparams.RandaoMixLength)
 		copy(h, executionData.BlockHash)
 		randaoMixes[i] = h
 	}
@@ -246,7 +246,7 @@ func OptimizedGenesisBeaconStateZond(genesisTime uint64, preState state.BeaconSt
 			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
-			PrevRandao:    make([]byte, 32),
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas: make([]byte, 32),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
@@ -306,7 +306,7 @@ func EmptyGenesisStateZond() (state.BeaconState, error) {
 			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
 			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas:    make([]byte, 32),
 			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, 32),

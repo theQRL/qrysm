@@ -117,7 +117,7 @@ func ProcessRandaoNoVerify(
 	for i, x := range reveal {
 		latestMixSlice[i] ^= x
 	}
-	if err := beaconState.UpdateRandaoMixesAtIndex(uint64(currentEpoch%latestMixesLength), [32]byte(latestMixSlice)); err != nil {
+	if err := beaconState.UpdateRandaoMixesAtIndex(uint64(currentEpoch%latestMixesLength), [fieldparams.RandaoMixLength]byte(latestMixSlice)); err != nil {
 		return nil, err
 	}
 	return beaconState, nil

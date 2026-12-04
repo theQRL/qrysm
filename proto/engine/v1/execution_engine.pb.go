@@ -141,7 +141,7 @@ type ExecutionPayloadZond struct {
 	StateRoot     []byte                 `protobuf:"bytes,3,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	ReceiptsRoot  []byte                 `protobuf:"bytes,4,opt,name=receipts_root,json=receiptsRoot,proto3" json:"receipts_root,omitempty" ssz-size:"64"`
 	LogsBloom     []byte                 `protobuf:"bytes,5,opt,name=logs_bloom,json=logsBloom,proto3" json:"logs_bloom,omitempty" ssz-size:"256"`
-	PrevRandao    []byte                 `protobuf:"bytes,6,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"32"`
+	PrevRandao    []byte                 `protobuf:"bytes,6,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"64"`
 	BlockNumber   uint64                 `protobuf:"varint,7,opt,name=block_number,json=blockNumber,proto3" json:"block_number,omitempty"`
 	GasLimit      uint64                 `protobuf:"varint,8,opt,name=gas_limit,json=gasLimit,proto3" json:"gas_limit,omitempty"`
 	GasUsed       uint64                 `protobuf:"varint,9,opt,name=gas_used,json=gasUsed,proto3" json:"gas_used,omitempty"`
@@ -349,7 +349,7 @@ type ExecutionPayloadHeaderZond struct {
 	StateRoot        []byte                 `protobuf:"bytes,3,opt,name=state_root,json=stateRoot,proto3" json:"state_root,omitempty" ssz-size:"64"`
 	ReceiptsRoot     []byte                 `protobuf:"bytes,4,opt,name=receipts_root,json=receiptsRoot,proto3" json:"receipts_root,omitempty" ssz-size:"64"`
 	LogsBloom        []byte                 `protobuf:"bytes,5,opt,name=logs_bloom,json=logsBloom,proto3" json:"logs_bloom,omitempty" ssz-size:"256"`
-	PrevRandao       []byte                 `protobuf:"bytes,6,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"32"`
+	PrevRandao       []byte                 `protobuf:"bytes,6,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"64"`
 	BlockNumber      uint64                 `protobuf:"varint,7,opt,name=block_number,json=blockNumber,proto3" json:"block_number,omitempty"`
 	GasLimit         uint64                 `protobuf:"varint,8,opt,name=gas_limit,json=gasLimit,proto3" json:"gas_limit,omitempty"`
 	GasUsed          uint64                 `protobuf:"varint,9,opt,name=gas_used,json=gasUsed,proto3" json:"gas_used,omitempty"`
@@ -501,7 +501,7 @@ func (x *ExecutionPayloadHeaderZond) GetWithdrawalsRoot() []byte {
 type PayloadAttributesV2 struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	Timestamp             uint64                 `protobuf:"varint,1,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
-	PrevRandao            []byte                 `protobuf:"bytes,2,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"32"`
+	PrevRandao            []byte                 `protobuf:"bytes,2,opt,name=prev_randao,json=prevRandao,proto3" json:"prev_randao,omitempty" ssz-size:"64"`
 	SuggestedFeeRecipient []byte                 `protobuf:"bytes,3,opt,name=suggested_fee_recipient,json=suggestedFeeRecipient,proto3" json:"suggested_fee_recipient,omitempty" ssz-size:"64"`
 	Withdrawals           []*Withdrawal          `protobuf:"bytes,4,rep,name=withdrawals,proto3" json:"withdrawals,omitempty" ssz-max:"16"`
 	unknownFields         protoimpl.UnknownFields
@@ -771,7 +771,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\rreceipts_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\freceiptsRoot\x12&\n" +
 	"\n" +
 	"logs_bloom\x18\x05 \x01(\fB\a\x8a\xb5\x18\x03256R\tlogsBloom\x12'\n" +
-	"\vprev_randao\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vprev_randao\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"prevRandao\x12!\n" +
 	"\fblock_number\x18\a \x01(\x04R\vblockNumber\x12\x1b\n" +
 	"\tgas_limit\x18\b \x01(\x04R\bgasLimit\x12\x19\n" +
@@ -797,7 +797,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\rreceipts_root\x18\x04 \x01(\fB\x06\x8a\xb5\x18\x0264R\freceiptsRoot\x12&\n" +
 	"\n" +
 	"logs_bloom\x18\x05 \x01(\fB\a\x8a\xb5\x18\x03256R\tlogsBloom\x12'\n" +
-	"\vprev_randao\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vprev_randao\x18\x06 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"prevRandao\x12!\n" +
 	"\fblock_number\x18\a \x01(\x04R\vblockNumber\x12\x1b\n" +
 	"\tgas_limit\x18\b \x01(\x04R\bgasLimit\x12\x19\n" +
@@ -813,7 +813,7 @@ const file_proto_engine_v1_execution_engine_proto_rawDesc = "" +
 	"\x10withdrawals_root\x18\x0f \x01(\fB\x06\x8a\xb5\x18\x0232R\x0fwithdrawalsRoot\"\xe4\x01\n" +
 	"\x13PayloadAttributesV2\x12\x1c\n" +
 	"\ttimestamp\x18\x01 \x01(\x04R\ttimestamp\x12'\n" +
-	"\vprev_randao\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\n" +
+	"\vprev_randao\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\n" +
 	"prevRandao\x12>\n" +
 	"\x17suggested_fee_recipient\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0264R\x15suggestedFeeRecipient\x12F\n" +
 	"\vwithdrawals\x18\x04 \x03(\v2\x1c.theqrl.engine.v1.WithdrawalB\x06\x92\xb5\x18\x0216R\vwithdrawals\"\x90\x02\n" +

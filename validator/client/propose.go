@@ -264,7 +264,7 @@ func (v *validator) randaoReveal(ctx context.Context, pubKey [field_params.MLDSA
 	if len(resp.ValidatorList) != 1 || resp.ValidatorList[0].Validator == nil {
 		return nil, errors.New("validator not found in head state")
 	}
-	commitment := bytesutil.ToBytes32(resp.ValidatorList[0].Validator.RandaoCommitment)
+	commitment := bytesutil.ToBytes64(resp.ValidatorList[0].Validator.RandaoCommitment)
 	reveal, err := v.keyManager.RandaoReveal(ctx, pubKey, commitment)
 	if err != nil {
 		return nil, err

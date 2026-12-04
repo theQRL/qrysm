@@ -30,7 +30,7 @@ var (
 	stateRoot        = bytesutil.PadTo([]byte("stateroot"), fieldparams.RootLength)
 	signature        = bytesutil.PadTo([]byte("signature"), 4627)
 	signatures       = [][]byte{signature}
-	randaoReveal     = bytesutil.PadTo([]byte("randaoreveal"), 32)
+	randaoReveal     = bytesutil.PadTo([]byte("randaoreveal"), 64)
 	depositRoot      = bytesutil.PadTo([]byte("depositroot"), fieldparams.RootLength)
 	blockHash        = bytesutil.PadTo([]byte("blockhash"), 64)
 	beaconBlockRoot  = bytesutil.PadTo([]byte("beaconblockroot"), fieldparams.RootLength)
@@ -43,7 +43,7 @@ var (
 	executionRoot    = bytesutil.PadTo([]byte("executionstateroot"), fieldparams.ExecutionRootLength)
 	receiptsRoot     = bytesutil.PadTo([]byte("receiptsroot"), fieldparams.ExecutionRootLength)
 	logsBloom        = bytesutil.PadTo([]byte("logsbloom"), 256)
-	prevRandao       = bytesutil.PadTo([]byte("prevrandao"), 32)
+	prevRandao       = bytesutil.PadTo([]byte("prevrandao"), 64)
 	extraData        = bytesutil.PadTo([]byte("extradata"), 32)
 	baseFeePerGas    = bytesutil.PadTo([]byte("basefeepergas"), 32)
 	transactionsRoot = bytesutil.PadTo([]byte("transactions"), 32)
@@ -484,10 +484,10 @@ func TestBeaconStateZondToProto(t *testing.T) {
 			ActivationEpoch:            11,
 			ExitEpoch:                  12,
 			WithdrawableEpoch:          13,
-			RandaoCommitment:           bytesutil.PadTo([]byte("randaocommitment"), 32),
+			RandaoCommitment:           bytesutil.PadTo([]byte("randaocommitment"), 64),
 		}}
 		state.Balances = []uint64{14}
-		state.RandaoMixes = [][]byte{bytesutil.PadTo([]byte("randaomixes"), 32)}
+		state.RandaoMixes = [][]byte{bytesutil.PadTo([]byte("randaomixes"), 64)}
 		state.Slashings = []uint64{15}
 		state.JustificationBits = bitfield.Bitvector4{1}
 		state.PreviousJustifiedCheckpoint = &qrysmpb.Checkpoint{
@@ -517,7 +517,7 @@ func TestBeaconStateZondToProto(t *testing.T) {
 			StateRoot:        bytesutil.PadTo([]byte("stateroot"), 64),
 			ReceiptsRoot:     bytesutil.PadTo([]byte("receiptroot"), 64),
 			LogsBloom:        bytesutil.PadTo([]byte("logsbloom"), 256),
-			PrevRandao:       bytesutil.PadTo([]byte("prevrandao"), 32),
+			PrevRandao:       bytesutil.PadTo([]byte("prevrandao"), 64),
 			BlockNumber:      123,
 			GasLimit:         456,
 			GasUsed:          789,
@@ -590,10 +590,10 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.Equal(t, primitives.Epoch(11), resultValidator.ActivationEpoch)
 	assert.Equal(t, primitives.Epoch(12), resultValidator.ExitEpoch)
 	assert.Equal(t, primitives.Epoch(13), resultValidator.WithdrawableEpoch)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaocommitment"), 32), resultValidator.RandaoCommitment)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaocommitment"), 64), resultValidator.RandaoCommitment)
 	assert.DeepEqual(t, []uint64{14}, result.Balances)
 	assert.Equal(t, 65536, len(result.RandaoMixes))
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaomixes"), 32), result.RandaoMixes[0])
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaomixes"), 64), result.RandaoMixes[0])
 	assert.DeepEqual(t, []uint64{15}, result.Slashings)
 	assert.DeepEqual(t, bitfield.Bitvector4{1}, result.JustificationBits)
 	resultPrevJustifiedCheckpoint := result.PreviousJustifiedCheckpoint
@@ -622,7 +622,7 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("stateroot"), 64), resultLatestExecutionPayloadHeader.StateRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("receiptroot"), 64), resultLatestExecutionPayloadHeader.ReceiptsRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("logsbloom"), 256), resultLatestExecutionPayloadHeader.LogsBloom)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("prevrandao"), 32), resultLatestExecutionPayloadHeader.PrevRandao)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("prevrandao"), 64), resultLatestExecutionPayloadHeader.PrevRandao)
 	assert.Equal(t, uint64(123), resultLatestExecutionPayloadHeader.BlockNumber)
 	assert.Equal(t, uint64(456), resultLatestExecutionPayloadHeader.GasLimit)
 	assert.Equal(t, uint64(789), resultLatestExecutionPayloadHeader.GasUsed)

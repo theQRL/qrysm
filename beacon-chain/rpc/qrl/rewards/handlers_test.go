@@ -817,7 +817,9 @@ func TestSyncCommiteeRewards(t *testing.T) {
 			require.NoError(t, err)
 			sum += r
 		}
-		assert.Equal(t, 98027704, sum)
+		// The state's proposer at this slot is outside the sync committee, so its reward
+		// is not in the sum, while the block's proposer has it deducted.
+		assert.Equal(t, 83797894, sum)
 	})
 	t.Run("ok - validator outside sync committee is ignored", func(t *testing.T) {
 		balances := make([]uint64, 0, valCount)
