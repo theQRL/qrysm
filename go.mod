@@ -270,4 +270,4 @@ replace github.com/json-iterator/go => github.com/prestonvanloon/go v1.1.7-0.201
 // See https://github.com/prysmaticlabs/grpc-gateway/issues/2
 replace github.com/grpc-ecosystem/grpc-gateway/v2 => github.com/theQRL/grpc-gateway/v2 v2.0.0-20250214142603-49067762c97f
 
-replace github.com/theQRL/go-qrl => github.com/cyyber/go-qrl v0.3.2-0.20261204140736-706988a40295
+replace github.com/theQRL/go-qrl => github.com/cyyber/go-qrl v0.3.2-0.20261205104129-ae7ac66b2d91

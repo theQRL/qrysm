@@ -315,6 +315,21 @@ func TestProcessDepositLog_OK(t *testing.T) {
 	hook.Reset()
 }
 
+// The topic ProcessLog matches on has to be the one the deposit contract's ABI gives the event:
+// the Keccak-512 hash of the event signature, all 64 bytes of it.
+func TestDepositEventSignature_MatchesContractABI(t *testing.T) {
+	contractABI, err := abi.JSON(strings.NewReader(contracts.DepositContractABI))
+	require.NoError(t, err)
+	event, ok := contractABI.Events["DepositEvent"]
+	require.Equal(t, true, ok, "DepositEvent missing from the deposit contract ABI")
+	require.Equal(t, "DepositEvent(bytes,bytes,bytes,bytes,bytes,bytes)", event.Sig)
+	require.Equal(t, common.Hash512ToLogTopic(event.ID), depositEventSignature)
+	require.Equal(t,
+		"0x800f7cc41c3261bf3f1505fe8812a071b124dd21485be7db2bbea03e447a864f"+
+			"2ecd1e3e74263dc6ab083563bc114438f1e27647556b72ba7bad1f7b0a59c652",
+		fmt.Sprintf("%#x", depositEventSignature[:]))
+}
+
 func TestProcessLog_MalformedLogNoTopics_NoPanic(t *testing.T) {
 	s := &Service{}
 	// A log with no topics (e.g. from a hostile or buggy execution client) must be
