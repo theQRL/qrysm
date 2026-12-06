@@ -64,6 +64,38 @@ func requireConsistentStateRoot(t *testing.T, st state.BeaconState) {
 	require.Equal(t, want, got)
 }
 
+// SetRandaoMixes zero-pads a short mix itself. The padding must not be written
+// into the caller's buffer: two short mixes sliced from one buffer both survive.
+func TestSetRandaoMixes_ShortMixesShareBuffer(t *testing.T) {
+	const half = fieldparams.RandaoMixLength / 2
+	for _, experimental := range []bool{false, true} {
+		t.Run(fmt.Sprintf("experimental=%v", experimental), func(t *testing.T) {
+			reset := features.InitWithReset(&features.Flags{EnableExperimentalState: experimental})
+			defer reset()
+			st := isolationState(t)
+
+			buf := make([]byte, fieldparams.RandaoMixLength)
+			for i := range buf {
+				buf[i] = byte(i + 1)
+			}
+			want := append([]byte(nil), buf...)
+			mixes := make([][]byte, fieldparams.RandaoMixesLength)
+			mixes[0], mixes[1] = buf[:half], buf[half:]
+			require.NoError(t, st.SetRandaoMixes(mixes))
+
+			require.DeepEqual(t, want, buf, "SetRandaoMixes changed its input")
+			for i := 0; i < 2; i++ {
+				padded := make([]byte, fieldparams.RandaoMixLength)
+				copy(padded, want[i*half:(i+1)*half])
+				got, err := st.RandaoMixAtIndex(uint64(i))
+				require.NoError(t, err)
+				require.DeepEqual(t, padded, got)
+			}
+			requireConsistentStateRoot(t, st)
+		})
+	}
+}
+
 func TestRootReplacement_CopyIsolation(t *testing.T) {
 	fields := []struct {
 		name   string

@@ -32,11 +32,25 @@ func toPayloadHash(h [32]byte) [64]byte {
 // prepareForkchoiceState prepares a beacon State with the given data to mock
 // insert into forkchoice
 func prepareForkchoiceState(
-	_ context.Context,
+	ctx context.Context,
 	slot primitives.Slot,
 	blockRoot [32]byte,
 	parentRoot [32]byte,
 	payloadHash [32]byte,
+	justifiedEpoch primitives.Epoch,
+	finalizedEpoch primitives.Epoch,
+) (state.BeaconState, blocks.ROBlock, error) {
+	return prepareForkchoiceStateWithPayloadHash(ctx, slot, blockRoot, parentRoot, payloadHash[:], justifiedEpoch, finalizedEpoch)
+}
+
+// prepareForkchoiceStateWithPayloadHash is prepareForkchoiceState for a payload
+// hash of any length, in particular a full 64-byte execution block hash.
+func prepareForkchoiceStateWithPayloadHash(
+	_ context.Context,
+	slot primitives.Slot,
+	blockRoot [32]byte,
+	parentRoot [32]byte,
+	payloadHash []byte,
 	justifiedEpoch primitives.Epoch,
 	finalizedEpoch primitives.Epoch,
 ) (state.BeaconState, blocks.ROBlock, error) {
@@ -45,7 +59,7 @@ func prepareForkchoiceState(
 	}
 
 	executionHeader := &enginev1.ExecutionPayloadHeaderZond{
-		BlockHash: payloadHash[:],
+		BlockHash: payloadHash,
 	}
 
 	justifiedCheckpoint := &qrysmpb.Checkpoint{
@@ -76,7 +90,7 @@ func prepareForkchoiceState(
 			ParentRoot: parentRoot[:],
 			Body: &qrysmpb.BeaconBlockBodyZond{
 				ExecutionPayload: &enginev1.ExecutionPayloadZond{
-					BlockHash: payloadHash[:],
+					BlockHash: payloadHash,
 				},
 			},
 		},
@@ -87,6 +101,61 @@ func prepareForkchoiceState(
 	}
 	roblock, err := blocks.NewROBlockWithRoot(signed, blockRoot)
 	return st, roblock, err
+}
+
+// Execution block hashes are 64 bytes, and two hashes that agree on their first
+// 32 bytes are different payloads. The store must index, compare and return all
+// 64 bytes: a chain whose payload hashes differ only in the last byte keeps one
+// node per hash, is invalidated back to the right ancestor, and reports full
+// hashes at its checkpoints.
+func TestForkChoice_FullWidthPayloadHash(t *testing.T) {
+	ctx := context.Background()
+	f := setup(1, 1)
+
+	payloadHash := func(last byte) [64]byte {
+		var h [64]byte
+		for i := range h {
+			h[i] = 0xaa
+		}
+		h[len(h)-1] = last
+		return h
+	}
+	roots := [][32]byte{{'a'}, {'b'}, {'c'}, {'d'}}
+	hashes := [][64]byte{payloadHash(1), payloadHash(2), payloadHash(3), payloadHash(4)}
+
+	// a <- b <- c <- d on top of the genesis node inserted by setup.
+	parent := params.BeaconConfig().ZeroHash
+	for i, root := range roots {
+		st, blk, err := prepareForkchoiceStateWithPayloadHash(ctx, primitives.Slot(100+i), root, parent, hashes[i][:], 1, 1)
+		require.NoError(t, err)
+		require.NoError(t, f.InsertNode(ctx, st, blk))
+		parent = root
+	}
+	for i, root := range roots {
+		n, ok := f.store.nodeByPayload[hashes[i]]
+		require.Equal(t, true, ok, "no node for payload hash %d", i)
+		require.Equal(t, root, n.root)
+		require.Equal(t, hashes[i], n.payloadHash)
+	}
+
+	// d is invalid and b carries the last valid hash: c and d go, a and b stay.
+	invalid, err := f.SetOptimisticToInvalid(ctx, roots[3], roots[2], hashes[1])
+	require.NoError(t, err)
+	require.Equal(t, 2, len(invalid))
+	for i, root := range roots {
+		removed := i >= 2
+		require.Equal(t, !removed, f.HasNode(root), "node %d", i)
+		_, ok := f.store.nodeByPayload[hashes[i]]
+		require.Equal(t, !removed, ok, "payload index of node %d", i)
+	}
+
+	// The checkpoint accessors return every byte of the payload hash.
+	f.store.justifiedCheckpoint = &forkchoicetypes.Checkpoint{Epoch: 1, Root: roots[1]}
+	require.Equal(t, hashes[1], f.JustifiedPayloadBlockHash())
+	f.store.unrealizedJustifiedCheckpoint.Root = roots[1]
+	require.Equal(t, hashes[1], f.UnrealizedJustifiedPayloadBlockHash())
+	require.NoError(t, f.UpdateFinalizedCheckpoint(&forkchoicetypes.Checkpoint{Epoch: 1, Root: roots[0]}))
+	require.Equal(t, hashes[0], f.FinalizedPayloadBlockHash())
 }
 
 func TestForkChoice_UpdateBalancesPositiveChange(t *testing.T) {

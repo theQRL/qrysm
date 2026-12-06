@@ -39,7 +39,9 @@ type MultiValueRandaoMixes = multi_value_slice.Slice[[fieldparams.RandaoMixLengt
 func NewMultiValueRandaoMixes(mixes [][]byte) *MultiValueRandaoMixes {
 	items := make([][fieldparams.RandaoMixLength]byte, fieldparams.RandaoMixesLength)
 	for i, v := range mixes {
-		items[i] = [fieldparams.RandaoMixLength]byte(bytesutil.PadTo(v, fieldparams.RandaoMixLength))
+		// Copy rather than pad: padding a short mix appends into the caller's
+		// buffer when it has spare capacity, which can overwrite a later mix.
+		copy(items[i][:], v)
 	}
 	mv := &MultiValueRandaoMixes{}
 	mv.Init(items)
