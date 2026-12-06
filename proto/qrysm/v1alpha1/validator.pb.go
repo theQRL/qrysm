@@ -1102,7 +1102,7 @@ func (x *DutiesResponse) GetCurrentDutyDependentRoot() []byte {
 type BlockRequest struct {
 	state         protoimpl.MessageState                                  `protogen:"open.v1"`
 	Slot          github_com_theQRL_qrysm_consensus_types_primitives.Slot `protobuf:"varint,1,opt,name=slot,proto3" json:"slot,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Slot"`
-	RandaoReveal  []byte                                                  `protobuf:"bytes,2,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"32"`
+	RandaoReveal  []byte                                                  `protobuf:"bytes,2,opt,name=randao_reveal,json=randaoReveal,proto3" json:"randao_reveal,omitempty" ssz-size:"64"`
 	Graffiti      []byte                                                  `protobuf:"bytes,3,opt,name=graffiti,proto3" json:"graffiti,omitempty" ssz-size:"32"`
 	SkipMevBoost  bool                                                    `protobuf:"varint,4,opt,name=skip_mev_boost,json=skipMevBoost,proto3" json:"skip_mev_boost,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1621,7 +1621,7 @@ type Validator struct {
 	ActivationEpoch            github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,6,opt,name=activation_epoch,json=activationEpoch,proto3" json:"activation_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	ExitEpoch                  github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,7,opt,name=exit_epoch,json=exitEpoch,proto3" json:"exit_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
 	WithdrawableEpoch          github_com_theQRL_qrysm_consensus_types_primitives.Epoch `protobuf:"varint,8,opt,name=withdrawable_epoch,json=withdrawableEpoch,proto3" json:"withdrawable_epoch,omitempty" cast-type:"github.com/theQRL/qrysm/consensus-types/primitives.Epoch"`
-	RandaoCommitment           []byte                                                   `protobuf:"bytes,9,opt,name=randao_commitment,json=randaoCommitment,proto3" json:"randao_commitment,omitempty" ssz-size:"32"`
+	RandaoCommitment           []byte                                                   `protobuf:"bytes,9,opt,name=randao_commitment,json=randaoCommitment,proto3" json:"randao_commitment,omitempty" ssz-size:"64"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -2765,7 +2765,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\x19aggregator_selection_seed\x18\t \x01(\fB\x06\x8a\xb5\x18\x0232R\x17aggregatorSelectionSeed\"\xd6\x01\n" +
 	"\fBlockRequest\x12O\n" +
 	"\x04slot\x18\x01 \x01(\x04B;\x82\xb5\x187github.com/theQRL/qrysm/consensus-types/primitives.SlotR\x04slot\x12+\n" +
-	"\rrandao_reveal\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0232R\frandaoReveal\x12\"\n" +
+	"\rrandao_reveal\x18\x02 \x01(\fB\x06\x8a\xb5\x18\x0264R\frandaoReveal\x12\"\n" +
 	"\bgraffiti\x18\x03 \x01(\fB\x06\x8a\xb5\x18\x0232R\bgraffiti\x12$\n" +
 	"\x0eskip_mev_boost\x18\x04 \x01(\bR\fskipMevBoost\"8\n" +
 	"\x0fProposeResponse\x12%\n" +
@@ -2805,7 +2805,7 @@ const file_proto_qrysm_v1alpha1_validator_proto_rawDesc = "" +
 	"\n" +
 	"exit_epoch\x18\a \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\texitEpoch\x12k\n" +
 	"\x12withdrawable_epoch\x18\b \x01(\x04B<\x82\xb5\x188github.com/theQRL/qrysm/consensus-types/primitives.EpochR\x11withdrawableEpoch\x123\n" +
-	"\x11randao_commitment\x18\t \x01(\fB\x06\x8a\xb5\x18\x0232R\x10randaoCommitment\"\xfe\x03\n" +
+	"\x11randao_commitment\x18\t \x01(\fB\x06\x8a\xb5\x18\x0264R\x10randaoCommitment\"\xfe\x03\n" +
 	"\x16ValidatorParticipation\x129\n" +
 	"\x19current_epoch_active_shor\x18\x01 \x01(\x04R\x16currentEpochActiveShor\x12?\n" +
 	"\x1ccurrent_epoch_attesting_shor\x18\x02 \x01(\x04R\x19currentEpochAttestingShor\x12L\n" +

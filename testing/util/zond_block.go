@@ -129,8 +129,8 @@ func GenerateFullBlockZond(
 	newExecutionPayloadZond := &v1.ExecutionPayloadZond{
 		ParentHash:    parentExecution.BlockHash(),
 		FeeRecipient:  make([]byte, 64),
-		StateRoot:     params.BeaconConfig().ZeroHash[:],
-		ReceiptsRoot:  params.BeaconConfig().ZeroHash[:],
+		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, 256),
 		PrevRandao:    random,
 		BlockNumber:   uint64(slot),
@@ -221,8 +221,13 @@ func GenerateFullBlockZond(
 	return &qrysmpb.SignedBeaconBlockZond{Block: block, Signature: signature.Marshal()}, nil
 }
 
-func indexToHash(i uint64) [32]byte {
+func indexToHash(i uint64) [fieldparams.ExecutionBlockHashLength]byte {
 	var b [8]byte
 	binary.LittleEndian.PutUint64(b[:], i)
-	return hash.Hash(b[:])
+	first := hash.Hash(b[:])
+	second := hash.Hash(first[:])
+	var out [fieldparams.ExecutionBlockHashLength]byte
+	copy(out[:32], first[:])
+	copy(out[32:], second[:])
+	return out
 }

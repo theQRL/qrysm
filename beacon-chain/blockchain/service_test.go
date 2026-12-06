@@ -55,13 +55,13 @@ func setupBeaconChain(t *testing.T, beaconDB db.Database) *Service {
 		BeaconState: pbState,
 		Trie:        mockTrie.ToProto(),
 		CurrentExecutionData: &qrysmpb.LatestExecutionData{
-			BlockHash: make([]byte, 32),
+			BlockHash: make([]byte, 64),
 		},
 		ChainstartData: &qrysmpb.ChainStartData{
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot:  make([]byte, 32),
 				DepositCount: 0,
-				BlockHash:    make([]byte, 32),
+				BlockHash:    make([]byte, 64),
 			},
 		},
 		DepositContainers: []*qrysmpb.DepositContainer{},

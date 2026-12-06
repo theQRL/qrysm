@@ -2,10 +2,9 @@ package helpers
 
 import (
 	"fmt"
-	"math/rand"
+	"slices"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/theQRL/qrysm/beacon-chain/cache"
 	state_native "github.com/theQRL/qrysm/beacon-chain/state/state-native"
@@ -246,7 +245,7 @@ func TestCurrentEpochSyncSubcommitteeIndices_UsingCommittee(t *testing.T) {
 	require.DeepEqual(t, []primitives.CommitteeIndex{0}, index)
 
 	// Test that cache was able to fill on miss.
-	time.Sleep(100 * time.Millisecond)
+	WaitForSyncCommitteeCacheFills()
 	index, err = syncCommitteeCache.CurrentPeriodIndexPosition(root, 0)
 	require.NoError(t, err)
 	require.DeepEqual(t, []primitives.CommitteeIndex{0}, index)
@@ -416,9 +415,8 @@ func TestIsCurrentEpochSyncCommittee_SameBlockRoot(t *testing.T) {
 	assert.NoError(t, state.SetSlot(primitives.Slot(wantedSlot)))
 	syncCommittee, err = state.CurrentSyncCommittee()
 	assert.NoError(t, err)
-	rand.Shuffle(len(syncCommittee.Pubkeys), func(i, j int) {
-		syncCommittee.Pubkeys[i], syncCommittee.Pubkeys[j] = syncCommittee.Pubkeys[j], syncCommittee.Pubkeys[i]
-	})
+	// Reverse rather than shuffle: a shuffle may leave validator 10 at the same position.
+	slices.Reverse(syncCommittee.Pubkeys)
 	require.NoError(t, state.SetCurrentSyncCommittee(syncCommittee))
 	newIdxs, err := CurrentPeriodSyncSubcommitteeIndices(state, 10)
 	require.NoError(t, err)

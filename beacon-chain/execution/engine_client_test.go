@@ -98,7 +98,7 @@ func TestClient_IPC(t *testing.T) {
 		require.NoError(t, err)
 		latestValidHash, err := srv.NewPayload(ctx, wrappedPayload, []common.Hash{}, &common.Hash{})
 		require.NoError(t, err)
-		require.DeepEqual(t, bytesutil.ToBytes32(want.LatestValidHash), bytesutil.ToBytes32(latestValidHash))
+		require.DeepEqual(t, bytesutil.ToBytes64(want.LatestValidHash), bytesutil.ToBytes64(latestValidHash))
 	})
 	t.Run(ExecutionBlockByNumberMethod, func(t *testing.T) {
 		want, ok := fix["ExecutionBlock"].(*pb.ExecutionBlock)
@@ -110,7 +110,7 @@ func TestClient_IPC(t *testing.T) {
 	t.Run(ExecutionBlockByHashMethod, func(t *testing.T) {
 		want, ok := fix["ExecutionBlock"].(*pb.ExecutionBlock)
 		require.Equal(t, true, ok)
-		arg := common.BytesToHash([]byte("foo"))
+		arg := common.BytesToHash512([]byte("foo"))
 		resp, err := srv.ExecutionBlockByHash(ctx, arg, true /* with txs */)
 		require.NoError(t, err)
 		require.DeepEqual(t, want, resp)
@@ -372,7 +372,7 @@ func TestClient_HTTP(t *testing.T) {
 		require.DeepEqual(t, want, resp)
 	})
 	t.Run(ExecutionBlockByHashMethod, func(t *testing.T) {
-		arg := common.BytesToHash([]byte("foo"))
+		arg := common.BytesToHash512([]byte("foo"))
 		want, ok := fix["ExecutionBlock"].(*pb.ExecutionBlock)
 		require.Equal(t, true, ok)
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -450,7 +450,7 @@ func TestBatchRequests_ContextCancellation(t *testing.T) {
 					if headers {
 						result <- s.cacheBlockHeaders(ctx, 1, 2)
 					} else {
-						blocks, err := s.ExecutionBlocksByHashes(ctx, []common.Hash{{1}}, true)
+						blocks, err := s.ExecutionBlocksByHashes(ctx, []common.Hash512{{1}}, true)
 						if err == nil && len(blocks) != 1 {
 							err = fmt.Errorf("wanted one block, got %d", len(blocks))
 						}
@@ -622,7 +622,7 @@ func TestEngineResponses_NilWithdrawal(t *testing.T) {
 				call func() error
 			}{
 				{"get payload", func() error { _, _, err := s.GetPayload(ctx, [8]byte{1}, 1); return err }},
-				{"bodies by hash", func() error { _, err := s.GetPayloadBodiesByHash(ctx, []common.Hash{{1}}); return err }},
+				{"bodies by hash", func() error { _, err := s.GetPayloadBodiesByHash(ctx, []common.Hash512{{1}}); return err }},
 				{"bodies by range", func() error { _, err := s.GetPayloadBodiesByRange(ctx, 1, 1); return err }},
 				{"reconstruct block", func() error { _, err := s.ReconstructFullBlock(ctx, block); return err }},
 				{"reconstruct batch", func() error {
@@ -702,11 +702,11 @@ func TestReconstructFullBlock(t *testing.T) {
 		num := big.NewInt(1)
 		encodedNum := hexutil.EncodeBig(num)
 		jsonPayload["hash"] = hexutil.Encode(payload.BlockHash)
-		jsonPayload["parentHash"] = common.BytesToHash([]byte("parent"))
+		jsonPayload["parentHash"] = common.BytesToHash512([]byte("parent"))
 		jsonPayload["miner"] = common.BytesToAddress([]byte("miner"))
-		jsonPayload["stateRoot"] = common.BytesToHash([]byte("state"))
-		jsonPayload["transactionsRoot"] = common.BytesToHash([]byte("txs"))
-		jsonPayload["receiptsRoot"] = common.BytesToHash([]byte("receipts"))
+		jsonPayload["stateRoot"] = common.BytesToHash512([]byte("state"))
+		jsonPayload["transactionsRoot"] = common.BytesToHash512([]byte("txs"))
+		jsonPayload["receiptsRoot"] = common.BytesToHash512([]byte("receipts"))
 		jsonPayload["logsBloom"] = gqrltypes.BytesToBloom([]byte("bloom"))
 		jsonPayload["gasLimit"] = hexutil.EncodeUint64(1)
 		jsonPayload["gasUsed"] = hexutil.EncodeUint64(2)
@@ -717,7 +717,7 @@ func TestReconstructFullBlock(t *testing.T) {
 		jsonPayload["baseFeePerGas"] = encodedNum
 		jsonPayload["withdrawals"] = []*gqrltypes.Withdrawal{}
 		jsonPayload["withdrawalsRoot"] = gqrltypes.EmptyWithdrawalsHash
-		jsonPayload["prevRandao"] = common.BytesToHash(payload.PrevRandao)
+		jsonPayload["prevRandao"] = common.BytesToHash512(payload.PrevRandao)
 
 		wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
 		require.NoError(t, err)
@@ -799,11 +799,11 @@ func TestReconstructFullBlockBatch(t *testing.T) {
 		num := big.NewInt(1)
 		encodedNum := hexutil.EncodeBig(num)
 		jsonPayload["hash"] = hexutil.Encode(payload.BlockHash)
-		jsonPayload["parentHash"] = common.BytesToHash([]byte("parent"))
+		jsonPayload["parentHash"] = common.BytesToHash512([]byte("parent"))
 		jsonPayload["miner"] = common.BytesToAddress([]byte("miner"))
-		jsonPayload["stateRoot"] = common.BytesToHash([]byte("state"))
-		jsonPayload["transactionsRoot"] = common.BytesToHash([]byte("txs"))
-		jsonPayload["receiptsRoot"] = common.BytesToHash([]byte("receipts"))
+		jsonPayload["stateRoot"] = common.BytesToHash512([]byte("state"))
+		jsonPayload["transactionsRoot"] = common.BytesToHash512([]byte("txs"))
+		jsonPayload["receiptsRoot"] = common.BytesToHash512([]byte("receipts"))
 		jsonPayload["logsBloom"] = gqrltypes.BytesToBloom([]byte("bloom"))
 		jsonPayload["gasLimit"] = hexutil.EncodeUint64(1)
 		jsonPayload["gasUsed"] = hexutil.EncodeUint64(2)
@@ -814,7 +814,7 @@ func TestReconstructFullBlockBatch(t *testing.T) {
 		jsonPayload["baseFeePerGas"] = encodedNum
 		jsonPayload["withdrawals"] = []*gqrltypes.Withdrawal{}
 		jsonPayload["withdrawalsRoot"] = gqrltypes.EmptyWithdrawalsHash
-		jsonPayload["prevRandao"] = common.BytesToHash(payload.PrevRandao)
+		jsonPayload["prevRandao"] = common.BytesToHash512(payload.PrevRandao)
 
 		wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
 		require.NoError(t, err)
@@ -825,7 +825,7 @@ func TestReconstructFullBlockBatch(t *testing.T) {
 		wanted := util.NewBeaconBlockZond()
 		wanted.Block.Slot = 1
 		// Make sure block hash is the zero hash.
-		zondBlock.Block.Body.ExecutionPayloadHeader.BlockHash = make([]byte, 32)
+		zondBlock.Block.Body.ExecutionPayloadHeader.BlockHash = make([]byte, 64)
 		zondBlock.Block.Slot = 1
 
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1004,37 +1004,40 @@ func newTestIPCServer(t *testing.T) *rpc.Server {
 
 func fixtures() map[string]any {
 	foo := bytesutil.ToBytes32([]byte("foo"))
+	fooHash := bytesutil.PadTo([]byte("foo"), fieldparams.ExecutionBlockHashLength)
+	fooRoot := bytesutil.PadTo([]byte("foo"), fieldparams.ExecutionRootLength)
+	fooRandao := bytesutil.PadTo([]byte("foo"), fieldparams.RandaoMixLength)
 	bar := bytesutil.PadTo([]byte("bar"), fieldparams.FeeRecipientLength)
 	baz := bytesutil.PadTo([]byte("baz"), 256)
 	baseFeePerGas := big.NewInt(12345)
 	executionPayloadFixtureZond := &pb.ExecutionPayloadZond{
-		ParentHash:    foo[:],
+		ParentHash:    fooHash,
 		FeeRecipient:  bar,
-		StateRoot:     foo[:],
-		ReceiptsRoot:  foo[:],
+		StateRoot:     fooRoot,
+		ReceiptsRoot:  fooRoot,
 		LogsBloom:     baz,
-		PrevRandao:    foo[:],
+		PrevRandao:    fooRandao,
 		BlockNumber:   1,
 		GasLimit:      1,
 		GasUsed:       1,
 		Timestamp:     1,
 		ExtraData:     foo[:],
 		BaseFeePerGas: bytesutil.PadTo(baseFeePerGas.Bytes(), fieldparams.RootLength),
-		BlockHash:     foo[:],
+		BlockHash:     fooHash,
 		Transactions:  [][]byte{foo[:]},
 		Withdrawals:   []*pb.Withdrawal{},
 	}
 	hexUint := hexutil.Uint64(1)
 	executionPayloadWithValueFixtureZond := &pb.GetPayloadV2ResponseJson{
 		ExecutionPayload: &pb.ExecutionPayloadZondJSON{
-			ParentHash:    &common.Hash{'a'},
+			ParentHash:    &common.Hash512{'a'},
 			FeeRecipient:  &common.Address{'b'},
-			StateRoot:     &common.Hash{'c'},
-			ReceiptsRoot:  &common.Hash{'d'},
+			StateRoot:     &common.Hash512{'c'},
+			ReceiptsRoot:  &common.Hash512{'d'},
 			LogsBloom:     &hexutil.Bytes{'e'},
-			PrevRandao:    &common.Hash{'f'},
+			PrevRandao:    &common.Hash512{'f'},
 			BaseFeePerGas: "0x123",
-			BlockHash:     &common.Hash{'g'},
+			BlockHash:     &common.Hash512{'g'},
 			Transactions:  []hexutil.Bytes{{'h'}},
 			Withdrawals:   []*pb.Withdrawal{},
 			BlockNumber:   &hexUint,
@@ -1044,34 +1047,34 @@ func fixtures() map[string]any {
 		},
 		BlockValue: "0x11fffffffff",
 	}
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
 	miner := bytesutil.PadTo([]byte("miner"), fieldparams.FeeRecipientLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	transactionsRoot := bytesutil.PadTo([]byte("transactionsRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	transactionsRoot := bytesutil.PadTo([]byte("transactionsRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	executionBlock := &pb.ExecutionBlock{
 		Version: version.Zond,
 		Header: gqrltypes.Header{
-			ParentHash:  common.BytesToHash(parent),
+			ParentHash:  common.BytesToHash512(parent),
 			Coinbase:    common.BytesToAddress(miner),
-			Root:        common.BytesToHash(stateRoot),
-			TxHash:      common.BytesToHash(transactionsRoot),
-			ReceiptHash: common.BytesToHash(receiptsRoot),
+			Root:        common.BytesToHash512(stateRoot),
+			TxHash:      common.BytesToHash512(transactionsRoot),
+			ReceiptHash: common.BytesToHash512(receiptsRoot),
 			Bloom:       gqrltypes.BytesToBloom(logsBloom),
 			Number:      big.NewInt(2),
 			GasLimit:    3,
 			GasUsed:     4,
 			Time:        5,
 			Extra:       []byte("extra"),
-			Random:      common.BytesToHash([]byte("random")),
+			Random:      common.BytesToHash512([]byte("random")),
 			BaseFee:     big.NewInt(7),
 		},
 		Withdrawals: []*pb.Withdrawal{},
 	}
 	status := &pb.PayloadStatus{
 		Status:          pb.PayloadStatus_VALID,
-		LatestValidHash: foo[:],
+		LatestValidHash: fooHash,
 		ValidationError: "",
 	}
 	id := pb.PayloadIDBytes([8]byte{1, 0, 0, 0, 0, 0, 0, 0})
@@ -1096,13 +1099,13 @@ func fixtures() map[string]any {
 	forkChoiceInvalidResp := &ForkchoiceUpdatedResponse{
 		Status: &pb.PayloadStatus{
 			Status:          pb.PayloadStatus_INVALID,
-			LatestValidHash: bytesutil.PadTo([]byte("latestValidHash"), 32),
+			LatestValidHash: bytesutil.PadTo([]byte("latestValidHash"), 64),
 		},
 		PayloadId: &id,
 	}
 	validStatus := &pb.PayloadStatus{
 		Status:          pb.PayloadStatus_VALID,
-		LatestValidHash: foo[:],
+		LatestValidHash: fooHash,
 		ValidationError: "",
 	}
 	inValidBlockHashStatus := &pb.PayloadStatus{
@@ -1119,11 +1122,11 @@ func fixtures() map[string]any {
 	}
 	invalidStatus := &pb.PayloadStatus{
 		Status:          pb.PayloadStatus_INVALID,
-		LatestValidHash: foo[:],
+		LatestValidHash: fooHash,
 	}
 	unknownStatus := &pb.PayloadStatus{
 		Status:          pb.PayloadStatus_UNKNOWN,
-		LatestValidHash: foo[:],
+		LatestValidHash: fooHash,
 	}
 	return map[string]any{
 		"ExecutionBlock":                    executionBlock,
@@ -1148,7 +1151,7 @@ func Test_fullPayloadFromExecutionBlockZond(t *testing.T) {
 		block   *pb.ExecutionBlock
 		version int
 	}
-	wantedHash := common.BytesToHash([]byte("foo"))
+	wantedHash := common.BytesToHash512([]byte("foo"))
 	tests := []struct {
 		name string
 		args args
@@ -1173,7 +1176,7 @@ func Test_fullPayloadFromExecutionBlockZond(t *testing.T) {
 					BlockHash: []byte("foo"),
 				},
 				block: &pb.ExecutionBlock{
-					Hash: common.BytesToHash([]byte("bar")),
+					Hash: common.BytesToHash512([]byte("bar")),
 				},
 				version: version.Zond,
 			},
@@ -1218,7 +1221,7 @@ func TestHeaderByHash_NotFound(t *testing.T) {
 	srv := &Service{}
 	srv.rpcClient = RPCClientBad{}
 
-	_, err := srv.HeaderByHash(context.Background(), [32]byte{})
+	_, err := srv.HeaderByHash(context.Background(), [64]byte{})
 	assert.Equal(t, qrl.NotFound, err)
 }
 
@@ -1291,7 +1294,7 @@ type testEngineService struct{}
 func (*testEngineService) NoArgsRets() {}
 
 func (*testEngineService) GetBlockByHash(
-	_ context.Context, _ common.Hash, _ bool,
+	_ context.Context, _ common.Hash512, _ bool,
 ) *pb.ExecutionBlock {
 	fix := fixtures()
 	item, ok := fix["ExecutionBlock"].(*pb.ExecutionBlock)
@@ -1447,7 +1450,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, []common.Hash{})
+		results, err := service.GetPayloadBodiesByHash(ctx, []common.Hash512{})
 		require.NoError(t, err)
 		require.Equal(t, 0, len(results))
 
@@ -1478,7 +1481,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		_, err = service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 2))
+		_, err = service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 2))
 		require.ErrorContains(t, "mismatch of payloads retrieved from the execution client", err)
 	})
 	t.Run("single element response null works", func(t *testing.T) {
@@ -1506,7 +1509,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 1))
+		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 1))
 		require.NoError(t, err)
 		require.Equal(t, 1, len(results))
 
@@ -1552,7 +1555,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 3))
+		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 3))
 		require.NoError(t, err)
 		require.Equal(t, 3, len(results))
 
@@ -1593,7 +1596,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 1))
+		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 1))
 		require.NoError(t, err)
 		require.Equal(t, 1, len(results))
 
@@ -1643,7 +1646,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 2))
+		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 2))
 		require.NoError(t, err)
 		require.Equal(t, 2, len(results))
 
@@ -1686,7 +1689,7 @@ func TestZond_PayloadBodiesByHash(t *testing.T) {
 		service := &Service{}
 		service.rpcClient = rpcClient
 
-		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash, 3))
+		results, err := service.GetPayloadBodiesByHash(ctx, make([]common.Hash512, 3))
 		require.NoError(t, err)
 		require.Equal(t, 3, len(results))
 

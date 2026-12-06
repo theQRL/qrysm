@@ -28,13 +28,13 @@ import (
 
 type finalityPayloadGate struct {
 	*mockExecution.EngineClient
-	hash    [32]byte
+	hash    [64]byte
 	entered chan struct{}
 	release chan struct{}
 }
 
 func (e *finalityPayloadGate) NewPayload(ctx context.Context, payload interfaces.ExecutionData, hashes []common.Hash, root *common.Hash) ([]byte, error) {
-	if bytesutil.ToBytes32(payload.BlockHash()) == e.hash {
+	if bytesutil.ToBytes64(payload.BlockHash()) == e.hash {
 		close(e.entered)
 		<-e.release
 	}
@@ -76,7 +76,7 @@ func TestReceiveBlock_RejectsBlockAtFinalizedSlot(t *testing.T) {
 					payload, err := conflicting.Block().Body().Execution()
 					require.NoError(t, err)
 					gate := &finalityPayloadGate{
-						EngineClient: f.engine, hash: bytesutil.ToBytes32(payload.BlockHash()),
+						EngineClient: f.engine, hash: bytesutil.ToBytes64(payload.BlockHash()),
 						entered: make(chan struct{}), release: make(chan struct{}),
 					}
 					f.s.cfg.ExecutionEngineCaller = gate

@@ -39,7 +39,7 @@ func TestExecutionVotingStateSSZRoundTrip(t *testing.T) {
 						votes[i] = &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, 32),
 							DepositCount: uint64(i + 1),
-							BlockHash:    make([]byte, 32),
+							BlockHash:    make([]byte, 64),
 						}
 					}
 					require.NoError(t, st.SetExecutionDataVotes(votes))

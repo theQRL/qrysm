@@ -100,7 +100,7 @@ func TestReceiveBlock_ExecutionHashErrorClassification(t *testing.T) {
 					require.NotNil(t, err)
 					assert.Equal(t, invalidHash, IsInvalidBlock(err))
 					assert.Equal(t, invalidHash, errors.Is(err, verification.ErrInvalid))
-					assert.Equal(t, [32]byte{}, InvalidBlockLVH(err))
+					assert.Equal(t, [64]byte{}, InvalidBlockLVH(err))
 					assert.Equal(t, 0, len(InvalidAncestorRoots(err)))
 					assert.Equal(t, false, f.s.HasBlock(f.ctx, f.blks[2].Root()))
 					assert.Equal(t, false, f.s.cfg.ForkChoiceStore.HasNode(f.blks[2].Root()))

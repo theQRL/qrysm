@@ -31,19 +31,19 @@ message ExecutionPayloadBodyV1 {
 }
 
 message ExecutionPayloadZond {
-	bytes parent_hash           = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes parent_hash           = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes fee_recipient         = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
-	bytes state_root            = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes receipts_root         = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes state_root            = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
+	bytes receipts_root         = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes logs_bloom            = 5 [(theqrl.qrl.ext.ssz_size) = "logs_bloom.size"];
-	bytes prev_randao           = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes prev_randao           = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 	uint64 block_number         = 7;
 	uint64 gas_limit            = 8;
 	uint64 gas_used             = 9;
 	uint64 timestamp            = 10;
 	bytes extra_data            = 11 [(theqrl.qrl.ext.ssz_max) = "extra_data.size"];
 	bytes base_fee_per_gas      = 12 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes block_hash            = 13 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes block_hash            = 13 [(theqrl.qrl.ext.ssz_size) = "64"];
 	repeated bytes transactions = 14 [(theqrl.qrl.ext.ssz_size) = "?,?", (theqrl.qrl.ext.ssz_max)  = "1048576,1073741824"];
 	// MAX_WITHDRAWALS_PER_PAYLOAD
 	repeated Withdrawal withdrawals = 15 [(theqrl.qrl.ext.ssz_max) = "withdrawal.size"]; // New in Zond.
@@ -55,33 +55,33 @@ message ExecutionPayloadZondWithValue {
 }
 
 message ExecutionPayloadHeaderZond {
-	bytes parent_hash       = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes parent_hash       = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes fee_recipient     = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
-	bytes state_root        = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes receipts_root     = 4 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes state_root        = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
+	bytes receipts_root     = 4 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes logs_bloom        = 5 [(theqrl.qrl.ext.ssz_size) = "logs_bloom.size"];
-	bytes prev_randao       = 6 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes prev_randao       = 6 [(theqrl.qrl.ext.ssz_size) = "64"];
 	uint64 block_number     = 7;
 	uint64 gas_limit        = 8;
 	uint64 gas_used         = 9;
 	uint64 timestamp        = 10;
 	bytes extra_data        = 11 [(theqrl.qrl.ext.ssz_max) = "extra_data.size"];
 	bytes base_fee_per_gas  = 12 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes block_hash        = 13 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes block_hash        = 13 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes transactions_root = 14 [(theqrl.qrl.ext.ssz_size) = "32"];
 	bytes withdrawals_root  = 15 [(theqrl.qrl.ext.ssz_size) = "32"];
 }
 
 message PayloadAttributesV2 {
 	uint64 timestamp                = 1;
-	bytes prev_randao               = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes prev_randao               = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 	bytes suggested_fee_recipient   = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 	repeated Withdrawal withdrawals = 4 [(theqrl.qrl.ext.ssz_max) = "withdrawal.size"];
 }
 
 message PayloadStatus {
 	Status status           = 1;
-	bytes latest_valid_hash = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes latest_valid_hash = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
 	string validation_error = 3;
 	enum Status {
 		UNKNOWN                 = 0;
@@ -94,9 +94,9 @@ message PayloadStatus {
 }
 
 message ForkchoiceState {
-	bytes head_block_hash      = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes safe_block_hash      = 2 [(theqrl.qrl.ext.ssz_size) = "32"];
-	bytes finalized_block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+	bytes head_block_hash      = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
+	bytes safe_block_hash      = 2 [(theqrl.qrl.ext.ssz_size) = "64"];
+	bytes finalized_block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 // The withdrawal receipt with the recipient address and amount withdrawn

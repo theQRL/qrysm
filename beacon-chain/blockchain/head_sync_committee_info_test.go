@@ -44,7 +44,7 @@ func TestService_HeadAggregatorSelectionSeed(t *testing.T) {
 	require.NoError(t, syncCommitteeHeadStateCache.Put(c.head.root, slot, st))
 	replacement := st.Copy()
 	lookahead := (epoch + params.BeaconConfig().EpochsPerHistoricalVector - params.BeaconConfig().MinSeedLookahead - 1) % params.BeaconConfig().EpochsPerHistoricalVector
-	require.NoError(t, replacement.UpdateRandaoMixesAtIndex(uint64(lookahead), [32]byte{42}))
+	require.NoError(t, replacement.UpdateRandaoMixesAtIndex(uint64(lookahead), [64]byte{42}))
 	c.head = &head{state: replacement}
 	updated, err := c.HeadAggregatorSelectionSeed(ctx, slot)
 	require.NoError(t, err)

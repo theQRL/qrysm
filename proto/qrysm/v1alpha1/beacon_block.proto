@@ -83,8 +83,8 @@ message Deposit {
         // Deposit amount in shor.
         uint64 amount = 3;
 
-        // 32 byte RANDAO hash-onion commitment (top layer of the validator's onion).
-        bytes randao_commitment = 5 [(theqrl.qrl.ext.ssz_size) = "32"];
+        // 64 byte RANDAO hash-onion commitment (top layer of the validator's onion).
+        bytes randao_commitment = 5 [(theqrl.qrl.ext.ssz_size) = "64"];
 
         // 4627 byte signature from the validators public key.
         bytes signature = 4 [(theqrl.qrl.ext.ssz_size) = "4627"];
@@ -125,9 +125,9 @@ message ExecutionData {
     // including the deposits in this block.
     uint64 deposit_count = 2;
 
-    // The 32 byte block hash of the QRL execution block considered for deposit
+    // The 64 byte block hash of the QRL execution block considered for deposit
     // inclusion.
-    bytes block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes block_hash = 3 [(theqrl.qrl.ext.ssz_size) = "64"];
 }
 
 // A beacon block header is essentially a beacon block with only a reference to
@@ -203,7 +203,7 @@ message BeaconBlockZond {
 
 message BeaconBlockBodyZond {
     // The validators RANDAO reveal 4627 byte value.
-    bytes randao_reveal = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes randao_reveal = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // A reference to the QRL execution chain.
     ExecutionData execution_data = 2;
@@ -264,7 +264,7 @@ message BlindedBeaconBlockZond {
 
 message BlindedBeaconBlockBodyZond {
     // The validators RANDAO reveal 4627 byte value.
-    bytes randao_reveal = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes randao_reveal = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
 
     // A reference to the QRL execution client.
     ExecutionData execution_data = 2;

@@ -30,19 +30,20 @@ var (
 	stateRoot        = bytesutil.PadTo([]byte("stateroot"), fieldparams.RootLength)
 	signature        = bytesutil.PadTo([]byte("signature"), 4627)
 	signatures       = [][]byte{signature}
-	randaoReveal     = bytesutil.PadTo([]byte("randaoreveal"), 32)
+	randaoReveal     = bytesutil.PadTo([]byte("randaoreveal"), 64)
 	depositRoot      = bytesutil.PadTo([]byte("depositroot"), fieldparams.RootLength)
-	blockHash        = bytesutil.PadTo([]byte("blockhash"), 32)
+	blockHash        = bytesutil.PadTo([]byte("blockhash"), 64)
 	beaconBlockRoot  = bytesutil.PadTo([]byte("beaconblockroot"), fieldparams.RootLength)
 	sourceRoot       = bytesutil.PadTo([]byte("sourceroot"), fieldparams.RootLength)
 	targetRoot       = bytesutil.PadTo([]byte("targetroot"), fieldparams.RootLength)
 	bodyRoot         = bytesutil.PadTo([]byte("bodyroot"), fieldparams.RootLength)
 	selectionProof   = bytesutil.PadTo([]byte("selectionproof"), 4627)
-	parentHash       = bytesutil.PadTo([]byte("parenthash"), 32)
+	parentHash       = bytesutil.PadTo([]byte("parenthash"), 64)
 	feeRecipient     = bytesutil.PadTo([]byte("feerecipient"), fieldparams.FeeRecipientLength)
-	receiptsRoot     = bytesutil.PadTo([]byte("receiptsroot"), 32)
+	executionRoot    = bytesutil.PadTo([]byte("executionstateroot"), fieldparams.ExecutionRootLength)
+	receiptsRoot     = bytesutil.PadTo([]byte("receiptsroot"), fieldparams.ExecutionRootLength)
 	logsBloom        = bytesutil.PadTo([]byte("logsbloom"), 256)
-	prevRandao       = bytesutil.PadTo([]byte("prevrandao"), 32)
+	prevRandao       = bytesutil.PadTo([]byte("prevrandao"), 64)
 	extraData        = bytesutil.PadTo([]byte("extradata"), 32)
 	baseFeePerGas    = bytesutil.PadTo([]byte("basefeepergas"), 32)
 	transactionsRoot = bytesutil.PadTo([]byte("transactions"), 32)
@@ -466,12 +467,12 @@ func TestBeaconStateZondToProto(t *testing.T) {
 		state.ExecutionData = &qrysmpb.ExecutionData{
 			DepositRoot:  bytesutil.PadTo([]byte("e1ddepositroot"), 32),
 			DepositCount: 6,
-			BlockHash:    bytesutil.PadTo([]byte("e1dblockhash"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("e1dblockhash"), 64),
 		}
 		state.ExecutionDataVotes = []*qrysmpb.ExecutionData{{
 			DepositRoot:  bytesutil.PadTo([]byte("e1dvdepositroot"), 32),
 			DepositCount: 7,
-			BlockHash:    bytesutil.PadTo([]byte("e1dvblockhash"), 32),
+			BlockHash:    bytesutil.PadTo([]byte("e1dvblockhash"), 64),
 		}}
 		state.ExecutionDepositIndex = 8
 		state.Validators = []*qrysmpb.Validator{{
@@ -483,10 +484,10 @@ func TestBeaconStateZondToProto(t *testing.T) {
 			ActivationEpoch:            11,
 			ExitEpoch:                  12,
 			WithdrawableEpoch:          13,
-			RandaoCommitment:           bytesutil.PadTo([]byte("randaocommitment"), 32),
+			RandaoCommitment:           bytesutil.PadTo([]byte("randaocommitment"), 64),
 		}}
 		state.Balances = []uint64{14}
-		state.RandaoMixes = [][]byte{bytesutil.PadTo([]byte("randaomixes"), 32)}
+		state.RandaoMixes = [][]byte{bytesutil.PadTo([]byte("randaomixes"), 64)}
 		state.Slashings = []uint64{15}
 		state.JustificationBits = bitfield.Bitvector4{1}
 		state.PreviousJustifiedCheckpoint = &qrysmpb.Checkpoint{
@@ -511,19 +512,19 @@ func TestBeaconStateZondToProto(t *testing.T) {
 			Pubkeys: [][]byte{bytesutil.PadTo([]byte("nscpubkeys"), 2592)},
 		}
 		state.LatestExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       bytesutil.PadTo([]byte("parenthash"), 32),
+			ParentHash:       bytesutil.PadTo([]byte("parenthash"), 64),
 			FeeRecipient:     bytesutil.PadTo([]byte("feerecipient"), 64),
-			StateRoot:        bytesutil.PadTo([]byte("stateroot"), 32),
-			ReceiptsRoot:     bytesutil.PadTo([]byte("receiptroot"), 32),
+			StateRoot:        bytesutil.PadTo([]byte("stateroot"), 64),
+			ReceiptsRoot:     bytesutil.PadTo([]byte("receiptroot"), 64),
 			LogsBloom:        bytesutil.PadTo([]byte("logsbloom"), 256),
-			PrevRandao:       bytesutil.PadTo([]byte("prevrandao"), 32),
+			PrevRandao:       bytesutil.PadTo([]byte("prevrandao"), 64),
 			BlockNumber:      123,
 			GasLimit:         456,
 			GasUsed:          789,
 			Timestamp:        012,
 			ExtraData:        []byte("extradata"),
 			BaseFeePerGas:    bytesutil.PadTo([]byte("basefeepergas"), 32),
-			BlockHash:        bytesutil.PadTo([]byte("blockhash"), 32),
+			BlockHash:        bytesutil.PadTo([]byte("blockhash"), 64),
 			TransactionsRoot: bytesutil.PadTo([]byte("transactionsroot"), 32),
 			WithdrawalsRoot:  bytesutil.PadTo([]byte("withdrawalsroot"), 32),
 		}
@@ -570,13 +571,13 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	require.NotNil(t, resultExecutionData)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1ddepositroot"), 32), resultExecutionData.DepositRoot)
 	assert.Equal(t, uint64(6), resultExecutionData.DepositCount)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dblockhash"), 32), resultExecutionData.BlockHash)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dblockhash"), 64), resultExecutionData.BlockHash)
 	require.Equal(t, 1, len(result.ExecutionDataVotes))
 	resultExecutionDataVote := result.ExecutionDataVotes[0]
 	require.NotNil(t, resultExecutionDataVote)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvdepositroot"), 32), resultExecutionDataVote.DepositRoot)
 	assert.Equal(t, uint64(7), resultExecutionDataVote.DepositCount)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvblockhash"), 32), resultExecutionDataVote.BlockHash)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("e1dvblockhash"), 64), resultExecutionDataVote.BlockHash)
 	assert.Equal(t, uint64(8), result.ExecutionDepositIndex)
 	require.Equal(t, 1, len(result.Validators))
 	resultValidator := result.Validators[0]
@@ -589,10 +590,10 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.Equal(t, primitives.Epoch(11), resultValidator.ActivationEpoch)
 	assert.Equal(t, primitives.Epoch(12), resultValidator.ExitEpoch)
 	assert.Equal(t, primitives.Epoch(13), resultValidator.WithdrawableEpoch)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaocommitment"), 32), resultValidator.RandaoCommitment)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaocommitment"), 64), resultValidator.RandaoCommitment)
 	assert.DeepEqual(t, []uint64{14}, result.Balances)
 	assert.Equal(t, 65536, len(result.RandaoMixes))
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaomixes"), 32), result.RandaoMixes[0])
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("randaomixes"), 64), result.RandaoMixes[0])
 	assert.DeepEqual(t, []uint64{15}, result.Slashings)
 	assert.DeepEqual(t, bitfield.Bitvector4{1}, result.JustificationBits)
 	resultPrevJustifiedCheckpoint := result.PreviousJustifiedCheckpoint
@@ -616,19 +617,19 @@ func TestBeaconStateZondToProto(t *testing.T) {
 	assert.DeepEqual(t, [][]byte{bytesutil.PadTo([]byte("nscpubkeys"), 2592)}, result.NextSyncCommittee.Pubkeys)
 	resultLatestExecutionPayloadHeader := result.LatestExecutionPayloadHeader
 	require.NotNil(t, resultLatestExecutionPayloadHeader)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("parenthash"), 32), resultLatestExecutionPayloadHeader.ParentHash)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("parenthash"), 64), resultLatestExecutionPayloadHeader.ParentHash)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("feerecipient"), fieldparams.FeeRecipientLength), resultLatestExecutionPayloadHeader.FeeRecipient)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("stateroot"), 32), resultLatestExecutionPayloadHeader.StateRoot)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("receiptroot"), 32), resultLatestExecutionPayloadHeader.ReceiptsRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("stateroot"), 64), resultLatestExecutionPayloadHeader.StateRoot)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("receiptroot"), 64), resultLatestExecutionPayloadHeader.ReceiptsRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("logsbloom"), 256), resultLatestExecutionPayloadHeader.LogsBloom)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("prevrandao"), 32), resultLatestExecutionPayloadHeader.PrevRandao)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("prevrandao"), 64), resultLatestExecutionPayloadHeader.PrevRandao)
 	assert.Equal(t, uint64(123), resultLatestExecutionPayloadHeader.BlockNumber)
 	assert.Equal(t, uint64(456), resultLatestExecutionPayloadHeader.GasLimit)
 	assert.Equal(t, uint64(789), resultLatestExecutionPayloadHeader.GasUsed)
 	assert.Equal(t, uint64(012), resultLatestExecutionPayloadHeader.Timestamp)
 	assert.DeepEqual(t, []byte("extradata"), resultLatestExecutionPayloadHeader.ExtraData)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("basefeepergas"), 32), resultLatestExecutionPayloadHeader.BaseFeePerGas)
-	assert.DeepEqual(t, bytesutil.PadTo([]byte("blockhash"), 32), resultLatestExecutionPayloadHeader.BlockHash)
+	assert.DeepEqual(t, bytesutil.PadTo([]byte("blockhash"), 64), resultLatestExecutionPayloadHeader.BlockHash)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("transactionsroot"), 32), resultLatestExecutionPayloadHeader.TransactionsRoot)
 	assert.DeepEqual(t, bytesutil.PadTo([]byte("withdrawalsroot"), 32), resultLatestExecutionPayloadHeader.WithdrawalsRoot)
 	assert.Equal(t, uint64(123), result.NextWithdrawalIndex)

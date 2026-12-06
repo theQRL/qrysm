@@ -56,7 +56,7 @@ func TestSetOptimisticToInvalid_CancellationIsAtomic(t *testing.T) {
 
 			cancellable, cancel := context.WithCancel(ctx)
 			defer cancel()
-			removed, err := f.SetOptimisticToInvalid(&cancelOnCheckContext{Context: cancellable, cancel: cancel, remaining: cancelAt}, a, [32]byte{}, [32]byte{})
+			removed, err := f.SetOptimisticToInvalid(&cancelOnCheckContext{Context: cancellable, cancel: cancel, remaining: cancelAt}, a, [32]byte{}, [64]byte{})
 			require.ErrorIs(t, err, context.Canceled)
 			require.Equal(t, 0, len(removed))
 			after, err := f.ForkChoiceDump(ctx)
@@ -73,12 +73,12 @@ func TestSetOptimisticToInvalid_CancellationIsAtomic(t *testing.T) {
 
 			// A fresh request must remove the complete subtree, clear its boost,
 			// and select the surviving, validated branch.
-			removed, err = f.SetOptimisticToInvalid(ctx, a, [32]byte{}, [32]byte{})
+			removed, err = f.SetOptimisticToInvalid(ctx, a, [32]byte{}, [64]byte{})
 			require.NoError(t, err)
 			require.DeepEqual(t, [][32]byte{d, b, c, a}, removed)
 			for _, root := range removed {
 				require.Equal(t, false, f.HasNode(root))
-				_, exists := f.store.nodeByPayload[root]
+				_, exists := f.store.nodeByPayload[toPayloadHash(root)]
 				require.Equal(t, false, exists)
 			}
 			require.Equal(t, 2, f.NodeCount())

@@ -16,6 +16,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/execution"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/features"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	consensusblocks "github.com/theQRL/qrysm/consensus-types/blocks"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
@@ -28,7 +29,7 @@ import (
 	"go.opencensus.io/trace"
 )
 
-var defaultLatestValidHash = bytesutil.PadTo([]byte{0xff}, 32)
+var defaultLatestValidHash = bytesutil.PadTo([]byte{0xff}, fieldparams.ExecutionBlockHashLength)
 
 // notifyForkchoiceUpdateArg is the argument for the forkchoice update notification `notifyForkchoiceUpdate`.
 type notifyForkchoiceUpdateArg struct {
@@ -76,7 +77,7 @@ func (s *Service) notifyForkchoiceUpdate(ctx context.Context, arg *notifyForkcho
 	// can resolve to all-zeros; the EL rejects that and the resulting error
 	// can cascade into forkchoice marking genesis invalid. Fall back to the
 	// hash recorded in the genesis state's LatestExecutionPayloadHeader.
-	if len(fcs.HeadBlockHash) != 32 || [32]byte(fcs.HeadBlockHash) == [32]byte{} {
+	if len(fcs.HeadBlockHash) != fieldparams.ExecutionBlockHashLength || [fieldparams.ExecutionBlockHashLength]byte(fcs.HeadBlockHash) == ([fieldparams.ExecutionBlockHashLength]byte{}) {
 		hash, err := s.hashForGenesisBlock(ctx, arg.headRoot)
 		if errors.Is(err, errNotGenesisRoot) {
 			log.Error("Sending nil head block hash to execution engine")
@@ -115,11 +116,11 @@ func (s *Service) notifyForkchoiceUpdate(ctx context.Context, arg *notifyForkcho
 			}
 			// An INVALID verdict outlives the request that obtained it. Finish
 			// removing the branch even if cancellation races the engine response.
-			invalidRoots, err := s.cfg.ForkChoiceStore.SetOptimisticToInvalid(context.WithoutCancel(ctx), headRoot, headBlk.ParentRoot(), bytesutil.ToBytes32(lastValidHash))
+			invalidRoots, err := s.cfg.ForkChoiceStore.SetOptimisticToInvalid(context.WithoutCancel(ctx), headRoot, headBlk.ParentRoot(), bytesutil.ToBytes64(lastValidHash))
 			invalid := invalidBlock{
 				error:                ErrInvalidPayload,
 				root:                 headRoot,
-				lastValidHash:        bytesutil.ToBytes32(lastValidHash),
+				lastValidHash:        bytesutil.ToBytes64(lastValidHash),
 				invalidAncestorRoots: invalidRoots,
 			}
 			// Recovery failures must still reject this head. A nil error lets
@@ -224,16 +225,16 @@ func (s *Service) notifyForkchoiceUpdate(ctx context.Context, arg *notifyForkcho
 }
 
 // getPayloadHash returns the payload hash given the block root.
-func (s *Service) getPayloadHash(ctx context.Context, root []byte) ([32]byte, error) {
+func (s *Service) getPayloadHash(ctx context.Context, root []byte) ([fieldparams.ExecutionBlockHashLength]byte, error) {
 	blk, err := s.getBlock(ctx, s.ensureRootNotZeros(bytesutil.ToBytes32(root)))
 	if err != nil {
-		return [32]byte{}, err
+		return [fieldparams.ExecutionBlockHashLength]byte{}, err
 	}
 	payload, err := blk.Block().Body().Execution()
 	if err != nil {
-		return [32]byte{}, errors.Wrap(err, "could not get execution payload")
+		return [fieldparams.ExecutionBlockHashLength]byte{}, errors.Wrap(err, "could not get execution payload")
 	}
-	return bytesutil.ToBytes32(payload.BlockHash()), nil
+	return bytesutil.ToBytes64(payload.BlockHash()), nil
 }
 
 // notifyNewPayload signals execution engine on a new payload.
@@ -275,7 +276,7 @@ func (s *Service) notifyNewPayload(ctx context.Context,
 		}).Info("Called new payload with optimistic block")
 		return false, nil
 	case execution.ErrInvalidPayloadStatus:
-		lvh := bytesutil.ToBytes32(lastValidHash)
+		lvh := bytesutil.ToBytes64(lastValidHash)
 		return false, invalidBlock{
 			error:         ErrInvalidPayload,
 			lastValidHash: lvh,
@@ -295,7 +296,7 @@ func (s *Service) notifyNewPayload(ctx context.Context,
 // than through a lock-acquiring wrapper, so that this works when invoked from
 // paths that already hold the lock (e.g. onBlockBatch under ReceiveBlockBatch),
 // which would otherwise self-deadlock on the non-reentrant lock.
-func (s *Service) pruneInvalidBlock(ctx context.Context, root, parentRoot, lvh [32]byte) error {
+func (s *Service) pruneInvalidBlock(ctx context.Context, root, parentRoot [32]byte, lvh [fieldparams.ExecutionBlockHashLength]byte) error {
 	newPayloadInvalidNodeCount.Inc()
 	// Complete the in-memory removal independently of the import's deadline.
 	// Storage cleanup below keeps the request context and quarantines roots for
@@ -328,7 +329,7 @@ func (s *Service) pruneInvalidBlock(ctx context.Context, root, parentRoot, lvh [
 // hold the forkchoice write lock.
 func (s *Service) handleInvalidBatchExecutionError(ctx context.Context, payloadErr error, blks []consensusblocks.ROBlock) error {
 	lvh := InvalidBlockLVH(payloadErr)
-	if !IsInvalidBlock(payloadErr) || lvh == [32]byte{} {
+	if !IsInvalidBlock(payloadErr) || lvh == ([fieldparams.ExecutionBlockHashLength]byte{}) {
 		return payloadErr
 	}
 	newPayloadInvalidNodeCount.Inc()
@@ -341,7 +342,7 @@ func (s *Service) handleInvalidBatchExecutionError(ctx context.Context, payloadE
 			invalid.error = fmt.Errorf("%w: could not read batch payload: %v", payloadErr, err)
 			return invalid
 		}
-		if i < last && bytesutil.ToBytes32(payload.BlockHash()) == lvh {
+		if i < last && bytesutil.ToBytes64(payload.BlockHash()) == lvh {
 			break
 		}
 		known := s.cfg.ForkChoiceStore.HasNode(b.Root())
@@ -353,7 +354,7 @@ func (s *Service) handleInvalidBatchExecutionError(ctx context.Context, payloadE
 				invalid.error = fmt.Errorf("%w: could not invalidate batch ancestors: %v", payloadErr, err)
 				return invalid
 			}
-			if !known && len(roots) == 0 && bytesutil.ToBytes32(payload.ParentHash()) != lvh {
+			if !known && len(roots) == 0 && bytesutil.ToBytes64(payload.ParentHash()) != lvh {
 				// Match forkchoice's fallback when the engine's latest valid hash
 				// is on a different branch: only the rejected block is known invalid.
 				invalid.invalidAncestorRoots = [][32]byte{invalid.root}

@@ -9,6 +9,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/features"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/crypto/hash"
@@ -97,7 +98,7 @@ func (vs *Server) canonicalExecutionData(
 	ctx context.Context,
 	beaconState state.BeaconState,
 	currentVote *qrysmpb.ExecutionData) (*qrysmpb.ExecutionData, *big.Int, error) {
-	var executionBlockHash [32]byte
+	var executionBlockHash [fieldparams.ExecutionBlockHashLength]byte
 
 	// Add in current vote, to get accurate vote tally
 	if err := beaconState.AppendExecutionDataVotes(currentVote); err != nil {
@@ -110,12 +111,12 @@ func (vs *Server) canonicalExecutionData(
 	var canonicalExecutionData *qrysmpb.ExecutionData
 	if hasSupport {
 		canonicalExecutionData = currentVote
-		executionBlockHash = bytesutil.ToBytes32(currentVote.BlockHash)
+		executionBlockHash = bytesutil.ToBytes64(currentVote.BlockHash)
 	} else {
 		canonicalExecutionData = beaconState.ExecutionData()
-		executionBlockHash = bytesutil.ToBytes32(beaconState.ExecutionData().BlockHash)
+		executionBlockHash = bytesutil.ToBytes64(beaconState.ExecutionData().BlockHash)
 	}
-	if features.Get().DisableStakinContractCheck && executionBlockHash == [32]byte{} {
+	if features.Get().DisableStakinContractCheck && executionBlockHash == ([fieldparams.ExecutionBlockHashLength]byte{}) {
 		return canonicalExecutionData, new(big.Int).SetInt64(0), nil
 	}
 	_, canonicalExecutionDataHeight, err := vs.ExecutionBlockFetcher.BlockExists(ctx, executionBlockHash)
@@ -137,7 +138,7 @@ func (vs *Server) mockExecutionDataVote(ctx context.Context, slot primitives.Slo
 	// ExecutionData(
 	//   DepositRoot = hash(current_epoch + slot_in_voting_period),
 	//   DepositCount = state.execution_deposit_index,
-	//   BlockHash = hash(hash(current_epoch + slot_in_voting_period)),
+	//   BlockHash = h || hash(h), where h = hash(hash(current_epoch + slot_in_voting_period)),
 	// )
 	slotInVotingPeriod := slot.ModSlot(params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().EpochsPerExecutionVotingPeriod)))
 	headState, err := vs.HeadFetcher.HeadStateReadOnly(ctx)
@@ -147,12 +148,21 @@ func (vs *Server) mockExecutionDataVote(ctx context.Context, slot primitives.Slo
 	var enc []byte
 	enc = fastssz.MarshalUint64(enc, uint64(slots.ToEpoch(slot))+uint64(slotInVotingPeriod))
 	depRoot := hash.Hash(enc)
-	blockHash := hash.Hash(depRoot[:])
+	blockHash := expandToExecutionBlockHash(hash.Hash(depRoot[:]))
 	return &qrysmpb.ExecutionData{
 		DepositRoot:  depRoot[:],
 		DepositCount: headState.ExecutionDepositIndex(),
-		BlockHash:    blockHash[:],
+		BlockHash:    blockHash,
 	}, nil
+}
+
+// expandToExecutionBlockHash widens a 32-byte digest to the 64-byte execution
+// block hash length: the digest followed by the hash of the digest.
+func expandToExecutionBlockHash(digest [32]byte) []byte {
+	second := hash.Hash(digest[:])
+	out := make([]byte, 0, fieldparams.ExecutionBlockHashLength)
+	out = append(out, digest[:]...)
+	return append(out, second[:]...)
 }
 
 func (vs *Server) randomExecutionDataVote(ctx context.Context) (*qrysmpb.ExecutionData, error) {
@@ -169,10 +179,10 @@ func (vs *Server) randomExecutionDataVote(ctx context.Context) (*qrysmpb.Executi
 	// built if the execution node is offline
 	randGen := rand.NewGenerator()
 	depRoot := hash.Hash(bytesutil.Bytes32(randGen.Uint64()))
-	blockHash := hash.Hash(bytesutil.Bytes32(randGen.Uint64()))
+	blockHash := expandToExecutionBlockHash(hash.Hash(bytesutil.Bytes32(randGen.Uint64())))
 	return &qrysmpb.ExecutionData{
 		DepositRoot:  depRoot[:],
 		DepositCount: headState.ExecutionDepositIndex(),
-		BlockHash:    blockHash[:],
+		BlockHash:    blockHash,
 	}, nil
 }

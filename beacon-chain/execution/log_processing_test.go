@@ -55,7 +55,7 @@ func TestProcessDepositLog_RetryAfterFailure(t *testing.T) {
 		encoded, err := contractABI.Events["DepositEvent"].Inputs.Pack(pubkey, data.WithdrawalRecipient,
 			bytesutil.Bytes8(amount), data.RandaoCommitment, data.Signature, bytesutil.Bytes8(index))
 		require.NoError(t, err)
-		return &gqrltypes.Log{Data: encoded, BlockNumber: 1, BlockHash: common.Hash{1}}
+		return &gqrltypes.Log{Data: encoded, BlockNumber: 1, BlockHash: common.Hash512{1}}
 	}
 	for _, snapshot := range []bool{false, true} {
 		for _, failure := range []string{"none", "invalid deposit", "cache insertion"} {
@@ -213,7 +213,7 @@ func TestProcessPastLogs_SmallBatches(t *testing.T) {
 				chainStartData:      &qrysmpb.ChainStartData{}, headerCache: newHeaderCache(),
 				depositContractCaller: caller, httpLogger: filter, lastReceivedMerkleIndex: -1,
 			}
-			require.NoError(t, s.headerCache.AddHeader(&types.HeaderInfo{Number: big.NewInt(3), Time: 100, Hash: common.Hash{3}}))
+			require.NoError(t, s.headerCache.AddHeader(&types.HeaderInfo{Number: big.NewInt(3), Time: 100, Hash: common.Hash512{3}}))
 			require.NoError(t, s.processPastLogs(context.Background()))
 			require.DeepEqual(t, []uint64{0, 1, 2, 3}, filter.processed)
 			require.Equal(t, uint64(3), s.latestExecutionData.LastRequestedBlock)
@@ -313,6 +313,21 @@ func TestProcessDepositLog_OK(t *testing.T) {
 	require.LogsContain(t, hook, "Deposit registered from deposit contract")
 
 	hook.Reset()
+}
+
+// The topic ProcessLog matches on has to be the one the deposit contract's ABI gives the event:
+// the Keccak-512 hash of the event signature, all 64 bytes of it.
+func TestDepositEventSignature_MatchesContractABI(t *testing.T) {
+	contractABI, err := abi.JSON(strings.NewReader(contracts.DepositContractABI))
+	require.NoError(t, err)
+	event, ok := contractABI.Events["DepositEvent"]
+	require.Equal(t, true, ok, "DepositEvent missing from the deposit contract ABI")
+	require.Equal(t, "DepositEvent(bytes,bytes,bytes,bytes,bytes,bytes)", event.Sig)
+	require.Equal(t, common.Hash512ToLogTopic(event.ID), depositEventSignature)
+	require.Equal(t,
+		"0x800f7cc41c3261bf3f1505fe8812a071b124dd21485be7db2bbea03e447a864f"+
+			"2ecd1e3e74263dc6ab083563bc114438f1e27647556b72ba7bad1f7b0a59c652",
+		fmt.Sprintf("%#x", depositEventSignature[:]))
 }
 
 func TestProcessLog_MalformedLogNoTopics_NoPanic(t *testing.T) {

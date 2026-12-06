@@ -48,7 +48,7 @@ func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][32]byte, error) {
 		var withdrawalBuf [32]byte
 		binary.LittleEndian.PutUint64(withdrawalBuf[:8], uint64(validator.WithdrawableEpoch))
 
-		randaoCommitment := bytesutil.ToBytes32(validator.RandaoCommitment)
+		randaoCommitmentBuf := bytesutil.ToBytes64(validator.RandaoCommitment)
 
 		// Public key.
 		pubKeyRoot, err := merkleizePubkey(pubkey[:])
@@ -63,12 +63,20 @@ func ValidatorFieldRoots(validator *qrysmpb.Validator) ([][32]byte, error) {
 		if err != nil {
 			return [][32]byte{}, err
 		}
+		// So is the RANDAO commitment.
+		var commitmentChunk0, commitmentChunk1 [32]byte
+		copy(commitmentChunk0[:], randaoCommitmentBuf[:32])
+		copy(commitmentChunk1[:], randaoCommitmentBuf[32:])
+		randaoCommitmentRoot, err := ssz.BitwiseMerkleize([][32]byte{commitmentChunk0, commitmentChunk1}, 2, 2)
+		if err != nil {
+			return [][32]byte{}, err
+		}
 		// The validator container has 9 fields; its SSZ tree therefore has
 		// 16 leaves, the last 7 being zero. They are materialised here so
 		// that OptimizedValidatorRoots can hash a flat, fixed-width layout.
 		fieldRoots = make([][32]byte, ValidatorFieldRootCount)
 		copy(fieldRoots, [][32]byte{pubKeyRoot, recipientRoot, effectiveBalanceBuf, slashBuf, activationEligibilityBuf,
-			activationBuf, exitBuf, withdrawalBuf, randaoCommitment})
+			activationBuf, exitBuf, withdrawalBuf, randaoCommitmentRoot})
 	}
 	return fieldRoots, nil
 }

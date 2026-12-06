@@ -82,8 +82,8 @@ type ChainInfoFetcher interface {
 type ExecutionBlockFetcher interface {
 	BlockTimeByHeight(ctx context.Context, height *big.Int) (uint64, error)
 	BlockByTimestamp(ctx context.Context, time uint64) (*types.HeaderInfo, error)
-	BlockHashByHeight(ctx context.Context, height *big.Int) (common.Hash, error)
-	BlockExists(ctx context.Context, hash common.Hash) (bool, *big.Int, error)
+	BlockHashByHeight(ctx context.Context, height *big.Int) (common.Hash512, error)
+	BlockExists(ctx context.Context, hash common.Hash512) (bool, *big.Int, error)
 }
 
 // Chain defines a standard interface for the execution chain service in Qrysm.
@@ -379,7 +379,7 @@ func (s *Service) initDepositCaches(ctx context.Context, ctrs []*qrysmpb.Deposit
 		// to be included (rather than the last one to be processed). This was most likely
 		// done as the state cannot represent signed integers.
 		actualIndex := int64(currIndex) - 1 // lint:ignore uintcast -- deposit index will not exceed int64 in your lifetime.
-		if err = s.cfg.depositCache.InsertFinalizedDeposits(ctx, actualIndex, common.Hash(fState.ExecutionData().BlockHash),
+		if err = s.cfg.depositCache.InsertFinalizedDeposits(ctx, actualIndex, common.BytesToHash512(fState.ExecutionData().BlockHash),
 			0 /* Setting a zero value as we have no access to block height */); err != nil {
 			return err
 		}
@@ -573,8 +573,8 @@ func (s *Service) initExecutionService() {
 			// clients. A failed lookup is non-fatal — leave GenesisBlock at 0 and continue.
 			if !s.genesisBlockResolved && s.chainStartData.GenesisBlock == 0 {
 				s.genesisBlockResolved = true
-				genHash := common.BytesToHash(s.chainStartData.ExecutionData.BlockHash)
-				if genHash != [32]byte{} {
+				genHash := common.BytesToHash512(s.chainStartData.ExecutionData.BlockHash)
+				if genHash != (common.Hash512{}) {
 					genHeader, err := s.HeaderByHash(ctx, genHash)
 					if err != nil {
 						log.WithError(err).WithField("hash", fmt.Sprintf("%#x", genHash)).

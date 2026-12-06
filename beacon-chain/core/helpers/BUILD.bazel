@@ -56,6 +56,7 @@ go_test(
         "block_test.go",
         "checkpoint_test.go",
         "committee_cache_test.go",
+        "export_test.go",
         "genesis_test.go",
         "main_test.go",
         "randao_test.go",

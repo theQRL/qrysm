@@ -7,20 +7,19 @@ import (
 
 	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/go-qrl/common/hexutil"
-	"github.com/theQRL/qrysm/encoding/bytesutil"
 )
 
 // HeaderInfo specifies the block header information in the QRL execution layer.
 type HeaderInfo struct {
-	Number *big.Int    `json:"number"`
-	Hash   common.Hash `json:"hash"`
-	Time   uint64      `json:"timestamp"`
+	Number *big.Int       `json:"number"`
+	Hash   common.Hash512 `json:"hash"`
+	Time   uint64         `json:"timestamp"`
 }
 
 // Copy sends out a copy of the current header info.
 func (h *HeaderInfo) Copy() *HeaderInfo {
 	return &HeaderInfo{
-		Hash:   bytesutil.ToBytes32(h.Hash[:]),
+		Hash:   h.Hash,
 		Number: new(big.Int).Set(h.Number),
 		Time:   h.Time,
 	}
@@ -30,7 +29,7 @@ func (h *HeaderInfo) Copy() *HeaderInfo {
 func (h *HeaderInfo) MarshalJSON() ([]byte, error) {
 	type HeaderInfoJson struct {
 		Number *hexutil.Big   `json:"number"`
-		Hash   common.Hash    `json:"hash"`
+		Hash   common.Hash512 `json:"hash"`
 		Time   hexutil.Uint64 `json:"timestamp"`
 	}
 	var enc HeaderInfoJson
@@ -45,7 +44,7 @@ func (h *HeaderInfo) MarshalJSON() ([]byte, error) {
 func (h *HeaderInfo) UnmarshalJSON(data []byte) error {
 	type HeaderInfoJson struct {
 		Number *hexutil.Big    `json:"number"`
-		Hash   *common.Hash    `json:"hash"`
+		Hash   *common.Hash512 `json:"hash"`
 		Time   *hexutil.Uint64 `json:"timestamp"`
 	}
 	var dec HeaderInfoJson

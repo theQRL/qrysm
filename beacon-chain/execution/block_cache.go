@@ -77,7 +77,7 @@ func newHeaderCache() *headerCache {
 
 // HeaderInfoByHash fetches headerInfo by its header hash. Returns true with a
 // reference to the header info, if exists. Otherwise returns false, nil.
-func (c *headerCache) HeaderInfoByHash(hash common.Hash) (bool, *types.HeaderInfo, error) {
+func (c *headerCache) HeaderInfoByHash(hash common.Hash512) (bool, *types.HeaderInfo, error) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 

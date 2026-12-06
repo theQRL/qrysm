@@ -10,6 +10,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/beacon-chain/state/state-native/types"
 	"github.com/theQRL/qrysm/config/features"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
@@ -157,7 +158,7 @@ func TestStateReferenceSharing_Finalizer_Zond(t *testing.T) {
 	b, ok := copied.(*BeaconState)
 	require.Equal(t, true, ok)
 	assert.Equal(t, uint(2), b.sharedFieldReferences[types.RandaoMixes].Refs(), "Expected 2 shared references to RANDAO mixes")
-	require.NoError(t, b.UpdateRandaoMixesAtIndex(0, bytesutil.ToBytes32([]byte("bar"))))
+	require.NoError(t, b.UpdateRandaoMixesAtIndex(0, bytesutil.ToBytes64([]byte("bar"))))
 	if b.sharedFieldReferences[types.RandaoMixes].Refs() != 1 || a.sharedFieldReferences[types.RandaoMixes].Refs() != 1 {
 		t.Error("Expected 1 shared reference to RANDAO mix for both a and b")
 	}
@@ -223,7 +224,12 @@ func TestStateReferenceCopy_NoUnexpectedRootsMutation_Zond(t *testing.T) {
 }
 
 func TestStateReferenceCopy_NoUnexpectedRandaoMutation_Zond(t *testing.T) {
-	val1, val2 := bytesutil.ToBytes32([]byte("foo")), bytesutil.ToBytes32([]byte("bar"))
+	// Both halves of each mix are non-zero and differ between the two values, so
+	// a copy that keeps only the first 32 bytes fails the assertions below.
+	var val1, val2 [fieldparams.RandaoMixLength]byte
+	for i := range val1 {
+		val1[i], val2[i] = byte(i+1), byte(0xff-i)
+	}
 	s, err := InitializeFromProtoUnsafeZond(&qrysmpb.BeaconStateZond{
 		RandaoMixes: [][]byte{
 			val1[:],

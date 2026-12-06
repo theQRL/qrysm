@@ -7,12 +7,12 @@ import (
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 )
 
-var _ fssz.HashRoot = (RandaoMixes)([][32]byte{})
+var _ fssz.HashRoot = (RandaoMixes)([][fieldparams.RandaoMixLength]byte{})
 var _ fssz.Marshaler = (*RandaoMixes)(nil)
 var _ fssz.Unmarshaler = (*RandaoMixes)(nil)
 
 // RandaoMixes represents RANDAO mixes of the beacon state.
-type RandaoMixes [][32]byte
+type RandaoMixes [][fieldparams.RandaoMixLength]byte
 
 // HashTreeRoot returns calculated hash root.
 func (r RandaoMixes) HashTreeRoot() ([32]byte, error) {
@@ -22,8 +22,9 @@ func (r RandaoMixes) HashTreeRoot() ([32]byte, error) {
 // HashTreeRootWith hashes a RandaoMixes object with a Hasher from the default HasherPool.
 func (r RandaoMixes) HashTreeRootWith(hh *fssz.Hasher) error {
 	index := hh.Index()
-	for _, sRoot := range r {
-		hh.Append(sRoot[:])
+	for _, mix := range r {
+		// A mix is wider than a chunk, so its root goes into the vector.
+		hh.PutBytes(mix[:])
 	}
 	hh.Merkleize(index)
 	return nil
@@ -35,9 +36,9 @@ func (r *RandaoMixes) UnmarshalSSZ(buf []byte) error {
 		return fmt.Errorf("expected buffer of length %d received %d", r.SizeSSZ(), len(buf))
 	}
 
-	roots := RandaoMixes(make([][32]byte, fieldparams.RandaoMixesLength))
+	roots := RandaoMixes(make([][fieldparams.RandaoMixLength]byte, fieldparams.RandaoMixesLength))
 	for i := range roots {
-		copy(roots[i][:], buf[i*32:(i+1)*32])
+		copy(roots[i][:], buf[i*fieldparams.RandaoMixLength:(i+1)*fieldparams.RandaoMixLength])
 	}
 	*r = roots
 	return nil
@@ -54,10 +55,10 @@ func (r RandaoMixes) MarshalSSZTo(dst []byte) ([]byte, error) {
 
 // MarshalSSZ marshals RandaoMixes into a serialized object.
 func (r RandaoMixes) MarshalSSZ() ([]byte, error) {
-	marshalled := make([]byte, fieldparams.RandaoMixesLength*32)
-	for i, r32 := range r {
-		for j, rr := range r32 {
-			marshalled[i*32+j] = rr
+	marshalled := make([]byte, fieldparams.RandaoMixesLength*fieldparams.RandaoMixLength)
+	for i, mix := range r {
+		for j, rr := range mix {
+			marshalled[i*fieldparams.RandaoMixLength+j] = rr
 		}
 	}
 	return marshalled, nil
@@ -65,7 +66,7 @@ func (r RandaoMixes) MarshalSSZ() ([]byte, error) {
 
 // SizeSSZ returns the size of the serialized object.
 func (_ RandaoMixes) SizeSSZ() int {
-	return fieldparams.RandaoMixesLength * 32
+	return fieldparams.RandaoMixesLength * fieldparams.RandaoMixLength
 }
 
 // Slice converts a customtypes.RandaoMixes object into a 2D byte slice.

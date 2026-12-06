@@ -203,14 +203,14 @@ func (vs *Server) getParentBlockHash(ctx context.Context, st state.BeaconState, 
 
 func emptyPayloadZond() *enginev1.ExecutionPayloadZond {
 	return &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, fieldparams.RootLength),
+		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, fieldparams.RootLength),
-		ReceiptsRoot:  make([]byte, fieldparams.RootLength),
+		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-		PrevRandao:    make([]byte, fieldparams.RootLength),
+		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas: make([]byte, fieldparams.RootLength),
-		BlockHash:     make([]byte, fieldparams.RootLength),
+		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		Transactions:  make([][]byte, 0),
 		Withdrawals:   make([]*enginev1.Withdrawal, 0),
 	}

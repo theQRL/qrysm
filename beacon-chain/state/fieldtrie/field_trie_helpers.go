@@ -69,7 +69,7 @@ func fieldConverters(field types.FieldIndex, indices []uint64, elements any, con
 	case types.StateRoots:
 		return convert32ByteArrays[customtypes.StateRoots](indices, elements, convertAll)
 	case types.RandaoMixes:
-		return convert32ByteArrays[customtypes.RandaoMixes](indices, elements, convertAll)
+		return convertRandaoMixes(indices, elements, convertAll)
 	case types.ExecutionDataVotes:
 		return convertExecutionDataVotes(indices, elements, convertAll)
 	case types.Validators:
@@ -88,6 +88,28 @@ func convert32ByteArrays[T ~[][32]byte](indices []uint64, elements any, convertA
 		return nil, errors.Errorf("Wanted type of %T but got %T", t, elements)
 	}
 	return handle32ByteArrays(val, indices, convertAll)
+}
+
+// convertRandaoMixes returns the roots of the RANDAO mixes. A mix is two
+// chunks wide, so unlike a block root it is not its own root.
+func convertRandaoMixes(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {
+	val, ok := elements.(customtypes.RandaoMixes)
+	if !ok {
+		return nil, errors.Errorf("Wanted type of %T but got %T", customtypes.RandaoMixes{}, elements)
+	}
+	if convertAll {
+		return stateutil.RandaoMixRoots(val), nil
+	}
+	roots := make([][32]byte, 0, len(indices))
+	if len(val) > 0 {
+		for _, idx := range indices {
+			if idx > uint64(len(val))-1 {
+				return nil, fmt.Errorf("index %d greater than number of randao mixes %d", idx, len(val))
+			}
+			roots = append(roots, stateutil.RandaoMixRoot(val[idx]))
+		}
+	}
+	return roots, nil
 }
 
 func convertExecutionDataVotes(indices []uint64, elements any, convertAll bool) ([][32]byte, error) {

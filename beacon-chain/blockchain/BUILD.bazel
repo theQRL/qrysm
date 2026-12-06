@@ -290,6 +290,10 @@ go_test(
 
 go_test(
     name = "go_raceon_test",
+    size = "medium",
+    # Under the race detector this runs close to the default 300 s of a
+    # medium test on a shared CI runner, and has timed out there.
+    timeout = "long",
     srcs = [
         "chain_info_norace_test.go",
         "checktags_test.go",

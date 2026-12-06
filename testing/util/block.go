@@ -351,7 +351,7 @@ func HydrateBeaconBlockBodyZond(b *qrysmpb.BeaconBlockBodyZond) *qrysmpb.BeaconB
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, fieldparams.RootLength),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
 	if b.SyncAggregate == nil {
@@ -362,14 +362,14 @@ func HydrateBeaconBlockBodyZond(b *qrysmpb.BeaconBlockBodyZond) *qrysmpb.BeaconB
 	}
 	if b.ExecutionPayload == nil {
 		b.ExecutionPayload = &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, 64),
-			StateRoot:     make([]byte, fieldparams.RootLength),
-			ReceiptsRoot:  make([]byte, fieldparams.RootLength),
+			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
-			PrevRandao:    make([]byte, fieldparams.RootLength),
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			ExtraData:     make([]byte, 0),
 			Withdrawals:   make([]*enginev1.Withdrawal, 0),
@@ -440,7 +440,7 @@ func HydrateBlindedBeaconBlockBodyZond(b *qrysmpb.BlindedBeaconBlockBodyZond) *q
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
 	if b.SyncAggregate == nil {
@@ -451,14 +451,14 @@ func HydrateBlindedBeaconBlockBodyZond(b *qrysmpb.BlindedBeaconBlockBodyZond) *q
 	}
 	if b.ExecutionPayloadHeader == nil {
 		b.ExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:     make([]byte, 64),
-			StateRoot:        make([]byte, fieldparams.RootLength),
-			ReceiptsRoot:     make([]byte, fieldparams.RootLength),
+			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, fieldparams.RootLength),
 			ExtraData:        make([]byte, 0),
 			WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
@@ -529,7 +529,7 @@ func HydrateV1BlindedBeaconBlockBodyZond(b *qrlpb.BlindedBeaconBlockBodyZond) *q
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrlpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
 	if b.SyncAggregate == nil {
@@ -540,14 +540,14 @@ func HydrateV1BlindedBeaconBlockBodyZond(b *qrlpb.BlindedBeaconBlockBodyZond) *q
 	}
 	if b.ExecutionPayloadHeader == nil {
 		b.ExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:     make([]byte, 64),
-			StateRoot:        make([]byte, fieldparams.RootLength),
-			ReceiptsRoot:     make([]byte, fieldparams.RootLength),
+			StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 			TransactionsRoot: make([]byte, fieldparams.RootLength),
 			WithdrawalsRoot:  make([]byte, fieldparams.RootLength),
 		}
@@ -596,7 +596,7 @@ func HydrateV1ZondBeaconBlockBody(b *qrlpb.BeaconBlockBodyZond) *qrlpb.BeaconBlo
 	if b.ExecutionData == nil {
 		b.ExecutionData = &qrlpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, fieldparams.RootLength),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
 	if b.SyncAggregate == nil {
@@ -607,15 +607,15 @@ func HydrateV1ZondBeaconBlockBody(b *qrlpb.BeaconBlockBodyZond) *qrlpb.BeaconBlo
 	}
 	if b.ExecutionPayload == nil {
 		b.ExecutionPayload = &enginev1.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, 64),
-			StateRoot:     make([]byte, fieldparams.RootLength),
-			ReceiptsRoot:  make([]byte, fieldparams.RootLength),
+			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
-			PrevRandao:    make([]byte, fieldparams.RootLength),
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			ExtraData:     make([]byte, fieldparams.RootLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
 	return b

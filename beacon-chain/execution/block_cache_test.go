@@ -14,7 +14,7 @@ import (
 
 func TestHashKeyFn_OK(t *testing.T) {
 	hInfo := &types.HeaderInfo{
-		Hash: common.HexToHash("0x0123456"),
+		Hash: common.HexToHash512("0x0123456"),
 	}
 
 	key, err := hashKeyFn(hInfo)
@@ -97,7 +97,7 @@ func TestBlockCache_maxSize(t *testing.T) {
 	for i := int64(0); i < int64(maxCacheSize+10); i++ {
 		header := &types.HeaderInfo{
 			Number: big.NewInt(i),
-			Hash:   common.Hash(bytesutil.ToBytes32(bytesutil.Bytes32(uint64(i)))),
+			Hash:   common.Hash512(bytesutil.ToBytes64(bytesutil.Bytes32(uint64(i)))),
 		}
 		err := cache.AddHeader(header)
 		require.NoError(t, err)

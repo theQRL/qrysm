@@ -158,7 +158,7 @@ message ForkChoiceNode {
     // Optimistic status of the current forkchoice node.
     bool execution_optimistic = 10;
     // Execution payload block hash of the current forkchoice node.
-    bytes execution_block_hash = 11 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes execution_block_hash = 11 [(theqrl.qrl.ext.ssz_size) = "64"];
     // Timestamp when the node was inserted
     uint64 timestamp = 12;
     // Validity status of the node.

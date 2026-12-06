@@ -114,7 +114,7 @@ func TestAreExecutionDataEqual(t *testing.T) {
 				b: &qrysmpb.ExecutionData{
 					DepositRoot:  make([]byte, 32),
 					DepositCount: 0,
-					BlockHash:    make([]byte, 32),
+					BlockHash:    make([]byte, 64),
 				},
 			},
 			want: false,
@@ -125,12 +125,12 @@ func TestAreExecutionDataEqual(t *testing.T) {
 				a: &qrysmpb.ExecutionData{
 					DepositRoot:  make([]byte, 32),
 					DepositCount: 0,
-					BlockHash:    make([]byte, 32),
+					BlockHash:    make([]byte, 64),
 				},
 				b: &qrysmpb.ExecutionData{
 					DepositRoot:  make([]byte, 32),
 					DepositCount: 0,
-					BlockHash:    make([]byte, 32),
+					BlockHash:    make([]byte, 64),
 				},
 			},
 			want: true,
@@ -141,12 +141,12 @@ func TestAreExecutionDataEqual(t *testing.T) {
 				a: &qrysmpb.ExecutionData{
 					DepositRoot:  make([]byte, 32),
 					DepositCount: 0,
-					BlockHash:    make([]byte, 32),
+					BlockHash:    make([]byte, 64),
 				},
 				b: &qrysmpb.ExecutionData{
 					DepositRoot:  make([]byte, 32),
 					DepositCount: 64,
-					BlockHash:    make([]byte, 32),
+					BlockHash:    make([]byte, 64),
 				},
 			},
 			want: false,

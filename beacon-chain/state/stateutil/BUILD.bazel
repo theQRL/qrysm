@@ -42,6 +42,7 @@ go_test(
     name = "stateutil_test",
     srcs = [
         "benchmark_test.go",
+        "execution_root_test.go",
         "field_root_test.go",
         "field_root_validator_test.go",
         "reference_bench_test.go",

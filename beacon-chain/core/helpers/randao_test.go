@@ -16,7 +16,7 @@ import (
 func TestRandaoMix_OK(t *testing.T) {
 	randaoMixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range randaoMixes {
-		intInBytes := make([]byte, 32)
+		intInBytes := make([]byte, 64)
 		binary.LittleEndian.PutUint64(intInBytes, uint64(i))
 		randaoMixes[i] = intInBytes
 	}
@@ -50,7 +50,7 @@ func TestRandaoMix_OK(t *testing.T) {
 func TestRandaoMix_CopyOK(t *testing.T) {
 	randaoMixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range randaoMixes {
-		intInBytes := make([]byte, 32)
+		intInBytes := make([]byte, 64)
 		binary.LittleEndian.PutUint64(intInBytes, uint64(i))
 		randaoMixes[i] = intInBytes
 	}
@@ -90,7 +90,7 @@ func TestRandaoMix_CopyOK(t *testing.T) {
 func TestGenerateSeed_OK(t *testing.T) {
 	randaoMixes := make([][]byte, params.BeaconConfig().EpochsPerHistoricalVector)
 	for i := range randaoMixes {
-		intInBytes := make([]byte, 32)
+		intInBytes := make([]byte, 64)
 		binary.LittleEndian.PutUint64(intInBytes, uint64(i))
 		randaoMixes[i] = intInBytes
 	}
@@ -104,7 +104,7 @@ func TestGenerateSeed_OK(t *testing.T) {
 	got, err := Seed(state, 10, params.BeaconConfig().DomainBeaconAttester)
 	require.NoError(t, err)
 
-	wanted := [32]byte{102, 82, 23, 40, 226, 79, 171, 11, 203, 23, 175, 7, 88, 202, 80,
-		103, 68, 126, 195, 143, 190, 249, 210, 85, 138, 196, 158, 208, 11, 18, 136, 23}
+	wanted := [32]byte{36, 197, 39, 40, 210, 141, 74, 121, 95, 236, 241, 13, 70, 142, 83,
+		120, 64, 241, 41, 29, 172, 0, 30, 103, 90, 192, 180, 219, 135, 57, 145, 121}
 	assert.Equal(t, wanted, got, "Incorrect generated seeds")
 }

@@ -153,7 +153,7 @@ func TestFuzzProcessRandaoNoVerify_10000(t *testing.T) {
 		fuzzer.Fuzz(blockBody)
 		s, err := state_native.InitializeFromProtoUnsafeZond(state)
 		require.NoError(t, err)
-		r, err := ProcessRandaoNoVerify(context.Background(), s, bytesutil.ToBytes32(blockBody.RandaoReveal))
+		r, err := ProcessRandaoNoVerify(context.Background(), s, bytesutil.ToBytes64(blockBody.RandaoReveal))
 		if err != nil && r != nil {
 			t.Fatalf("return value should be nil on err. found: %v on error: %v for state: %v and block: %v", r, err, state, blockBody)
 		}

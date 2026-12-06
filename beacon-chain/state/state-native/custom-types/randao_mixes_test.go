@@ -11,21 +11,21 @@ import (
 func TestRandaoMixes_UnmarshalSSZ(t *testing.T) {
 	t.Run("Ok", func(t *testing.T) {
 		d := RandaoMixes{}
-		var b [fieldparams.RandaoMixesLength][32]byte
-		b[0] = [32]byte{'f', 'o', 'o'}
-		b[1] = [32]byte{'b', 'a', 'r'}
-		bb := make([]byte, fieldparams.RandaoMixesLength*32)
-		for i, elem32 := range b {
-			for j, elem := range elem32 {
-				bb[i*32+j] = elem
+		var b [fieldparams.RandaoMixesLength][64]byte
+		b[0] = [64]byte{'f', 'o', 'o'}
+		b[1] = [64]byte{'b', 'a', 'r'}
+		bb := make([]byte, fieldparams.RandaoMixesLength*64)
+		for i, elem64 := range b {
+			for j, elem := range elem64 {
+				bb[i*64+j] = elem
 			}
 		}
 		err := d.UnmarshalSSZ(bb)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
-		if !reflect.DeepEqual(b, [fieldparams.RandaoMixesLength][32]byte(d)) {
-			t.Errorf("Unequal: %v = %v", b, [fieldparams.RandaoMixesLength][32]byte(d))
+		if !reflect.DeepEqual(b, [fieldparams.RandaoMixesLength][64]byte(d)) {
+			t.Errorf("Unequal: %v = %v", b, [fieldparams.RandaoMixesLength][64]byte(d))
 		}
 	})
 
@@ -62,31 +62,31 @@ func TestRandaoMixes_MarshalSSZTo(t *testing.T) {
 }
 
 func TestRandaoMixes_MarshalSSZ(t *testing.T) {
-	d := RandaoMixes(make([][32]byte, fieldparams.RandaoMixesLength))
-	d[0] = [32]byte{'f', 'o', 'o'}
-	d[1] = [32]byte{'b', 'a', 'r'}
+	d := RandaoMixes(make([][64]byte, fieldparams.RandaoMixesLength))
+	d[0] = [64]byte{'f', 'o', 'o'}
+	d[1] = [64]byte{'b', 'a', 'r'}
 	b, err := d.MarshalSSZ()
 	if err != nil {
 		t.Fatalf("Unexpected error: %v", err)
 	}
-	if !reflect.DeepEqual(d[0][:], b[0:32]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[0:32])
+	if !reflect.DeepEqual(d[0][:], b[0:64]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[0:64])
 	}
-	if !reflect.DeepEqual(d[1][:], b[32:64]) {
-		t.Errorf("Unequal: %v = %v", d[0], b[32:64])
+	if !reflect.DeepEqual(d[1][:], b[64:128]) {
+		t.Errorf("Unequal: %v = %v", d[0], b[64:128])
 	}
 }
 
 func TestRandaoMixes_SizeSSZ(t *testing.T) {
 	d := RandaoMixes{}
-	if d.SizeSSZ() != fieldparams.RandaoMixesLength*32 {
-		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", fieldparams.RandaoMixesLength*32, d.SizeSSZ())
+	if d.SizeSSZ() != fieldparams.RandaoMixesLength*64 {
+		t.Errorf("Wrong SSZ size. Expected %v vs actual %v", fieldparams.RandaoMixesLength*64, d.SizeSSZ())
 	}
 }
 
 func TestRandaoMixes_Slice(t *testing.T) {
-	a, b, c := [32]byte{'a'}, [32]byte{'b'}, [32]byte{'c'}
-	roots := RandaoMixes(make([][32]byte, fieldparams.RandaoMixesLength))
+	a, b, c := [64]byte{'a'}, [64]byte{'b'}, [64]byte{'c'}
+	roots := RandaoMixes(make([][64]byte, fieldparams.RandaoMixesLength))
 	roots[1] = a
 	roots[10] = b
 	roots[100] = c

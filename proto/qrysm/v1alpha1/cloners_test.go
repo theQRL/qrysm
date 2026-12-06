@@ -453,7 +453,7 @@ func genExecutionData() *v1alpha1.ExecutionData {
 	return &v1alpha1.ExecutionData{
 		DepositRoot:  bytes(32),
 		DepositCount: 4,
-		BlockHash:    bytes(32),
+		BlockHash:    bytes(64),
 	}
 }
 
@@ -528,7 +528,7 @@ func genDepositData() *v1alpha1.Deposit_Data {
 		Amount:              20000,
 		Signature:           bytes(32),
 
-		RandaoCommitment: bytes(32),
+		RandaoCommitment: bytes(64),
 	}
 }
 
@@ -579,7 +579,7 @@ func genValidator() *v1alpha1.Validator {
 		ActivationEpoch:            14325,
 		ExitEpoch:                  23425,
 		WithdrawableEpoch:          30000,
-		RandaoCommitment:           bytes(32),
+		RandaoCommitment:           bytes(64),
 	}
 }
 
@@ -602,7 +602,7 @@ func genSyncAggregate() *v1alpha1.SyncAggregate {
 
 func genBeaconBlockBodyZond() *v1alpha1.BeaconBlockBodyZond {
 	return &v1alpha1.BeaconBlockBodyZond{
-		RandaoReveal:      bytes(32),
+		RandaoReveal:      bytes(64),
 		ExecutionData:     genExecutionData(),
 		Graffiti:          bytes(32),
 		ProposerSlashings: genProposerSlashings(5),
@@ -634,7 +634,7 @@ func genSignedBeaconBlockZond() *v1alpha1.SignedBeaconBlockZond {
 
 func genBlindedBeaconBlockBodyZond() *v1alpha1.BlindedBeaconBlockBodyZond {
 	return &v1alpha1.BlindedBeaconBlockBodyZond{
-		RandaoReveal:           bytes(32),
+		RandaoReveal:           bytes(64),
 		ExecutionData:          genExecutionData(),
 		Graffiti:               bytes(32),
 		ProposerSlashings:      genProposerSlashings(5),
@@ -675,19 +675,19 @@ func genSyncCommitteeMessage() *v1alpha1.SyncCommitteeMessage {
 
 func genPayloadZond() *enginev1.ExecutionPayloadZond {
 	return &enginev1.ExecutionPayloadZond{
-		ParentHash:    bytes(32),
+		ParentHash:    bytes(64),
 		FeeRecipient:  bytes(64),
-		StateRoot:     bytes(32),
-		ReceiptsRoot:  bytes(32),
+		StateRoot:     bytes(64),
+		ReceiptsRoot:  bytes(64),
 		LogsBloom:     bytes(256),
-		PrevRandao:    bytes(32),
+		PrevRandao:    bytes(64),
 		BlockNumber:   1,
 		GasLimit:      2,
 		GasUsed:       3,
 		Timestamp:     4,
 		ExtraData:     bytes(32),
 		BaseFeePerGas: bytes(32),
-		BlockHash:     bytes(32),
+		BlockHash:     bytes(64),
 		Transactions:  [][]byte{{'a'}, {'b'}, {'c'}},
 		Withdrawals: []*enginev1.Withdrawal{
 			{
@@ -708,19 +708,19 @@ func genPayloadZond() *enginev1.ExecutionPayloadZond {
 
 func genPayloadHeaderZond() *enginev1.ExecutionPayloadHeaderZond {
 	return &enginev1.ExecutionPayloadHeaderZond{
-		ParentHash:       bytes(32),
+		ParentHash:       bytes(64),
 		FeeRecipient:     bytes(64),
-		StateRoot:        bytes(32),
-		ReceiptsRoot:     bytes(32),
+		StateRoot:        bytes(64),
+		ReceiptsRoot:     bytes(64),
 		LogsBloom:        bytes(256),
-		PrevRandao:       bytes(32),
+		PrevRandao:       bytes(64),
 		BlockNumber:      1,
 		GasLimit:         2,
 		GasUsed:          3,
 		Timestamp:        4,
 		ExtraData:        bytes(32),
 		BaseFeePerGas:    bytes(32),
-		BlockHash:        bytes(32),
+		BlockHash:        bytes(64),
 		TransactionsRoot: bytes(32),
 		WithdrawalsRoot:  bytes(32),
 	}

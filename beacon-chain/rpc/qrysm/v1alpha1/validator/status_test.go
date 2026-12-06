@@ -120,7 +120,7 @@ func TestValidatorStatus_PartiallyDeposited(t *testing.T) {
 		Signature:           []byte("hi"),
 		WithdrawalRecipient: []byte("hey"),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 	deposit := &qrysmpb.Deposit{
 		Data: depData,
@@ -175,7 +175,7 @@ func TestValidatorStatus_Pending_MultipleDeposits(t *testing.T) {
 		Signature:           []byte("hi"),
 		WithdrawalRecipient: []byte("hey"),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 	deposit := &qrysmpb.Deposit{
 		Data: depData,
@@ -253,7 +253,7 @@ func TestValidatorStatus_Pending(t *testing.T) {
 		Signature:           bytesutil.PadTo([]byte("hi"), 96),
 		WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 
 	deposit := &qrysmpb.Deposit{
@@ -318,7 +318,7 @@ func TestValidatorStatus_Exiting(t *testing.T) {
 		Signature:           bytesutil.PadTo([]byte("hi"), 96),
 		WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 
 	deposit := &qrysmpb.Deposit{
@@ -379,7 +379,7 @@ func TestValidatorStatus_Slashing(t *testing.T) {
 		Signature:           bytesutil.PadTo([]byte("hi"), 96),
 		WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 
 	deposit := &qrysmpb.Deposit{
@@ -439,7 +439,7 @@ func TestValidatorStatus_Exited(t *testing.T) {
 		Signature:           bytesutil.PadTo([]byte("hi"), 96),
 		WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 
 	deposit := &qrysmpb.Deposit{
@@ -676,7 +676,7 @@ func TestValidatorStatus_CorrectActivationQueue(t *testing.T) {
 			Signature:           bytesutil.PadTo([]byte("hi"), 96),
 			WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-			RandaoCommitment: make([]byte, 32),
+			RandaoCommitment: make([]byte, 64),
 		}
 
 		deposit := &qrysmpb.Deposit{

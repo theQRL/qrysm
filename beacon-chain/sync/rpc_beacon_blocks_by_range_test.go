@@ -51,9 +51,9 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 		Count:     16,
 	}
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -70,7 +70,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -88,7 +88,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsBlocks(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -165,9 +165,9 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 		Count:     200,
 	}
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -184,7 +184,7 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -202,7 +202,7 @@ func TestRPCBeaconBlocksByRange_ReturnCorrectNumberBack(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -285,9 +285,9 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 		Count:     200,
 	}
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -304,7 +304,7 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -322,7 +322,7 @@ func TestRPCBeaconBlocksByRange_ReconstructsPayloads(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -406,14 +406,14 @@ func TestWriteBlockBatchToStream_ReconstructedBlocksPreserveCanonicalOrder(t *te
 	clock := startup.NewClock(time.Unix(0, 0), [32]byte{})
 
 	makePayload := func(tag byte) *enginev1.ExecutionPayloadZond {
-		blockHash := bytesutil.PadTo([]byte{tag}, fieldparams.RootLength)
+		blockHash := bytesutil.PadTo([]byte{tag}, fieldparams.ExecutionBlockHashLength)
 		return &enginev1.ExecutionPayloadZond{
-			ParentHash:    bytesutil.PadTo([]byte{'p', tag}, fieldparams.RootLength),
+			ParentHash:    bytesutil.PadTo([]byte{'p', tag}, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-			StateRoot:     bytesutil.PadTo([]byte{'s', tag}, fieldparams.RootLength),
-			ReceiptsRoot:  bytesutil.PadTo([]byte{'r', tag}, fieldparams.RootLength),
+			StateRoot:     bytesutil.PadTo([]byte{'s', tag}, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:  bytesutil.PadTo([]byte{'r', tag}, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-			PrevRandao:    blockHash,
+			PrevRandao:    blockHash[:fieldparams.RandaoMixLength],
 			BlockNumber:   0,
 			GasLimit:      0,
 			GasUsed:       0,
@@ -461,9 +461,9 @@ func TestWriteBlockBatchToStream_ReconstructedBlocksPreserveCanonicalOrder(t *te
 	block3 := makeBlindedROBlock(3, payload3)
 
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
-			bytesutil.ToBytes32(payload1.BlockHash): payload1,
-			bytesutil.ToBytes32(payload3.BlockHash): payload3,
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
+			bytesutil.ToBytes64(payload1.BlockHash): payload1,
+			bytesutil.ToBytes64(payload3.BlockHash): payload3,
 		},
 	}
 
@@ -536,9 +536,9 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 		Count:     33,
 	}
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -555,7 +555,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -573,7 +573,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerReturnsSortedBlocks(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -656,9 +656,9 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 		Count:     4,
 	}
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -675,7 +675,7 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -693,7 +693,7 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -763,9 +763,9 @@ func TestRPCBeaconBlocksByRange_ReturnsGenesisBlock(t *testing.T) {
 func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 	d := db.SetupDB(t)
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -782,7 +782,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -800,7 +800,7 @@ func TestRPCBeaconBlocksByRange_RPCHandlerRateLimitOverflow(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -1096,9 +1096,9 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 	d := db.SetupDB(t)
 	hook := logTest.NewGlobal()
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -1115,7 +1115,7 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -1133,7 +1133,7 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}
@@ -1226,9 +1226,9 @@ func TestRPCBeaconBlocksByRange_EnforceResponseInvariants(t *testing.T) {
 func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 	hook := logTest.NewGlobal()
 
-	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.RootLength)
-	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.RootLength)
-	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.RootLength)
+	parent := bytesutil.PadTo([]byte("parentHash"), fieldparams.ExecutionBlockHashLength)
+	stateRoot := bytesutil.PadTo([]byte("stateRoot"), fieldparams.ExecutionRootLength)
+	receiptsRoot := bytesutil.PadTo([]byte("receiptsRoot"), fieldparams.ExecutionRootLength)
 	logsBloom := bytesutil.PadTo([]byte("logs"), fieldparams.LogsBloomLength)
 	to, err := common.NewAddressFromString("Q0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000095e7baea6a6c7c4c2dfeb977efac326af552d87")
 	require.NoError(t, err)
@@ -1245,7 +1245,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 	encodedBinaryTxs := make([][]byte, 1)
 	encodedBinaryTxs[0], err = txs[0].MarshalBinary()
 	require.NoError(t, err)
-	blockHash := bytesutil.ToBytes32([]byte("foo"))
+	blockHash := bytesutil.ToBytes64([]byte("foo"))
 	payload := &enginev1.ExecutionPayloadZond{
 		ParentHash:    parent,
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
@@ -1263,7 +1263,7 @@ func TestRPCBeaconBlocksByRange_FilterBlocks(t *testing.T) {
 		Transactions:  encodedBinaryTxs,
 	}
 	mockEngine := &mockExecution.EngineClient{
-		ExecutionPayloadByBlockHash: map[[32]byte]*enginev1.ExecutionPayloadZond{
+		ExecutionPayloadByBlockHash: map[[64]byte]*enginev1.ExecutionPayloadZond{
 			blockHash: payload,
 		},
 	}

@@ -77,7 +77,7 @@ func feeRecipientIsPresent(_ *types.EvaluationContext, conns ...*grpc.ClientConn
 			payload := bb.Body.ExecutionPayload
 			// If the beacon chain has transitioned to Bellatrix, but the EL hasn't hit TTD, we could see a few slots
 			// of blocks with empty payloads.
-			if bytes.Equal(payload.BlockHash, make([]byte, 32)) {
+			if bytes.Equal(payload.BlockHash, make([]byte, common.Hash512Length)) {
 				continue
 			}
 			if len(payload.FeeRecipient) == 0 || hexutil.Encode(payload.FeeRecipient) == params.BeaconConfig().QRLBurnAddress {
@@ -116,7 +116,7 @@ func feeRecipientIsPresent(_ *types.EvaluationContext, conns ...*grpc.ClientConn
 					pk, fr.Hex(), components.FeeRecipientFromPubkey(pk))
 			}
 
-			if err := checkRecipientBalance(rpcclient, common.BytesToHash(payload.BlockHash), common.BytesToHash(payload.ParentHash), fr); err != nil {
+			if err := checkRecipientBalance(rpcclient, common.BytesToHash512(payload.BlockHash), common.BytesToHash512(payload.ParentHash), fr); err != nil {
 				return err
 			}
 		}
@@ -125,7 +125,7 @@ func feeRecipientIsPresent(_ *types.EvaluationContext, conns ...*grpc.ClientConn
 	return nil
 }
 
-func checkRecipientBalance(c *rpc.Client, block, parent common.Hash, account common.Address) error {
+func checkRecipientBalance(c *rpc.Client, block, parent common.Hash512, account common.Address) error {
 	web3 := qrlclient.NewClient(c)
 	ctx := context.Background()
 	b, err := web3.BlockByHash(ctx, block)

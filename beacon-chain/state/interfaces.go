@@ -229,7 +229,7 @@ type WriteOnlyBalances interface {
 // WriteOnlyRandaoMixes defines a struct which only has write access to randao mixes methods.
 type WriteOnlyRandaoMixes interface {
 	SetRandaoMixes(val [][]byte) error
-	UpdateRandaoMixesAtIndex(idx uint64, val [32]byte) error
+	UpdateRandaoMixesAtIndex(idx uint64, val [field_params.RandaoMixLength]byte) error
 }
 
 // WriteOnlyCheckpoint defines a struct which only has write access to check point methods.

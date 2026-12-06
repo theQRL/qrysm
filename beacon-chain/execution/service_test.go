@@ -335,7 +335,7 @@ func TestRun_ConnectionFailureHealth(t *testing.T) {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
 				client := &connectionHealthClient{
-					header:    &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash{1}},
+					header:    &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash512{1}},
 					nextError: make(chan error, 1),
 				}
 				stats := &mockBSUpdater{lastBS: clientstats.BeaconNodeStats{SyncExecutionConnected: true}}
@@ -383,8 +383,8 @@ func TestInitExecutionService_ConcurrentGenesisInfo(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { require.NoError(t, s.Stop()) }()
 	defer s.executionHeadTicker.Stop()
-	s.chainStartData.ExecutionData.BlockHash = bytesutil.PadTo([]byte{1}, 32)
-	s.rpcClient = &connectionHealthClient{header: &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash{1}}}
+	s.chainStartData.ExecutionData.BlockHash = bytesutil.PadTo([]byte{1}, 64)
+	s.rpcClient = &connectionHealthClient{header: &types.HeaderInfo{Number: big.NewInt(1), Time: 100, Hash: common.Hash512{1}}}
 	s.cfg.executionHeaderReqLimit = 1
 	s.httpLogger = &limitedLogFilter{limit: 1}
 	contractABI, err := abi.JSON(strings.NewReader(contracts.DepositContractABI))
@@ -431,9 +431,9 @@ func TestHandlePanic_OK(t *testing.T) {
 
 func TestInitDepositCache_OK(t *testing.T) {
 	ctrs := []*qrysmpb.DepositContainer{
-		{Index: 0, ExecutionBlockHeight: 2, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("A")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
-		{Index: 1, ExecutionBlockHeight: 4, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("B")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
-		{Index: 2, ExecutionBlockHeight: 6, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("c")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
+		{Index: 0, ExecutionBlockHeight: 2, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("A")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
+		{Index: 1, ExecutionBlockHeight: 4, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("B")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
+		{Index: 2, ExecutionBlockHeight: 6, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("c")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
 	}
 	gs, _ := util.DeterministicGenesisStateZond(t, 1)
 	beaconDB := dbutil.SetupDB(t)
@@ -470,9 +470,9 @@ func TestInitDepositCache_NoGenesisState(t *testing.T) {
 	params.OverrideBeaconConfig(cfg)
 
 	ctrs := []*qrysmpb.DepositContainer{
-		{Index: 0, ExecutionBlockHeight: 2, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("A")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
-		{Index: 1, ExecutionBlockHeight: 4, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("B")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
-		{Index: 2, ExecutionBlockHeight: 6, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("c")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 32)}}},
+		{Index: 0, ExecutionBlockHeight: 2, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("A")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
+		{Index: 1, ExecutionBlockHeight: 4, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("B")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
+		{Index: 2, ExecutionBlockHeight: 6, Deposit: &qrysmpb.Deposit{Proof: [][]byte{[]byte("c")}, Data: &qrysmpb.Deposit_Data{PublicKey: []byte{}, RandaoCommitment: make([]byte, 64)}}},
 	}
 	gs, _ := util.DeterministicGenesisStateZond(t, 1)
 	beaconDB := dbutil.SetupDB(t)
@@ -506,7 +506,7 @@ func TestInitDepositCacheWithFinalization_OK(t *testing.T) {
 					WithdrawalRecipient: make([]byte, 64),
 					Signature:           make([]byte, 4627),
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				},
 			},
 		},
@@ -519,7 +519,7 @@ func TestInitDepositCacheWithFinalization_OK(t *testing.T) {
 					WithdrawalRecipient: make([]byte, 64),
 					Signature:           make([]byte, 4627),
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				},
 			},
 		},
@@ -532,7 +532,7 @@ func TestInitDepositCacheWithFinalization_OK(t *testing.T) {
 					WithdrawalRecipient: make([]byte, 64),
 					Signature:           make([]byte, 4627),
 
-					RandaoCommitment: make([]byte, 32),
+					RandaoCommitment: make([]byte, 64),
 				},
 			},
 		},

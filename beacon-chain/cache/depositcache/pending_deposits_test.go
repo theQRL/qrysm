@@ -40,7 +40,7 @@ func TestRemovePendingDeposit_OK(t *testing.T) {
 		Amount:              0,
 		Signature:           make([]byte, field_params.MLDSA87SignatureLength),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 	depToRemove := &qrysmpb.Deposit{Proof: proof1, Data: data}
 	otherDep := &qrysmpb.Deposit{Proof: proof2, Data: data}
@@ -72,7 +72,7 @@ func TestPendingDeposit_RoundTrip(t *testing.T) {
 		Amount:              0,
 		Signature:           make([]byte, field_params.MLDSA87SignatureLength),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 	dep := &qrysmpb.Deposit{Proof: proof, Data: data}
 	dc.InsertPendingDeposit(context.Background(), dep, 111, 100, [32]byte{})

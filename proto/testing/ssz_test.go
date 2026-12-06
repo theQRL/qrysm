@@ -31,10 +31,10 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 	}
 	newPayload := func() *engine.ExecutionPayloadZond {
 		return &engine.ExecutionPayloadZond{
-			ParentHash: make([]byte, 32), FeeRecipient: make([]byte, 64),
-			StateRoot: make([]byte, 32), ReceiptsRoot: make([]byte, 32),
-			LogsBloom: make([]byte, 256), PrevRandao: make([]byte, 32),
-			BaseFeePerGas: make([]byte, 32), BlockHash: make([]byte, 32),
+			ParentHash: make([]byte, 64), FeeRecipient: make([]byte, 64),
+			StateRoot: make([]byte, 64), ReceiptsRoot: make([]byte, 64),
+			LogsBloom: make([]byte, 256), PrevRandao: make([]byte, 64),
+			BaseFeePerGas: make([]byte, 32), BlockHash: make([]byte, 64),
 			Transactions: [][]byte{{1, 2, 3}},
 		}
 	}
@@ -42,8 +42,8 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 		return &alpha.BeaconBlockZond{
 			ParentRoot: make([]byte, 32), StateRoot: make([]byte, 32),
 			Body: &alpha.BeaconBlockBodyZond{
-				RandaoReveal: make([]byte, 32), Graffiti: make([]byte, 32),
-				ExecutionData:    &alpha.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 32)},
+				RandaoReveal: make([]byte, 64), Graffiti: make([]byte, 32),
+				ExecutionData:    &alpha.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 64)},
 				SyncAggregate:    &alpha.SyncAggregate{SyncCommitteeBits: alpha.NewSyncCommitteeAggregationBits()},
 				ExecutionPayload: payload,
 			},
@@ -53,8 +53,8 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 		return &v1.BeaconBlockZond{
 			ParentRoot: make([]byte, 32), StateRoot: make([]byte, 32),
 			Body: &v1.BeaconBlockBodyZond{
-				RandaoReveal: make([]byte, 32), Graffiti: make([]byte, 32),
-				ExecutionData:    &v1.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 32)},
+				RandaoReveal: make([]byte, 64), Graffiti: make([]byte, 32),
+				ExecutionData:    &v1.ExecutionData{DepositRoot: make([]byte, 32), BlockHash: make([]byte, 64)},
 				SyncAggregate:    &v1.SyncAggregate{SyncCommitteeBits: alpha.NewSyncCommitteeAggregationBits()},
 				ExecutionPayload: payload,
 			},
@@ -122,18 +122,20 @@ func TestSSZMarshal_RejectsUnrepresentableSize(t *testing.T) {
 
 func TestSSZUnmarshal_InvalidTransactionOffset(t *testing.T) {
 	// A payload with an empty extra-data field, one empty transaction, and no withdrawals.
-	encoded := make([]byte, 560)
-	binary.LittleEndian.PutUint32(encoded[480:484], 556)
-	binary.LittleEndian.PutUint32(encoded[548:552], 556)
-	binary.LittleEndian.PutUint32(encoded[552:556], 560)
-	binary.LittleEndian.PutUint32(encoded[556:], 4)
+	// The fixed part is 716 bytes: the extra-data offset is at 608, the transactions offset at
+	// 708 and the withdrawals offset at 712.
+	encoded := make([]byte, 720)
+	binary.LittleEndian.PutUint32(encoded[608:612], 716)
+	binary.LittleEndian.PutUint32(encoded[708:712], 716)
+	binary.LittleEndian.PutUint32(encoded[712:716], 720)
+	binary.LittleEndian.PutUint32(encoded[716:], 4)
 	var payload engine.ExecutionPayloadZond
 	if err := payload.UnmarshalSSZ(encoded); err != nil {
 		t.Fatal(err)
 	}
 	malformed := bytes.Clone(encoded)
 	// Claim thousands of offsets while providing only four transaction bytes.
-	binary.LittleEndian.PutUint32(malformed[556:], 4096*4)
+	binary.LittleEndian.PutUint32(malformed[716:], 4096*4)
 	var decodeErr error
 	allocations := testing.AllocsPerRun(2, func() {
 		decodeErr = payload.UnmarshalSSZ(malformed)
@@ -206,11 +208,11 @@ func TestSSZUnmarshal_ReusedReceiver(t *testing.T) {
 		},
 		"execution payload": func(seed byte) sszCodec {
 			return &engine.ExecutionPayloadZond{
-				ParentHash: bytes.Repeat([]byte{seed}, 32), FeeRecipient: make([]byte, 64),
-				StateRoot: make([]byte, 32), ReceiptsRoot: make([]byte, 32),
-				LogsBloom: make([]byte, 256), PrevRandao: make([]byte, 32),
+				ParentHash: bytes.Repeat([]byte{seed}, 64), FeeRecipient: make([]byte, 64),
+				StateRoot: make([]byte, 64), ReceiptsRoot: make([]byte, 64),
+				LogsBloom: make([]byte, 256), PrevRandao: make([]byte, 64),
 				ExtraData: bytes.Repeat([]byte{seed}, int(seed)), BaseFeePerGas: make([]byte, 32),
-				BlockHash: make([]byte, 32), Transactions: [][]byte{{seed, seed}},
+				BlockHash: make([]byte, 64), Transactions: [][]byte{{seed, seed}},
 				Withdrawals: []*engine.Withdrawal{{Address: bytes.Repeat([]byte{seed}, 64)}},
 			}
 		},

@@ -85,12 +85,12 @@ func TestReceiveBlock_RetainedSlasherAttestations(t *testing.T) {
 					f.engine.ErrNewPayload = execution.ErrAcceptedSyncingPayloadStatus
 					f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 					f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-					f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+					f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 					if mode == "invalid competing head" {
 						voteForRoot(t, f, f.blks[1].Root(), 0)
 						payload, err := b.Block().Body().Execution()
 						require.NoError(t, err)
-						f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+						f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 					}
 				}
 				attestations := make(chan *qrysmpb.IndexedAttestation, 128)

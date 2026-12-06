@@ -73,14 +73,14 @@ func setupGenesisState(tb testing.TB, count uint64) *qrysmpb.BeaconStateZond {
 		})
 		genesisState.Balances = append(genesisState.Balances, params.BeaconConfig().MaxEffectiveBalance)
 		genesisState.LatestExecutionPayloadHeader = &enginev1.ExecutionPayloadHeaderZond{
-			ParentHash:       make([]byte, 32),
+			ParentHash:       make([]byte, 64),
 			FeeRecipient:     make([]byte, field_params.FeeRecipientLength),
-			StateRoot:        make([]byte, 32),
-			ReceiptsRoot:     make([]byte, 32),
+			StateRoot:        make([]byte, 64),
+			ReceiptsRoot:     make([]byte, 64),
 			LogsBloom:        make([]byte, 256),
-			PrevRandao:       make([]byte, 32),
+			PrevRandao:       make([]byte, 64),
 			BaseFeePerGas:    make([]byte, 32),
-			BlockHash:        make([]byte, 32),
+			BlockHash:        make([]byte, 64),
 			TransactionsRoot: make([]byte, 32),
 			WithdrawalsRoot:  make([]byte, 32),
 		}
@@ -191,7 +191,7 @@ func TestBeaconState_ImmutabilityWithSharedResources(t *testing.T) {
 
 	// Randao mixes
 	require.DeepEqual(t, a.RandaoMixes(), b.RandaoMixes(), "Test precondition failed, fields are not equal")
-	require.NoError(t, a.UpdateRandaoMixesAtIndex(1, bytesutil.ToBytes32([]byte("foo"))))
+	require.NoError(t, a.UpdateRandaoMixesAtIndex(1, bytesutil.ToBytes64([]byte("foo"))))
 	if reflect.DeepEqual(a.RandaoMixes(), b.RandaoMixes()) {
 		t.Error("Expect a.RandaoMixes() to be different from b.RandaoMixes()")
 	}

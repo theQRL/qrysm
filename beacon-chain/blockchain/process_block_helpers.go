@@ -335,7 +335,7 @@ func (s *Service) insertFinalizedDeposits(ctx context.Context, fRoot [32]byte) {
 	// to be included(rather than the last one to be processed). This was most likely
 	// done as the state cannot represent signed integers.
 	finalizedExecutionDepIdx := executionDepositIndex - 1
-	if err = s.cfg.DepositCache.InsertFinalizedDeposits(ctx, int64(finalizedExecutionDepIdx), common.Hash(finalizedState.ExecutionData().BlockHash),
+	if err = s.cfg.DepositCache.InsertFinalizedDeposits(ctx, int64(finalizedExecutionDepIdx), common.BytesToHash512(finalizedState.ExecutionData().BlockHash),
 		0 /* Setting a zero value as we have no access to block height */); err != nil {
 		log.WithError(err).Error("could not insert finalized deposits")
 		return

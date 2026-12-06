@@ -113,16 +113,16 @@ func (s *Service) Start() {
 
 	// Save genesis state in db
 	ee := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, 32),
-		ReceiptsRoot:  make([]byte, 32),
+		StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+		ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 	}
-	genesisState, _, err := interop.GenerateGenesisStateZond(s.ctx, s.cfg.GenesisTime, s.cfg.NumValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)})
+	genesisState, _, err := interop.GenerateGenesisStateZond(s.ctx, s.cfg.GenesisTime, s.cfg.NumValidators, ee, &qrysmpb.ExecutionData{BlockHash: make([]byte, fieldparams.ExecutionBlockHashLength)})
 	if err != nil {
 		log.WithError(err).Fatal("Could not generate interop genesis state")
 	}

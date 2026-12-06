@@ -7,6 +7,7 @@ import (
 	"github.com/theQRL/go-qrl/crypto/pqcrypto"
 	walletmldsa87 "github.com/theQRL/go-qrllib/wallet/ml_dsa_87"
 	"github.com/theQRL/qrysm/beacon-chain/core/signing"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/container/trie"
 	"github.com/theQRL/qrysm/crypto/ml_dsa_87"
@@ -272,7 +273,7 @@ func DeterministicExecutionData(size int) (*qrysmpb.ExecutionData, error) {
 		return nil, errors.Wrap(err, "failed to compute deposit trie root")
 	}
 	executionData := &qrysmpb.ExecutionData{
-		BlockHash:    root[:],
+		BlockHash:    bytesutil.PadTo(root[:], fieldparams.ExecutionBlockHashLength),
 		DepositRoot:  root[:],
 		DepositCount: uint64(size),
 	}

@@ -114,7 +114,7 @@ func (s *PremineGenesisConfig) empty() (state.BeaconState, error) {
 	}
 	mixes := make([][]byte, fieldparams.RandaoMixesLength)
 	for i := range mixes {
-		mixes[i] = bytesutil.PadTo([]byte{}, 32)
+		mixes[i] = bytesutil.PadTo([]byte{}, fieldparams.RandaoMixLength)
 	}
 
 	switch s.Version {
@@ -242,7 +242,10 @@ func (s *PremineGenesisConfig) populate(g state.BeaconState) error {
 	if err := s.setFork(g); err != nil {
 		return err
 	}
-	rao := nSetRoots(uint64(params.BeaconConfig().EpochsPerHistoricalVector), s.GB.Hash().Bytes())
+	// A RANDAO mix is as wide as the execution block hash, 64 bytes: nSetMixes
+	// seeds every mix with the block hash, the same value
+	// transition.GenesisBeaconStateZond uses.
+	rao := nSetMixes(uint64(params.BeaconConfig().EpochsPerHistoricalVector), s.GB.Hash().Bytes())
 	if err := g.SetRandaoMixes(rao); err != nil {
 		return err
 	}
@@ -368,7 +371,7 @@ func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
 			RandaoReveal: make([]byte, fieldparams.RandaoRevealLength),
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot: make([]byte, 32),
-				BlockHash:   make([]byte, 32),
+				BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 			},
 			Graffiti: make([]byte, 32),
 			SyncAggregate: &qrysmpb.SyncAggregate{
@@ -376,14 +379,14 @@ func (s *PremineGenesisConfig) setLatestBlockHeader(g state.BeaconState) error {
 				SyncCommitteeSignatures: [][]byte{},
 			},
 			ExecutionPayload: &enginev1.ExecutionPayloadZond{
-				ParentHash:    make([]byte, 32),
+				ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 				FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-				StateRoot:     make([]byte, 32),
-				ReceiptsRoot:  make([]byte, 32),
+				StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+				ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 				LogsBloom:     make([]byte, 256),
-				PrevRandao:    make([]byte, 32),
+				PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 				BaseFeePerGas: make([]byte, 32),
-				BlockHash:     make([]byte, 32),
+				BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*enginev1.Withdrawal, 0),
 			},
@@ -420,7 +423,7 @@ func (s *PremineGenesisConfig) setExecutionPayload(g state.BeaconState) error {
 			StateRoot:     gb.Root().Bytes(),
 			ReceiptsRoot:  gb.ReceiptHash().Bytes(),
 			LogsBloom:     gb.Bloom().Bytes(),
-			PrevRandao:    params.BeaconConfig().ZeroHash[:],
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			BlockNumber:   gb.NumberU64(),
 			GasLimit:      gb.GasLimit(),
 			GasUsed:       gb.GasUsed(),
@@ -458,12 +461,12 @@ func nZeroRoots(n uint64) [][]byte {
 	return roots
 }
 
-func nSetRoots(n uint64, r []byte) [][]byte {
-	roots := make([][]byte, n)
+func nSetMixes(n uint64, r []byte) [][]byte {
+	mixes := make([][]byte, n)
 	for i := range n {
-		h := make([]byte, 32)
+		h := make([]byte, fieldparams.RandaoMixLength)
 		copy(h, r)
-		roots[i] = h
+		mixes[i] = h
 	}
-	return roots
+	return mixes
 }

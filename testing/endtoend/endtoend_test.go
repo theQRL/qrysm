@@ -662,7 +662,7 @@ func (r *testRunner) multiScenario(ec *e2etypes.EvaluationContext, epoch uint64,
 		component.(e2etypes.EngineProxy).AddRequestInterceptor("engine_newPayloadV2", func() any {
 			return &enginev1.PayloadStatus{
 				Status:          enginev1.PayloadStatus_SYNCING,
-				LatestValidHash: make([]byte, 32),
+				LatestValidHash: make([]byte, 64),
 			}
 		}, func() bool {
 			return true

@@ -81,6 +81,8 @@ func TestGenesisBeaconState_OK(t *testing.T) {
 	assert.Equal(t, latestRandaoMixesLength, primitives.Epoch(len(newState.RandaoMixes())), "Length of RandaoMixes was not correctly initialized")
 	mix, err := newState.RandaoMixAtIndex(0)
 	require.NoError(t, err)
+	// The mix is as wide as the block hash and is seeded with it.
+	require.Equal(t, 64, len(executionData.BlockHash))
 	assert.DeepEqual(t, executionData.BlockHash, mix, "RandaoMixes was not correctly initialized")
 
 	// Finality fields checks.
@@ -106,28 +108,28 @@ func TestGenesisState_HashEquality(t *testing.T) {
 	deposits, _, err := util.DeterministicDepositsAndKeys(100)
 	require.NoError(t, err)
 	ee1 := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, 32),
-		ReceiptsRoot:  make([]byte, 32),
+		StateRoot:     make([]byte, 64),
+		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 	}
-	state1, err := transition.GenesisBeaconStateZond(context.Background(), deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)}, ee1)
+	state1, err := transition.GenesisBeaconStateZond(context.Background(), deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)}, ee1)
 	require.NoError(t, err)
 	ee := &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, 32),
-		ReceiptsRoot:  make([]byte, 32),
+		StateRoot:     make([]byte, 64),
+		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 	}
-	state, err := transition.GenesisBeaconStateZond(context.Background(), deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 32)}, ee)
+	state, err := transition.GenesisBeaconStateZond(context.Background(), deposits, 0, &qrysmpb.ExecutionData{BlockHash: make([]byte, 64)}, ee)
 	require.NoError(t, err)
 
 	pbState1, err := state_native.ProtobufBeaconStateZond(state1.ToProto())
@@ -218,7 +220,7 @@ func TestGenesisBeaconState_ExecutionData(t *testing.T) {
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				executionData := &qrysmpb.ExecutionData{
-					DepositRoot: tc.root, DepositCount: tc.count, BlockHash: make([]byte, 32),
+					DepositRoot: tc.root, DepositCount: tc.count, BlockHash: make([]byte, 64),
 				}
 				before := qrysmpb.CopyExecutionData(executionData)
 				deposit := proto.Clone(deposits[0]).(*qrysmpb.Deposit)
@@ -257,7 +259,7 @@ func TestGenesisBeaconState_IndependentOfCommitteeCache(t *testing.T) {
 		build := func(t *testing.T, i int) state.BeaconState {
 			t.Helper()
 			st, err := transition.GenesisBeaconStateZond(ctx, deposits[i], 1234,
-				&qrysmpb.ExecutionData{DepositCount: counts[i], BlockHash: make([]byte, 32)}, genesisExecutionPayload())
+				&qrysmpb.ExecutionData{DepositCount: counts[i], BlockHash: make([]byte, 64)}, genesisExecutionPayload())
 			require.NoError(t, err)
 			return st
 		}
@@ -310,13 +312,13 @@ func runGenesisStorageModes(t *testing.T, test func(*testing.T)) {
 
 func genesisExecutionPayload() *enginev1.ExecutionPayloadZond {
 	return &enginev1.ExecutionPayloadZond{
-		ParentHash:    make([]byte, 32),
+		ParentHash:    make([]byte, 64),
 		FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-		StateRoot:     make([]byte, 32),
-		ReceiptsRoot:  make([]byte, 32),
+		StateRoot:     make([]byte, 64),
+		ReceiptsRoot:  make([]byte, 64),
 		LogsBloom:     make([]byte, 256),
-		PrevRandao:    make([]byte, 32),
+		PrevRandao:    make([]byte, 64),
 		BaseFeePerGas: make([]byte, 32),
-		BlockHash:     make([]byte, 32),
+		BlockHash:     make([]byte, 64),
 	}
 }

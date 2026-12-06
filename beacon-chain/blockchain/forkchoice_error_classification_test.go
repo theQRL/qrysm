@@ -51,9 +51,9 @@ func TestReceiveBlock_ForkchoiceErrorAttribution(t *testing.T) {
 					if tc.reject {
 						f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 						f.engine.ForkChoiceUpdatedResp = validPayload.BlockHash()
-						f.engine.OverrideValidHash = bytesutil.ToBytes32(validPayload.BlockHash())
+						f.engine.OverrideValidHash = bytesutil.ToBytes64(validPayload.BlockHash())
 						if !tc.punishable {
-							f.engine.OverrideValidHash = bytesutil.ToBytes32(incomingPayload.BlockHash())
+							f.engine.OverrideValidHash = bytesutil.ToBytes64(incomingPayload.BlockHash())
 						}
 					}
 					d := &invalidCleanupRetryDB{
@@ -81,7 +81,7 @@ func TestReceiveBlock_ForkchoiceErrorAttribution(t *testing.T) {
 							wantRoot = incoming.Root()
 						}
 						require.Equal(t, wantRoot, InvalidBlockRoot(err))
-						require.Equal(t, bytesutil.ToBytes32(validPayload.BlockHash()), InvalidBlockLVH(err))
+						require.Equal(t, bytesutil.ToBytes64(validPayload.BlockHash()), InvalidBlockLVH(err))
 						roots := InvalidAncestorRoots(err)
 						require.Equal(t, true, slices.Contains(roots, f.blks[1].Root()))
 						require.Equal(t, true, slices.Contains(roots, f.blks[2].Root()))

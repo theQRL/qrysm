@@ -95,7 +95,7 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 		randaoReveal: [field_params.RandaoRevealLength]byte{},
 		executionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, 32),
-			BlockHash:   make([]byte, 32),
+			BlockHash:   make([]byte, 64),
 		},
 		graffiti: [32]byte{},
 		syncAggregate: &qrysmpb.SyncAggregate{
@@ -104,15 +104,15 @@ func Test_SignedBeaconBlock_Header(t *testing.T) {
 		},
 		executionPayload: executionPayloadZond{
 			p: &pb.ExecutionPayloadZond{
-				ParentHash:    make([]byte, 32),
+				ParentHash:    make([]byte, 64),
 				FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-				StateRoot:     make([]byte, 32),
-				ReceiptsRoot:  make([]byte, 32),
+				StateRoot:     make([]byte, 64),
+				ReceiptsRoot:  make([]byte, 64),
 				LogsBloom:     make([]byte, 256),
-				PrevRandao:    make([]byte, 32),
+				PrevRandao:    make([]byte, 64),
 				ExtraData:     make([]byte, 32),
 				BaseFeePerGas: make([]byte, 32),
-				BlockHash:     make([]byte, 32),
+				BlockHash:     make([]byte, 64),
 				Transactions:  make([][]byte, 0),
 				Withdrawals:   make([]*pb.Withdrawal, 0),
 			},
@@ -190,7 +190,7 @@ func Test_BeaconBlock_Body(t *testing.T) {
 }
 
 func Test_BeaconBlock_Copy(t *testing.T) {
-	bb := &BeaconBlockBody{version: version.Zond, randaoReveal: bytesutil.ToBytes32([]byte{246}), graffiti: bytesutil.ToBytes32([]byte("graffiti"))}
+	bb := &BeaconBlockBody{version: version.Zond, randaoReveal: bytesutil.ToBytes64([]byte{246}), graffiti: bytesutil.ToBytes32([]byte("graffiti"))}
 	b := &BeaconBlock{version: version.Zond, body: bb, slot: 123, proposerIndex: 456, parentRoot: bytesutil.ToBytes32([]byte("parentroot")), stateRoot: bytesutil.ToBytes32([]byte("stateroot"))}
 	cp, err := b.Copy()
 	require.NoError(t, err)
@@ -308,7 +308,7 @@ func Test_BeaconBlockBody_IsNil(t *testing.T) {
 func Test_BeaconBlockBody_RandaoReveal(t *testing.T) {
 	bb := &SignedBeaconBlock{block: &BeaconBlock{body: &BeaconBlockBody{}}}
 	bb.SetRandaoReveal([]byte("randaoreveal"))
-	assert.DeepEqual(t, bytesutil.ToBytes32([]byte("randaoreveal")), bb.Block().Body().RandaoReveal())
+	assert.DeepEqual(t, bytesutil.ToBytes64([]byte("randaoreveal")), bb.Block().Body().RandaoReveal())
 }
 
 func Test_BeaconBlockBody_ExecutionData(t *testing.T) {
@@ -420,22 +420,22 @@ func hydrateBeaconBlockBody() *qrysmpb.BeaconBlockBodyZond {
 		Graffiti:     make([]byte, fieldparams.RootLength),
 		ExecutionData: &qrysmpb.ExecutionData{
 			DepositRoot: make([]byte, fieldparams.RootLength),
-			BlockHash:   make([]byte, fieldparams.RootLength),
+			BlockHash:   make([]byte, fieldparams.ExecutionBlockHashLength),
 		},
 		SyncAggregate: &qrysmpb.SyncAggregate{
 			SyncCommitteeBits:       make([]byte, 16),
 			SyncCommitteeSignatures: make([][]byte, 0),
 		},
 		ExecutionPayload: &pb.ExecutionPayloadZond{
-			ParentHash:    make([]byte, fieldparams.RootLength),
+			ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 			FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-			StateRoot:     make([]byte, fieldparams.RootLength),
-			ReceiptsRoot:  make([]byte, fieldparams.RootLength),
+			StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
-			PrevRandao:    make([]byte, fieldparams.RootLength),
+			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			ExtraData:     make([]byte, fieldparams.RootLength),
 			BaseFeePerGas: make([]byte, fieldparams.RootLength),
-			BlockHash:     make([]byte, fieldparams.RootLength),
+			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			Withdrawals:   make([]*pb.Withdrawal, 0),
 		},

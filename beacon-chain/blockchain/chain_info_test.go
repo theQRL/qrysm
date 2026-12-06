@@ -137,7 +137,7 @@ func TestFinalizedBlockHash(t *testing.T) {
 
 	require.NoError(t, fcs.UpdateFinalizedCheckpoint(cp))
 	h := service.FinalizedBlockHash()
-	require.Equal(t, params.BeaconConfig().ZeroHash, h)
+	require.Equal(t, [64]byte{}, h)
 	require.Equal(t, r, fcs.FinalizedCheckpoint().Root)
 }
 
@@ -155,7 +155,7 @@ func TestUnrealizedJustifiedBlockHash(t *testing.T) {
 	require.NoError(t, service.cfg.ForkChoiceStore.UpdateJustifiedCheckpoint(ctx, &forkchoicetypes.Checkpoint{Epoch: 6, Root: [32]byte{'j'}}))
 
 	h := service.UnrealizedJustifiedPayloadBlockHash()
-	require.Equal(t, params.BeaconConfig().ZeroHash, h)
+	require.Equal(t, [64]byte{}, h)
 	require.Equal(t, [32]byte{'j'}, service.cfg.ForkChoiceStore.JustifiedCheckpoint().Root)
 }
 

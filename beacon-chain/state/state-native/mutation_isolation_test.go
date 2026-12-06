@@ -31,7 +31,7 @@ func isolationState(t *testing.T) state.BeaconState {
 			key := make([]byte, fieldparams.MLDSA87PubkeyLength)
 			key[0] = i
 			pb.Validators = append(pb.Validators, &qrysmpb.Validator{
-				PublicKey: key, WithdrawalRecipient: make([]byte, 64), RandaoCommitment: make([]byte, 32),
+				PublicKey: key, WithdrawalRecipient: make([]byte, 64), RandaoCommitment: make([]byte, 64),
 			})
 		}
 		pb.Balances = []uint64{1, 2}
@@ -64,6 +64,38 @@ func requireConsistentStateRoot(t *testing.T, st state.BeaconState) {
 	require.Equal(t, want, got)
 }
 
+// SetRandaoMixes zero-pads a short mix itself. The padding must not be written
+// into the caller's buffer: two short mixes sliced from one buffer both survive.
+func TestSetRandaoMixes_ShortMixesShareBuffer(t *testing.T) {
+	const half = fieldparams.RandaoMixLength / 2
+	for _, experimental := range []bool{false, true} {
+		t.Run(fmt.Sprintf("experimental=%v", experimental), func(t *testing.T) {
+			reset := features.InitWithReset(&features.Flags{EnableExperimentalState: experimental})
+			defer reset()
+			st := isolationState(t)
+
+			buf := make([]byte, fieldparams.RandaoMixLength)
+			for i := range buf {
+				buf[i] = byte(i + 1)
+			}
+			want := append([]byte(nil), buf...)
+			mixes := make([][]byte, fieldparams.RandaoMixesLength)
+			mixes[0], mixes[1] = buf[:half], buf[half:]
+			require.NoError(t, st.SetRandaoMixes(mixes))
+
+			require.DeepEqual(t, want, buf, "SetRandaoMixes changed its input")
+			for i := 0; i < 2; i++ {
+				padded := make([]byte, fieldparams.RandaoMixLength)
+				copy(padded, want[i*half:(i+1)*half])
+				got, err := st.RandaoMixAtIndex(uint64(i))
+				require.NoError(t, err)
+				require.DeepEqual(t, padded, got)
+			}
+			requireConsistentStateRoot(t, st)
+		})
+	}
+}
+
 func TestRootReplacement_CopyIsolation(t *testing.T) {
 	fields := []struct {
 		name   string
@@ -74,7 +106,12 @@ func TestRootReplacement_CopyIsolation(t *testing.T) {
 	}{
 		{"block roots", fieldparams.BlockRootsLength, state.BeaconState.SetBlockRoots, state.BeaconState.BlockRootAtIndex, state.BeaconState.UpdateBlockRootAtIndex},
 		{"state roots", fieldparams.StateRootsLength, state.BeaconState.SetStateRoots, state.BeaconState.StateRootAtIndex, state.BeaconState.UpdateStateRootAtIndex},
-		{"randao mixes", fieldparams.RandaoMixesLength, state.BeaconState.SetRandaoMixes, state.BeaconState.RandaoMixAtIndex, state.BeaconState.UpdateRandaoMixesAtIndex},
+		{"randao mixes", fieldparams.RandaoMixesLength, state.BeaconState.SetRandaoMixes, state.BeaconState.RandaoMixAtIndex, func(st state.BeaconState, idx uint64, val [32]byte) error {
+			// A mix is as wide as two roots.
+			var mix [fieldparams.RandaoMixLength]byte
+			copy(mix[:], val[:])
+			return st.UpdateRandaoMixesAtIndex(idx, mix)
+		}},
 	}
 	for _, experimental := range []bool{false, true} {
 		t.Run(fmt.Sprintf("experimental=%v", experimental), func(t *testing.T) {
@@ -490,7 +527,7 @@ func TestConcurrentStateCopies_HashConsistency(t *testing.T) {
 						val.ExitEpoch = primitives.Epoch(i)
 						for _, mutate := range []func() error{
 							func() error { return st.UpdateStateRootAtIndex(0, [32]byte{byte(i)}) },
-							func() error { return st.UpdateRandaoMixesAtIndex(0, [32]byte{byte(i)}) },
+							func() error { return st.UpdateRandaoMixesAtIndex(0, [64]byte{byte(i)}) },
 							func() error { return st.UpdateValidatorAtIndex(0, val) },
 							func() error { return st.UpdateBalancesAtIndex(0, uint64(i)) },
 							func() error { return st.AppendBalance(uint64(i)) },

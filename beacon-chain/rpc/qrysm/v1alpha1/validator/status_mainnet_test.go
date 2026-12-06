@@ -35,7 +35,7 @@ func TestValidatorStatus_Active(t *testing.T) {
 		Signature:           bytesutil.PadTo([]byte("hi"), 96),
 		WithdrawalRecipient: bytesutil.PadTo([]byte("hey"), 64),
 
-		RandaoCommitment: make([]byte, 32),
+		RandaoCommitment: make([]byte, 64),
 	}
 
 	deposit := &qrysmpb.Deposit{

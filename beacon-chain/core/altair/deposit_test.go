@@ -55,7 +55,7 @@ func TestProcessDeposits_MerkleBranchFailsVerification(t *testing.T) {
 			WithdrawalRecipient: make([]byte, 64),
 			Signature:           make([]byte, 4627),
 
-			RandaoCommitment: make([]byte, 32),
+			RandaoCommitment: make([]byte, 64),
 		},
 	}
 	leaf, err := deposit.Data.HashTreeRoot()
@@ -88,7 +88,7 @@ func TestProcessDeposits_RejectedKeysDoNotAccumulate(t *testing.T) {
 			ExecutionData: &qrysmpb.ExecutionData{
 				DepositRoot:  make([]byte, 32),
 				DepositCount: 1,
-				BlockHash:    make([]byte, 32),
+				BlockHash:    make([]byte, 64),
 			},
 		})
 		require.NoError(t, err)
@@ -96,7 +96,7 @@ func TestProcessDeposits_RejectedKeysDoNotAccumulate(t *testing.T) {
 			PublicKey:           make([]byte, field_params.MLDSA87PubkeyLength),
 			WithdrawalRecipient: make([]byte, 64),
 			Signature:           make([]byte, field_params.MLDSA87SignatureLength),
-			RandaoCommitment:    make([]byte, 32),
+			RandaoCommitment:    make([]byte, 64),
 		}}
 		// A fresh prefix prevents keys from a previous run satisfying cache hits.
 		_, err = rand.NewGenerator().Read(deposit.Data.PublicKey[8:40])
@@ -175,7 +175,7 @@ func TestProcessDeposits_RepeatedDeposit_IncreasesValidatorBalance(t *testing.T)
 			WithdrawalRecipient: make([]byte, 64),
 			Signature:           make([]byte, 4627),
 
-			RandaoCommitment: make([]byte, 32),
+			RandaoCommitment: make([]byte, 64),
 		},
 	}
 	sr, err := signing.ComputeSigningRoot(deposit.Data, bytesutil.ToBytes(3, 32))

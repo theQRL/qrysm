@@ -59,7 +59,7 @@ func TestNoPanic_DepositProofShapes(t *testing.T) {
 		WithdrawalRecipient: make([]byte, 64),
 		Amount:              params.BeaconConfig().MaxEffectiveBalance,
 		Signature:           make([]byte, field_params.MLDSA87SignatureLength),
-		RandaoCommitment:    make([]byte, 32),
+		RandaoCommitment:    make([]byte, 64),
 	}
 	oneByteEach := make([][]byte, depth+1)
 	for i := range oneByteEach {
@@ -97,14 +97,14 @@ func TestNoPanic_DepositProofShapes(t *testing.T) {
 }
 
 // randao.go:77 - VerifyRandaoReveal converts the proposer's stored commitment to
-// a fixed 32-byte array. A short or long stored commitment must fail, not panic.
+// a fixed 64-byte array. A short or long stored commitment must fail, not panic.
 func TestNoPanic_RandaoRevealCommitmentLengths(t *testing.T) {
 	ctx := context.Background()
 	st, _ := util.DeterministicGenesisStateZond(t, 8)
 	require.NoError(t, st.SetSlot(1))
 	idx, err := helpers.BeaconProposerIndex(ctx, st)
 	require.NoError(t, err)
-	for _, n := range []int{0, 5, 40} {
+	for _, n := range []int{0, 5, 80} {
 		val, err := st.ValidatorAtIndex(idx)
 		require.NoError(t, err)
 		val.RandaoCommitment = make([]byte, n)

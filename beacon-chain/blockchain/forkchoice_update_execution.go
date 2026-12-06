@@ -10,6 +10,7 @@ import (
 	doublylinkedtree "github.com/theQRL/qrysm/beacon-chain/forkchoice/doubly-linked-tree"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/features"
+	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/interfaces"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
@@ -51,8 +52,8 @@ func (s *Service) getStateAndBlock(ctx context.Context, r [32]byte) (state.Beaco
 
 type executionForkchoice struct {
 	headRoot      [32]byte
-	safeHash      [32]byte
-	finalizedHash [32]byte
+	safeHash      [fieldparams.ExecutionBlockHashLength]byte
+	finalizedHash [fieldparams.ExecutionBlockHashLength]byte
 }
 
 // InvalidateForkchoiceUpdate forgets the engine's last acknowledged forkchoice.

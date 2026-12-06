@@ -170,7 +170,7 @@ func (_DepositContract *DepositContractTransactorRaw) Transact(opts *bind.Transa
 	return _DepositContract.Contract.contract.Transact(opts, method, params...)
 }
 
-// GetDepositCount is a free data retrieval call binding the contract method 0x621fd130.
+// GetDepositCount is a free data retrieval call binding the contract method 0xa34e2fee.
 //
 // Hyperion: function get_deposit_count() view returns(bytes)
 func (_DepositContract *DepositContractCaller) GetDepositCount(opts *bind.CallOpts) ([]byte, error) {
@@ -187,21 +187,21 @@ func (_DepositContract *DepositContractCaller) GetDepositCount(opts *bind.CallOp
 
 }
 
-// GetDepositCount is a free data retrieval call binding the contract method 0x621fd130.
+// GetDepositCount is a free data retrieval call binding the contract method 0xa34e2fee.
 //
 // Hyperion: function get_deposit_count() view returns(bytes)
 func (_DepositContract *DepositContractSession) GetDepositCount() ([]byte, error) {
 	return _DepositContract.Contract.GetDepositCount(&_DepositContract.CallOpts)
 }
 
-// GetDepositCount is a free data retrieval call binding the contract method 0x621fd130.
+// GetDepositCount is a free data retrieval call binding the contract method 0xa34e2fee.
 //
 // Hyperion: function get_deposit_count() view returns(bytes)
 func (_DepositContract *DepositContractCallerSession) GetDepositCount() ([]byte, error) {
 	return _DepositContract.Contract.GetDepositCount(&_DepositContract.CallOpts)
 }
 
-// GetDepositRoot is a free data retrieval call binding the contract method 0xc5f2892f.
+// GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
 // Hyperion: function get_deposit_root() view returns(bytes32)
 func (_DepositContract *DepositContractCaller) GetDepositRoot(opts *bind.CallOpts) ([32]byte, error) {
@@ -218,21 +218,21 @@ func (_DepositContract *DepositContractCaller) GetDepositRoot(opts *bind.CallOpt
 
 }
 
-// GetDepositRoot is a free data retrieval call binding the contract method 0xc5f2892f.
+// GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
 // Hyperion: function get_deposit_root() view returns(bytes32)
 func (_DepositContract *DepositContractSession) GetDepositRoot() ([32]byte, error) {
 	return _DepositContract.Contract.GetDepositRoot(&_DepositContract.CallOpts)
 }
 
-// GetDepositRoot is a free data retrieval call binding the contract method 0xc5f2892f.
+// GetDepositRoot is a free data retrieval call binding the contract method 0xd600c277.
 //
 // Hyperion: function get_deposit_root() view returns(bytes32)
 func (_DepositContract *DepositContractCallerSession) GetDepositRoot() ([32]byte, error) {
 	return _DepositContract.Contract.GetDepositRoot(&_DepositContract.CallOpts)
 }
 
-// SupportsInterface is a free data retrieval call binding the contract method 0x01ffc9a7.
+// SupportsInterface is a free data retrieval call binding the contract method 0x423fc3bb.
 //
 // Hyperion: function supportsInterface(bytes4 interfaceId) pure returns(bool)
 func (_DepositContract *DepositContractCaller) SupportsInterface(opts *bind.CallOpts, interfaceId [4]byte) (bool, error) {
@@ -249,37 +249,37 @@ func (_DepositContract *DepositContractCaller) SupportsInterface(opts *bind.Call
 
 }
 
-// SupportsInterface is a free data retrieval call binding the contract method 0x01ffc9a7.
+// SupportsInterface is a free data retrieval call binding the contract method 0x423fc3bb.
 //
 // Hyperion: function supportsInterface(bytes4 interfaceId) pure returns(bool)
 func (_DepositContract *DepositContractSession) SupportsInterface(interfaceId [4]byte) (bool, error) {
 	return _DepositContract.Contract.SupportsInterface(&_DepositContract.CallOpts, interfaceId)
 }
 
-// SupportsInterface is a free data retrieval call binding the contract method 0x01ffc9a7.
+// SupportsInterface is a free data retrieval call binding the contract method 0x423fc3bb.
 //
 // Hyperion: function supportsInterface(bytes4 interfaceId) pure returns(bool)
 func (_DepositContract *DepositContractCallerSession) SupportsInterface(interfaceId [4]byte) (bool, error) {
 	return _DepositContract.Contract.SupportsInterface(&_DepositContract.CallOpts, interfaceId)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x22895118.
+// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes signature, bytes32 deposit_data_root) payable returns()
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
 func (_DepositContract *DepositContractTransactor) Deposit(opts *bind.TransactOpts, pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
 	return _DepositContract.contract.Transact(opts, "deposit", pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x22895118.
+// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes signature, bytes32 deposit_data_root) payable returns()
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
 func (_DepositContract *DepositContractSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
 	return _DepositContract.Contract.Deposit(&_DepositContract.TransactOpts, pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
 
-// Deposit is a paid mutator transaction binding the contract method 0x22895118.
+// Deposit is a paid mutator transaction binding the contract method 0x83ecf319.
 //
-// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes signature, bytes32 deposit_data_root) payable returns()
+// Hyperion: function deposit(bytes pubkey, bytes withdrawal_recipient, bytes randao_commitment, bytes signature, bytes32 deposit_data_root) payable returns()
 func (_DepositContract *DepositContractTransactorSession) Deposit(pubkey []byte, withdrawal_recipient []byte, randao_commitment []byte, signature []byte, deposit_data_root [32]byte) (*types.Transaction, error) {
 	return _DepositContract.Contract.Deposit(&_DepositContract.TransactOpts, pubkey, withdrawal_recipient, randao_commitment, signature, deposit_data_root)
 }
@@ -362,9 +362,9 @@ type DepositContractDepositEvent struct {
 	Raw                 types.Log // Blockchain specific contextual infos
 }
 
-// FilterDepositEvent is a free log retrieval operation binding the contract event 0x649bbc62d0e31342afea4e5cd82d4049e7e1ee912fc0889aa790803be39038c5.
+// FilterDepositEvent is a free log retrieval operation binding the contract event 0x800f7cc41c3261bf3f1505fe8812a071b124dd21485be7db2bbea03e447a864f2ecd1e3e74263dc6ab083563bc114438f1e27647556b72ba7bad1f7b0a59c652.
 //
-// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes signature, bytes index)
+// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes randao_commitment, bytes signature, bytes index)
 func (_DepositContract *DepositContractFilterer) FilterDepositEvent(opts *bind.FilterOpts) (*DepositContractDepositEventIterator, error) {
 
 	logs, sub, err := _DepositContract.contract.FilterLogs(opts, "DepositEvent")
@@ -374,9 +374,9 @@ func (_DepositContract *DepositContractFilterer) FilterDepositEvent(opts *bind.F
 	return &DepositContractDepositEventIterator{contract: _DepositContract.contract, event: "DepositEvent", logs: logs, sub: sub}, nil
 }
 
-// WatchDepositEvent is a free log subscription operation binding the contract event 0x649bbc62d0e31342afea4e5cd82d4049e7e1ee912fc0889aa790803be39038c5.
+// WatchDepositEvent is a free log subscription operation binding the contract event 0x800f7cc41c3261bf3f1505fe8812a071b124dd21485be7db2bbea03e447a864f2ecd1e3e74263dc6ab083563bc114438f1e27647556b72ba7bad1f7b0a59c652.
 //
-// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes signature, bytes index)
+// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes randao_commitment, bytes signature, bytes index)
 func (_DepositContract *DepositContractFilterer) WatchDepositEvent(opts *bind.WatchOpts, sink chan<- *DepositContractDepositEvent) (event.Subscription, error) {
 
 	logs, sub, err := _DepositContract.contract.WatchLogs(opts, "DepositEvent")
@@ -411,9 +411,9 @@ func (_DepositContract *DepositContractFilterer) WatchDepositEvent(opts *bind.Wa
 	}), nil
 }
 
-// ParseDepositEvent is a log parse operation binding the contract event 0x649bbc62d0e31342afea4e5cd82d4049e7e1ee912fc0889aa790803be39038c5.
+// ParseDepositEvent is a log parse operation binding the contract event 0x800f7cc41c3261bf3f1505fe8812a071b124dd21485be7db2bbea03e447a864f2ecd1e3e74263dc6ab083563bc114438f1e27647556b72ba7bad1f7b0a59c652.
 //
-// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes signature, bytes index)
+// Hyperion: event DepositEvent(bytes pubkey, bytes withdrawal_recipient, bytes amount, bytes randao_commitment, bytes signature, bytes index)
 func (_DepositContract *DepositContractFilterer) ParseDepositEvent(log types.Log) (*DepositContractDepositEvent, error) {
 	event := new(DepositContractDepositEvent)
 	if err := _DepositContract.contract.UnpackLog(event, "DepositEvent", log); err != nil {

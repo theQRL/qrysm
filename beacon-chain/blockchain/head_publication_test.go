@@ -54,7 +54,7 @@ func TestService_HeadPublicationRetry(t *testing.T) {
 					f.engine.ErrNewPayload = execution.ErrAcceptedSyncingPayloadStatus
 					f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 					f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-					f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+					f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 				}
 				oldRoot := f.blks[1].Root()
 				require.NoError(t, f.s.cfg.BeaconDB.SaveHeadBlockRoot(f.ctx, oldRoot))

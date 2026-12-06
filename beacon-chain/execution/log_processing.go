@@ -14,21 +14,22 @@ import (
 	"github.com/theQRL/go-qrl/accounts/abi/bind"
 	"github.com/theQRL/go-qrl/common"
 	gqrltypes "github.com/theQRL/go-qrl/core/types"
+	gcrypto "github.com/theQRL/go-qrl/crypto"
 	"github.com/theQRL/qrysm/beacon-chain/cache/depositsnapshot"
 	statenative "github.com/theQRL/qrysm/beacon-chain/state/state-native"
 	"github.com/theQRL/qrysm/config/features"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/container/trie"
 	contracts "github.com/theQRL/qrysm/contracts/deposit"
-	"github.com/theQRL/qrysm/crypto/hash"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/time/slots"
 )
 
-var (
-	depositEventSignatureHash = hash.Keccak256([]byte("DepositEvent(bytes,bytes,bytes,bytes,bytes,bytes)"))
-	depositEventSignature     = common.HashToLogTopic(common.Hash(depositEventSignatureHash))
+// depositEventSignature is the first topic of a deposit log. The ABI identifies an event by the
+// Keccak-512 hash of its signature, which fills the 64-byte topic.
+var depositEventSignature = common.Hash512ToLogTopic(
+	gcrypto.Keccak512Hash([]byte("DepositEvent(bytes,bytes,bytes,bytes,bytes,bytes)")),
 )
 
 const executionDataSavingInterval = 1000

@@ -149,7 +149,7 @@ func TestBuilderOtherEndpoints_KeepResponseLimit(t *testing.T) {
 	}{
 		{name: "status", call: func(c *Client) error { return c.Status(ctx) }},
 		{name: "header", call: func(c *Client) error {
-			_, err := c.GetHeader(ctx, 1, [32]byte{}, [fieldparams.MLDSA87PubkeyLength]byte{})
+			_, err := c.GetHeader(ctx, 1, [fieldparams.ExecutionBlockHashLength]byte{}, [fieldparams.MLDSA87PubkeyLength]byte{})
 			return err
 		}},
 		{name: "registration", call: func(c *Client) error {

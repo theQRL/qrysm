@@ -192,7 +192,7 @@ func TestBlockExists_InvalidHash(t *testing.T) {
 
 	web3Service = setDefaultMocks(web3Service)
 
-	_, _, err = web3Service.BlockExists(context.Background(), common.BytesToHash([]byte{0}))
+	_, _, err = web3Service.BlockExists(context.Background(), common.BytesToHash512([]byte{0}))
 	require.NotNil(t, err, "Expected BlockExists to error with invalid hash")
 }
 
@@ -367,7 +367,7 @@ func TestService_BlockByTimestamp_GenesisBoundary(t *testing.T) {
 			}
 			for height := int64(0); height <= 1; height++ {
 				require.NoError(t, s.headerCache.AddHeader(&types.HeaderInfo{
-					Number: big.NewInt(height), Hash: common.Hash{byte(height)}, Time: uint64(100 + 10*height),
+					Number: big.NewInt(height), Hash: common.Hash512{byte(height)}, Time: uint64(100 + 10*height),
 				}))
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)

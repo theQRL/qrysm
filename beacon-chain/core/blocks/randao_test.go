@@ -29,7 +29,7 @@ func TestProcessRandao_IncorrectProposerFailsVerification(t *testing.T) {
 	require.NoError(t, err)
 	reveal, err := util.RandaoRevealForKey(privKeys[proposerIdx-1], other.RandaoCommitment())
 	require.NoError(t, err)
-	require.Equal(t, false, randao.Verify(bytesutil.ToBytes32(reveal), proposer.RandaoCommitment()))
+	require.Equal(t, false, randao.Verify(bytesutil.ToBytes64(reveal), proposer.RandaoCommitment()))
 
 	b := util.NewBeaconBlockZond()
 	b.Block = &qrysmpb.BeaconBlockZond{
@@ -58,7 +58,7 @@ func TestProcessRandao_RevealVerifiesRotatesCommitmentAndUpdatesMixes(t *testing
 	require.NoError(t, err)
 	reveal, err := util.RandaoReveal(beaconState, epoch, privKeys)
 	require.NoError(t, err)
-	require.Equal(t, true, randao.Verify(bytesutil.ToBytes32(reveal), oldCommitment))
+	require.Equal(t, true, randao.Verify(bytesutil.ToBytes64(reveal), oldCommitment))
 
 	b := util.NewBeaconBlockZond()
 	b.Block = &qrysmpb.BeaconBlockZond{
@@ -79,7 +79,7 @@ func TestProcessRandao_RevealVerifiesRotatesCommitmentAndUpdatesMixes(t *testing
 	mix := newState.RandaoMixes()[currentEpoch%params.BeaconConfig().EpochsPerHistoricalVector]
 	assert.DeepNotEqual(t, oldMix, mix, "Expected mix to be updated by randao reveal")
 	// The reveal itself, not its (public) hash, is mixed in.
-	want := make([]byte, 32)
+	want := make([]byte, len(oldMix))
 	for i := range want {
 		want[i] = oldMix[i] ^ reveal[i]
 	}
@@ -88,7 +88,7 @@ func TestProcessRandao_RevealVerifiesRotatesCommitmentAndUpdatesMixes(t *testing
 	// The reveal is the proposer's new commitment.
 	after, err := newState.ValidatorAtIndexReadOnly(proposerIdx)
 	require.NoError(t, err)
-	assert.Equal(t, bytesutil.ToBytes32(reveal), after.RandaoCommitment())
+	assert.Equal(t, bytesutil.ToBytes64(reveal), after.RandaoCommitment())
 	assert.NotEqual(t, oldCommitment, after.RandaoCommitment())
 
 	// Replaying the same reveal against the rotated commitment fails.
@@ -98,11 +98,11 @@ func TestProcessRandao_RevealVerifiesRotatesCommitmentAndUpdatesMixes(t *testing
 	// The next layer opens the rotated commitment.
 	next, err := util.RandaoRevealForKey(privKeys[proposerIdx], after.RandaoCommitment())
 	require.NoError(t, err)
-	require.NoError(t, blocks.VerifyRandaoReveal(context.Background(), newState, bytesutil.ToBytes32(next)))
+	require.NoError(t, blocks.VerifyRandaoReveal(context.Background(), newState, bytesutil.ToBytes64(next)))
 }
 
 func TestVerifyRandaoReveal_ZeroRevealNeverVerifies(t *testing.T) {
 	beaconState, _ := util.DeterministicGenesisStateZond(t, 16)
-	err := blocks.VerifyRandaoReveal(context.Background(), beaconState, [32]byte{})
+	err := blocks.VerifyRandaoReveal(context.Background(), beaconState, [64]byte{})
 	assert.ErrorContains(t, blocks.ErrInvalidRandaoReveal.Error(), err)
 }

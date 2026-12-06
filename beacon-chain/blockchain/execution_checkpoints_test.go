@@ -25,7 +25,7 @@ import (
 	"github.com/theQRL/qrysm/testing/require"
 )
 
-type recordedExecutionCheckpoint struct{ head, safe, finalized [32]byte }
+type recordedExecutionCheckpoint struct{ head, safe, finalized [64]byte }
 type checkpointRecordingEngine struct {
 	*mockExecution.EngineClient
 	checkpoints []recordedExecutionCheckpoint
@@ -33,21 +33,21 @@ type checkpointRecordingEngine struct {
 
 func (e *checkpointRecordingEngine) ForkchoiceUpdated(ctx context.Context, fcs *enginev1.ForkchoiceState, attr payloadattribute.Attributer) (*enginev1.PayloadIDBytes, []byte, error) {
 	e.checkpoints = append(e.checkpoints, recordedExecutionCheckpoint{
-		head: bytesutil.ToBytes32(fcs.HeadBlockHash), safe: bytesutil.ToBytes32(fcs.SafeBlockHash), finalized: bytesutil.ToBytes32(fcs.FinalizedBlockHash),
+		head: bytesutil.ToBytes64(fcs.HeadBlockHash), safe: bytesutil.ToBytes64(fcs.SafeBlockHash), finalized: bytesutil.ToBytes64(fcs.FinalizedBlockHash),
 	})
 	return e.EngineClient.ForkchoiceUpdated(ctx, fcs, attr)
 }
 
 type interruptedValidForkchoiceEngine struct {
 	*mockExecution.EngineClient
-	hash      [32]byte
+	hash      [64]byte
 	interrupt func()
 	calls     int
 }
 
 func (e *interruptedValidForkchoiceEngine) ForkchoiceUpdated(ctx context.Context, fcs *enginev1.ForkchoiceState, attr payloadattribute.Attributer) (*enginev1.PayloadIDBytes, []byte, error) {
 	pid, lvh, err := e.EngineClient.ForkchoiceUpdated(ctx, fcs, attr)
-	if bytesutil.ToBytes32(fcs.HeadBlockHash) == e.hash {
+	if bytesutil.ToBytes64(fcs.HeadBlockHash) == e.hash {
 		e.calls++
 		if err == nil && e.interrupt != nil {
 			interrupt := e.interrupt
@@ -68,7 +68,7 @@ func TestReceiveBlockBatch_RetainsValidForkchoiceOnCancellation(t *testing.T) {
 			require.NoError(t, err)
 			// NewPayload stays SYNCING; only FCU validates this branch.
 			f.engine.ErrForkchoiceUpdated = nil
-			engine := &interruptedValidForkchoiceEngine{EngineClient: f.engine, hash: bytesutil.ToBytes32(payload.BlockHash())}
+			engine := &interruptedValidForkchoiceEngine{EngineClient: f.engine, hash: bytesutil.ToBytes64(payload.BlockHash())}
 			f.s.cfg.ExecutionEngineCaller = engine
 			synctest.Test(t, func(t *testing.T) {
 				t.Cleanup(synctest.Wait)
@@ -275,7 +275,7 @@ func TestService_TickExecutionFinality(t *testing.T) {
 				require.DeepEqual(t, oldHead, currentHead)
 				finalizedPayload, err := f.blks[11].Block().Body().Execution()
 				require.NoError(t, err)
-				want := bytesutil.ToBytes32(finalizedPayload.BlockHash())
+				want := bytesutil.ToBytes64(finalizedPayload.BlockHash())
 				require.NotEqual(t, before.finalized, want)
 				last := engine.checkpoints[len(engine.checkpoints)-1]
 				assert.Equal(t, before.head, last.head)
@@ -305,10 +305,10 @@ func TestService_TickExecutionFinality(t *testing.T) {
 
 type executionSafeHashStore struct {
 	forkchoice.ForkChoicer
-	safeHash [32]byte
+	safeHash [64]byte
 }
 
-func (s *executionSafeHashStore) UnrealizedJustifiedPayloadBlockHash() [32]byte {
+func (s *executionSafeHashStore) UnrealizedJustifiedPayloadBlockHash() [64]byte {
 	return s.safeHash
 }
 
@@ -319,7 +319,7 @@ func TestService_ExecutionSafeHashUpdate(t *testing.T) {
 	f.s.cfg.ExecutionEngineCaller = engine
 	payload, err := f.blks[0].Block().Body().Execution()
 	require.NoError(t, err)
-	store := &executionSafeHashStore{ForkChoicer: f.s.cfg.ForkChoiceStore, safeHash: bytesutil.ToBytes32(payload.BlockHash())}
+	store := &executionSafeHashStore{ForkChoicer: f.s.cfg.ForkChoiceStore, safeHash: bytesutil.ToBytes64(payload.BlockHash())}
 	f.s.cfg.ForkChoiceStore = store
 	synctest.Test(t, func(t *testing.T) {
 		t.Cleanup(synctest.Wait)
@@ -331,7 +331,7 @@ func TestService_ExecutionSafeHashUpdate(t *testing.T) {
 		synctest.Wait()
 		require.Equal(t, 1, len(engine.checkpoints))
 		require.Equal(t, store.safeHash, engine.checkpoints[0].safe)
-		require.Equal(t, [32]byte{}, engine.checkpoints[0].finalized)
+		require.Equal(t, [64]byte{}, engine.checkpoints[0].finalized)
 		require.Equal(t, f.blks[1].Root(), f.s.CachedHeadRoot())
 		require.Equal(t, 1, f.s.cfg.AttPool.UnaggregatedAttestationCount())
 		f.s.UpdateHead(f.ctx, 3)
@@ -342,7 +342,7 @@ func TestService_ExecutionSafeHashUpdate(t *testing.T) {
 		// is discarded afterwards, resend the previously accepted checkpoint
 		// too: the failed request may already have changed execution's view.
 		acceptedSafe := store.safeHash
-		store.safeHash = [32]byte{}
+		store.safeHash = [64]byte{}
 		f.engine.ErrForkchoiceUpdated = errors.New("engine response lost")
 		f.s.UpdateHead(f.ctx, 3)
 		synctest.Wait()
@@ -372,7 +372,7 @@ func TestService_ExecutionUpdateAfterProposal(t *testing.T) {
 				require.NoError(t, err)
 				newPayload, err := replacement.Block().Body().Execution()
 				require.NoError(t, err)
-				require.NotEqual(t, bytesutil.ToBytes32(oldPayload.BlockHash()), bytesutil.ToBytes32(newPayload.BlockHash()))
+				require.NotEqual(t, bytesutil.ToBytes64(oldPayload.BlockHash()), bytesutil.ToBytes64(newPayload.BlockHash()))
 				engine := &checkpointRecordingEngine{EngineClient: f.engine}
 				f.s.cfg.ExecutionEngineCaller = engine
 				synctest.Test(t, func(t *testing.T) {
@@ -415,7 +415,7 @@ func TestService_ExecutionUpdateAfterProposal(t *testing.T) {
 						wantCalls++
 					}
 					require.Equal(t, wantCalls, len(engine.checkpoints), "reconcile after a late proposal response")
-					require.Equal(t, bytesutil.ToBytes32(newPayload.BlockHash()), engine.checkpoints[wantCalls-1].head)
+					require.Equal(t, bytesutil.ToBytes64(newPayload.BlockHash()), engine.checkpoints[wantCalls-1].head)
 					published, err := f.s.HeadRoot(f.ctx)
 					require.NoError(t, err)
 					require.Equal(t, replacement.Root(), bytesutil.ToBytes32(published))

@@ -134,11 +134,11 @@ func TestConvertToIndexed_OK(t *testing.T) {
 	}{
 		{
 			aggregationBitfield:    bitfield.Bitlist{0x07},
-			wantedAttestingIndices: []uint64{2, 167},
+			wantedAttestingIndices: []uint64{170, 182},
 		},
 		{
 			aggregationBitfield:    bitfield.Bitlist{0x05},
-			wantedAttestingIndices: []uint64{2},
+			wantedAttestingIndices: []uint64{182},
 		},
 		{
 			aggregationBitfield:    bitfield.Bitlist{0x04},

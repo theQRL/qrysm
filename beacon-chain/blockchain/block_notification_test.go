@@ -117,7 +117,7 @@ func TestReceiveBlockBatch_RetainedPrefixNotifications(t *testing.T) {
 				require.NoError(t, err)
 				f.engine.ErrForkchoiceUpdated = execution.ErrInvalidPayloadStatus
 				f.engine.ForkChoiceUpdatedResp = payload.BlockHash()
-				f.engine.OverrideValidHash = bytesutil.ToBytes32(payload.BlockHash())
+				f.engine.OverrideValidHash = bytesutil.ToBytes64(payload.BlockHash())
 			} else {
 				f.s.cfg.ForkChoiceStore = &notificationInterruptedStore{ForkChoicer: fc, failure: failure}
 			}

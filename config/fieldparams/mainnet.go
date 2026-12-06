@@ -21,8 +21,11 @@ const (
 	SyncCommitteeLength                   = 128           // SYNC_COMMITTEE_SIZE  // TODO (cyyber) : Original value 512, new value needs to be decided
 	MaxValidatorsPerCommittee             = 32            // Compiled SSZ limit for attestation bits, indices, and signatures.
 	RootLength                            = 32            // RootLength defines the byte length of a Merkle root.
-	RandaoRevealLength                    = 32            // RandaoRevealLength defines the byte length of a RANDAO hash-onion reveal.
-	RandaoCommitmentLength                = 32            // RandaoCommitmentLength defines the byte length of a RANDAO hash-onion commitment.
+	ExecutionRootLength                   = 64            // ExecutionRootLength defines the byte length of an execution-layer Keccak-512 root (payload state root and receipts root).
+	ExecutionBlockHashLength              = 64            // ExecutionBlockHashLength defines the byte length of an execution-layer Keccak-512 block hash (payload block hash and parent hash, deposit vote block hash).
+	RandaoRevealLength                    = 64            // RandaoRevealLength defines the byte length of a RANDAO hash-onion reveal.
+	RandaoCommitmentLength                = 64            // RandaoCommitmentLength defines the byte length of a RANDAO hash-onion commitment.
+	RandaoMixLength                       = 64            // RandaoMixLength defines the byte length of a RANDAO mix, which is also the execution payload's prev_randao.
 	ExtendedSeedLength                    = walletcommon.ExtendedSeedSize
 	MLDSA87SeedLength                     = walletcommon.SeedSize                 // MLDSA87SeedLength defines the byte length of a ML-DSA-87 seed.
 	MLDSA87SignatureLength                = cryptomldsa87.CRYPTO_BYTES            // MLDSA87SignatureLength defines the byte length of a ML-DSA-87 signature.

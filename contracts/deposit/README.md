@@ -5,7 +5,7 @@ This package contains a copy of the official Ethereum [Validator Deposit Contrac
 ## QRL changes and regenerating `bytecode.bin`
 
 `deposit_contract.hyp` is the QRL port (Hyperion, ML-DSA-87 keys, 64-byte
-withdrawal recipients) and additionally carries the validator's 32-byte
+withdrawal recipients) and additionally carries the validator's 64-byte
 `randao_commitment` (top layer of the RANDAO hash onion), both in the
 `DepositEvent` and in the signed `DepositData` root. The root is computed by
 the QRVM `depositroot` precompile (go-qrl `core/vm`, address `0x01`), called
@@ -17,11 +17,19 @@ in sync with `MinDepositAmount` in `config/params/mainnet_config.go`. Consensus
 does not check the floor, so the contract is the only guard against cheap,
 never-activated validator records.
 
-`bytecode.bin` is the creation bytecode produced by the released `hypc` 0.3.1
-(`0.3.1+commit.f8af5b22`) with default settings (no optimizer); `bytecode.go`
-derives the runtime code from it for genesis allocations. To regenerate after
-editing the source, use a released compiler, not a development build, so that
-the bytecode can be reproduced:
+`bytecode.bin` is the creation bytecode produced by `hypc`
+`0.4.0-ci.2026.12.5+commit.0d9926a6` with default settings (no optimizer);
+`bytecode.go` derives the runtime code from it for genesis allocations. That
+compiler is a development build, the one Hyperion's CI built from commit
+`0d9926a6`. It is the first to derive function selectors and event topics with
+Keccak-512, as go-qrl's `accounts/abi` does from `ae7ac66` on: a selector is
+the first four bytes of the hash of the signature, and the first topic of a
+`DepositEvent` log, which `beacon-chain/execution` matches on, is the whole
+64-byte hash. A contract compiled by an older `hypc`, the released 0.3.1
+included, answers none of the calls the bindings in this package make. No
+release carries the change yet: regenerate `bytecode.bin` with the first one
+that does. After editing the source, use a released compiler, not a
+development build, so that the bytecode can be reproduced:
 
 ```
 hypc --bin --abi -o out --overwrite contracts/deposit/deposit_contract.hyp

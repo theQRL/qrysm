@@ -24,7 +24,7 @@ const repeatedSearches = 2 * searchThreshold
 var errBlockTimeTooLate = errors.New("provided time is later than the current execution head")
 
 // BlockExists returns true if the block exists, its height and any possible error encountered.
-func (s *Service) BlockExists(ctx context.Context, hash common.Hash) (bool, *big.Int, error) {
+func (s *Service) BlockExists(ctx context.Context, hash common.Hash512) (bool, *big.Int, error) {
 	ctx, span := trace.StartSpan(ctx, "execution-chain.BlockExists")
 	defer span.End()
 
@@ -49,13 +49,13 @@ func (s *Service) BlockExists(ctx context.Context, hash common.Hash) (bool, *big
 }
 
 // BlockHashByHeight returns the block hash of the block at the given height.
-func (s *Service) BlockHashByHeight(ctx context.Context, height *big.Int) (common.Hash, error) {
+func (s *Service) BlockHashByHeight(ctx context.Context, height *big.Int) (common.Hash512, error) {
 	ctx, span := trace.StartSpan(ctx, "execution-chain.BlockHashByHeight")
 	defer span.End()
 
 	if exists, hInfo, err := s.headerCache.HeaderInfoByHeight(height); exists || err != nil {
 		if err != nil {
-			return [32]byte{}, err
+			return common.Hash512{}, err
 		}
 		span.AddAttributes(trace.BoolAttribute("headerCacheHit", true))
 		return hInfo.Hash, nil
@@ -65,15 +65,15 @@ func (s *Service) BlockHashByHeight(ctx context.Context, height *big.Int) (commo
 	if s.executionClient() == nil {
 		err := errors.New("nil rpc client")
 		tracing.AnnotateError(span, err)
-		return [32]byte{}, err
+		return common.Hash512{}, err
 	}
 
 	header, err := s.HeaderByNumber(ctx, height)
 	if err != nil {
-		return [32]byte{}, errors.Wrapf(err, "could not query header with height %d", height.Uint64())
+		return common.Hash512{}, errors.Wrapf(err, "could not query header with height %d", height.Uint64())
 	}
 	if err := s.headerCache.AddHeader(header); err != nil {
-		return [32]byte{}, err
+		return common.Hash512{}, err
 	}
 	return header.Hash, nil
 }

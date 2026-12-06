@@ -234,11 +234,11 @@ func TestMapBeaconBlockAltair(t *testing.T) {
 					ParentRoot:    make([]byte, fieldparams.RootLength),
 					StateRoot:     make([]byte, fieldparams.RootLength),
 					Body: &qrysmpb.BeaconBlockBodyAltair{
-						RandaoReveal: make([]byte, 32),
+						RandaoReveal: make([]byte, 64),
 						ExecutionData: &qrysmpb.ExecutionData{
 							DepositRoot:  make([]byte, fieldparams.RootLength),
 							DepositCount: 0,
-							BlockHash:    make([]byte, 32),
+							BlockHash:    make([]byte, 64),
 						},
 						Graffiti: make([]byte, 32),
 						ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -319,7 +319,7 @@ func TestMapBeaconBlockAltair(t *testing.T) {
 									Amount:                0,
 									Signature:             make([]byte, field_params.MLDSA87SignatureLength),
 
-									RandaoCommitment: make([]byte, 32),
+									RandaoCommitment: make([]byte, 64),
 								},
 							},
 						},
@@ -371,11 +371,11 @@ func TestMapBeaconBlockBody(t *testing.T) {
 			name: "Happy Path Test",
 			args: args{
 				body: &qrysmpb.BeaconBlockBody{
-					RandaoReveal: make([]byte, 32),
+					RandaoReveal: make([]byte, 64),
 					ExecutionData: &qrysmpb.ExecutionData{
 						DepositRoot:  make([]byte, fieldparams.RootLength),
 						DepositCount: 0,
-						BlockHash:    make([]byte, 32),
+						BlockHash:    make([]byte, 64),
 					},
 					Graffiti: make([]byte, 32),
 					ProposerSlashings: []*qrysmpb.ProposerSlashing{
@@ -456,7 +456,7 @@ func TestMapBeaconBlockBody(t *testing.T) {
 								Amount:                0,
 								Signature:             make([]byte, field_params.MLDSA87SignatureLength),
 
-								RandaoCommitment: make([]byte, 32),
+								RandaoCommitment: make([]byte, 64),
 							},
 						},
 					},

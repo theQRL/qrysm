@@ -808,7 +808,7 @@ type ForkChoiceNode struct {
 	Balance                  uint64                                                   `protobuf:"varint,8,opt,name=balance,proto3" json:"balance,omitempty"`
 	Weight                   uint64                                                   `protobuf:"varint,9,opt,name=weight,proto3" json:"weight,omitempty"`
 	ExecutionOptimistic      bool                                                     `protobuf:"varint,10,opt,name=execution_optimistic,json=executionOptimistic,proto3" json:"execution_optimistic,omitempty"`
-	ExecutionBlockHash       []byte                                                   `protobuf:"bytes,11,opt,name=execution_block_hash,json=executionBlockHash,proto3" json:"execution_block_hash,omitempty" ssz-size:"32"`
+	ExecutionBlockHash       []byte                                                   `protobuf:"bytes,11,opt,name=execution_block_hash,json=executionBlockHash,proto3" json:"execution_block_hash,omitempty" ssz-size:"64"`
 	Timestamp                uint64                                                   `protobuf:"varint,12,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	Validity                 ForkChoiceNodeValidity                                   `protobuf:"varint,13,opt,name=validity,proto3,enum=theqrl.qrl.v1.ForkChoiceNodeValidity" json:"validity,omitempty"`
 	unknownFields            protoimpl.UnknownFields
@@ -1046,7 +1046,7 @@ const file_proto_qrl_v1_beacon_chain_proto_rawDesc = "" +
 	"\x06weight\x18\t \x01(\x04R\x06weight\x121\n" +
 	"\x14execution_optimistic\x18\n" +
 	" \x01(\bR\x13executionOptimistic\x128\n" +
-	"\x14execution_block_hash\x18\v \x01(\fB\x06\x8a\xb5\x18\x0232R\x12executionBlockHash\x12\x1c\n" +
+	"\x14execution_block_hash\x18\v \x01(\fB\x06\x8a\xb5\x18\x0264R\x12executionBlockHash\x12\x1c\n" +
 	"\ttimestamp\x18\f \x01(\x04R\ttimestamp\x12A\n" +
 	"\bvalidity\x18\r \x01(\x0e2%.theqrl.qrl.v1.ForkChoiceNodeValidityR\bvalidity*@\n" +
 	"\x16ForkChoiceNodeValidity\x12\t\n" +

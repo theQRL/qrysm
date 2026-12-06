@@ -155,6 +155,6 @@ message RandaoResponse {
   bool finalized = 3;
 
   message Randao {
-    bytes randao = 1 [(theqrl.qrl.ext.ssz_size) = "32"];
+    bytes randao = 1 [(theqrl.qrl.ext.ssz_size) = "64"];
   }
 }

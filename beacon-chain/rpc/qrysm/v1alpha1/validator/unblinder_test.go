@@ -58,14 +58,14 @@ func Test_unblindBuilderBlock(t *testing.T) {
 				b.Block.Slot = 1
 				b.Block.ProposerIndex = 2
 				b.Block.Body.ExecutionPayload = &v1.ExecutionPayloadZond{
-					ParentHash:    make([]byte, fieldparams.RootLength),
+					ParentHash:    make([]byte, fieldparams.ExecutionBlockHashLength),
 					FeeRecipient:  make([]byte, fieldparams.FeeRecipientLength),
-					StateRoot:     make([]byte, fieldparams.RootLength),
-					ReceiptsRoot:  make([]byte, fieldparams.RootLength),
+					StateRoot:     make([]byte, fieldparams.ExecutionRootLength),
+					ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
-					PrevRandao:    make([]byte, fieldparams.RootLength),
+					PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 					BaseFeePerGas: make([]byte, fieldparams.RootLength),
-					BlockHash:     make([]byte, fieldparams.RootLength),
+					BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 					Transactions:  make([][]byte, 0),
 					Withdrawals:   make([]*v1.Withdrawal, 0),
 					GasLimit:      123,
@@ -141,14 +141,14 @@ func Test_unblindBuilderBlock(t *testing.T) {
 				withdrawalsRoot, err := ssz.WithdrawalSliceRoot([]*v1.Withdrawal{}, fieldparams.MaxWithdrawalsPerPayload)
 				require.NoError(t, err)
 				b.Block.Body.ExecutionPayloadHeader = &v1.ExecutionPayloadHeaderZond{
-					ParentHash:       make([]byte, fieldparams.RootLength),
+					ParentHash:       make([]byte, fieldparams.ExecutionBlockHashLength),
 					FeeRecipient:     make([]byte, fieldparams.FeeRecipientLength),
-					StateRoot:        make([]byte, fieldparams.RootLength),
-					ReceiptsRoot:     make([]byte, fieldparams.RootLength),
+					StateRoot:        make([]byte, fieldparams.ExecutionRootLength),
+					ReceiptsRoot:     make([]byte, fieldparams.ExecutionRootLength),
 					LogsBloom:        make([]byte, fieldparams.LogsBloomLength),
-					PrevRandao:       make([]byte, fieldparams.RootLength),
+					PrevRandao:       make([]byte, fieldparams.RandaoMixLength),
 					BaseFeePerGas:    make([]byte, fieldparams.RootLength),
-					BlockHash:        make([]byte, fieldparams.RootLength),
+					BlockHash:        make([]byte, fieldparams.ExecutionBlockHashLength),
 					TransactionsRoot: txRoot[:],
 					WithdrawalsRoot:  withdrawalsRoot[:],
 					GasLimit:         123,

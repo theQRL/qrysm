@@ -33,13 +33,15 @@ var (
 )
 
 // MultiValueRandaoMixes is a multi-value slice of randao mixes.
-type MultiValueRandaoMixes = multi_value_slice.Slice[[32]byte, *BeaconState]
+type MultiValueRandaoMixes = multi_value_slice.Slice[[fieldparams.RandaoMixLength]byte, *BeaconState]
 
 // NewMultiValueRandaoMixes creates a new slice whose shared items will be populated with copies of input values.
 func NewMultiValueRandaoMixes(mixes [][]byte) *MultiValueRandaoMixes {
-	items := make([][32]byte, fieldparams.RandaoMixesLength)
+	items := make([][fieldparams.RandaoMixLength]byte, fieldparams.RandaoMixesLength)
 	for i, v := range mixes {
-		items[i] = [32]byte(bytesutil.PadTo(v, 32))
+		// Copy rather than pad: padding a short mix appends into the caller's
+		// buffer when it has spare capacity, which can overwrite a later mix.
+		copy(items[i][:], v)
 	}
 	mv := &MultiValueRandaoMixes{}
 	mv.Init(items)

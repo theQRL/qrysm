@@ -78,7 +78,7 @@ func DepositTreeFromSnapshotProto(snapshotProto *protodb.DepositSnapshot) (*Depo
 		depositRoot:  bytesutil.ToBytes32(snapshotProto.DepositRoot),
 		depositCount: snapshotProto.DepositCount,
 		executionBlock: executionBlock{
-			Hash:  bytesutil.ToBytes32(snapshotProto.ExecutionHash),
+			Hash:  bytesutil.ToBytes64(snapshotProto.ExecutionHash),
 			Depth: snapshotProto.ExecutionDepth,
 		},
 	}
