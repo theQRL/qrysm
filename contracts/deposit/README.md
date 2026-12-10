@@ -18,18 +18,16 @@ does not check the floor, so the contract is the only guard against cheap,
 never-activated validator records.
 
 `bytecode.bin` is the creation bytecode produced by `hypc`
-`0.4.0-ci.2026.12.5+commit.0d9926a6` with default settings (no optimizer);
-`bytecode.go` derives the runtime code from it for genesis allocations. That
-compiler is a development build, the one Hyperion's CI built from commit
-`0d9926a6`. It is the first to derive function selectors and event topics with
-Keccak-512, as go-qrl's `accounts/abi` does from `ae7ac66` on: a selector is
-the first four bytes of the hash of the signature, and the first topic of a
-`DepositEvent` log, which `beacon-chain/execution` matches on, is the whole
-64-byte hash. A contract compiled by an older `hypc`, the released 0.3.1
-included, answers none of the calls the bindings in this package make. No
-release carries the change yet: regenerate `bytecode.bin` with the first one
-that does. After editing the source, use a released compiler, not a
-development build, so that the bytecode can be reproduced:
+`0.4.0+commit.52ac0409`, the v0.4.0 release, with default settings (no
+optimizer); `bytecode.go` derives the runtime code from it for genesis
+allocations. 0.4.0 is the first release to derive function selectors and event
+topics with Keccak-512, as go-qrl's `accounts/abi` does from `ae7ac66` on: a
+selector is the first four bytes of the hash of the signature, and the first
+topic of a `DepositEvent` log, which `beacon-chain/execution` matches on, is
+the whole 64-byte hash. A contract compiled by an older `hypc`, the released
+0.3.1 included, answers none of the calls the bindings in this package make.
+After editing the source, use a released compiler, not a development build, so
+that the bytecode can be reproduced:
 
 ```
 hypc --bin --abi -o out --overwrite contracts/deposit/deposit_contract.hyp

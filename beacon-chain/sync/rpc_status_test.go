@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/libp2p/go-libp2p/core/network"
+	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/core/protocol"
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/async/abool"
@@ -37,6 +38,23 @@ import (
 	qrysmTime "github.com/theQRL/qrysm/time"
 	"google.golang.org/protobuf/proto"
 )
+
+// sendStatusOnce returns a connection handler that sends r's status request for the first
+// connection only. Two test hosts can connect again without the test asking for it: each
+// host runs pubsub, which opens a stream to a new peer in the background, and libp2p redials
+// the peer if the test has disconnected it by then. The test connection handler runs for
+// every connection, so without this a test that expects a single status request gets a
+// second one, and its stream handler runs twice.
+func sendStatusOnce(r *Service) func(ctx context.Context, id peer.ID) error {
+	var once sync.Once
+	return func(ctx context.Context, id peer.ID) error {
+		var err error
+		once.Do(func() {
+			err = r.sendRPCStatusRequest(ctx, id)
+		})
+		return err
+	}
+}
 
 type statusPollingP2P struct {
 	p2p.P2P
@@ -548,7 +566,7 @@ func TestStatusRPCRequest_RequestSent(t *testing.T) {
 		}
 	})
 
-	p1.AddConnectionHandler(r.sendRPCStatusRequest, nil)
+	p1.AddConnectionHandler(sendStatusOnce(r), nil)
 	p1.Connect(p2)
 
 	if util.WaitTimeout(&wg, 1*time.Second) {
@@ -647,7 +665,7 @@ func TestStatusRPCRequest_FinalizedBlockExists(t *testing.T) {
 		assert.NoError(t, r2.validateStatusMessage(context.Background(), out))
 	})
 
-	p1.AddConnectionHandler(r.sendRPCStatusRequest, nil)
+	p1.AddConnectionHandler(sendStatusOnce(r), nil)
 	p1.Connect(p2)
 
 	if util.WaitTimeout(&wg, 1*time.Second) {
@@ -834,7 +852,7 @@ func TestStatusRPCRequest_FinalizedBlockSkippedSlots(t *testing.T) {
 			assert.Equal(t, tt.expectError, r2.validateStatusMessage(context.Background(), out) != nil)
 		})
 
-		p1.AddConnectionHandler(r.sendRPCStatusRequest, nil)
+		p1.AddConnectionHandler(sendStatusOnce(r), nil)
 		p1.Connect(p2)
 
 		if util.WaitTimeout(&wg, 1*time.Second) {
