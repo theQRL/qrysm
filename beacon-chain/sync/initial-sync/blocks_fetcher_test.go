@@ -554,9 +554,15 @@ func TestBlocksFetcher_RequestBlocksRateLimitingLocks(t *testing.T) {
 	vr := [32]byte{}
 	fetcher.chain = &mock.ChainService{Genesis: gt, ValidatorsRoot: vr}
 	hook := logTest.NewGlobal()
+	// Both request goroutines report to t, so the test must not return before they are done:
+	// p2's last request ends about when the test does, and once the test has returned its
+	// context is canceled, the request fails, and a report on a finished test panics the
+	// whole test binary.
+	var requests sync.WaitGroup
+	defer requests.Wait()
 	wg := new(sync.WaitGroup)
 	wg.Add(1)
-	go func() {
+	requests.Go(func() {
 		// Exhaust available rate for p2, so that rate limiting is triggered.
 		for i := uint64(0); i <= burstFactor; i++ {
 			if i == burstFactor {
@@ -571,18 +577,18 @@ func TestBlocksFetcher_RequestBlocksRateLimitingLocks(t *testing.T) {
 				assert.ErrorContains(t, errFetcherCtxIsDone.Error(), err)
 			}
 		}
-	}()
+	})
 
 	// Wait until p2 exhausts its rate and is spinning on rate limiting timer.
 	wg.Wait()
 
 	// The next request should NOT trigger rate limiting as rate is exhausted for p2, not p3.
 	ch := make(chan struct{}, 1)
-	go func() {
+	requests.Go(func() {
 		_, err := fetcher.requestBlocks(ctx, req, p3.PeerID())
 		assert.NoError(t, err)
 		ch <- struct{}{}
-	}()
+	})
 	timer := time.NewTimer(2 * time.Second)
 	select {
 	case <-timer.C:
