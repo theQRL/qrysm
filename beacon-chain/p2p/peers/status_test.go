@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"net"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -1139,6 +1140,91 @@ func TestStatus_BestNonFinalized(t *testing.T) {
 	retEpoch, pids := p.BestNonFinalized(3, 5)
 	assert.Equal(t, expectedEpoch, retEpoch, "Incorrect Finalized epoch retrieved")
 	assert.Equal(t, 3, len(pids), "Unexpected number of peers")
+}
+
+// TestStatus_BestNonFinalized_EqualHeadAtEpochBoundary pins the BestNonFinalized contract that the
+// analysis of https://github.com/theQRL/qrysm/issues/116 relies on: a peer is selected only if its
+// head slot is strictly greater than the start slot of the reference epoch.
+//
+// After a restart, initial sync calls BestNonFinalized twice: first with the local finalized epoch
+// (service gate), then with the local head epoch (non-finalized blocks fetcher gate). So a peer
+// whose head equals ours on an epoch start slot passes the first call but not the second. That is
+// correct for this function (such a peer has nothing to serve). The resulting stall is a sync-level
+// problem, covered by TestService_Start_ColdRestartEqualHeadAtEpochBoundary. A fix for #116 should
+// not need to change this contract. If one does, it should update this test deliberately.
+func TestStatus_BestNonFinalized_EqualHeadAtEpochBoundary(t *testing.T) {
+	spe := params.BeaconConfig().SlotsPerEpoch
+	finalizedEpoch := primitives.Epoch(28)
+	headEpoch := primitives.Epoch(30)
+	boundaryHead := spe.Mul(uint64(headEpoch)) // first slot of the head epoch
+
+	tests := []struct {
+		name       string
+		peerHeads  []primitives.Slot
+		refEpoch   primitives.Epoch
+		wantTarget primitives.Epoch
+		wantPeers  []int // indexes into peerHeads
+	}{
+		{
+			name:       "equal boundary head, finalized-epoch reference (service gate)",
+			peerHeads:  []primitives.Slot{boundaryHead, boundaryHead},
+			refEpoch:   finalizedEpoch,
+			wantTarget: headEpoch,
+			wantPeers:  []int{0, 1},
+		},
+		{
+			name:       "equal boundary head, head-epoch reference (fetcher gate)",
+			peerHeads:  []primitives.Slot{boundaryHead, boundaryHead},
+			refEpoch:   headEpoch,
+			wantTarget: 0,
+			wantPeers:  []int{},
+		},
+		{
+			name:       "equal head off the boundary, head-epoch reference",
+			peerHeads:  []primitives.Slot{boundaryHead + 3, boundaryHead + 3},
+			refEpoch:   headEpoch,
+			wantTarget: headEpoch,
+			wantPeers:  []int{0, 1},
+		},
+		{
+			name:       "only the peer one slot past the boundary head",
+			peerHeads:  []primitives.Slot{boundaryHead, boundaryHead + 1},
+			refEpoch:   headEpoch,
+			wantTarget: headEpoch,
+			wantPeers:  []int{1},
+		},
+		{
+			name:       "peer one slot behind the boundary head",
+			peerHeads:  []primitives.Slot{boundaryHead - 1},
+			refEpoch:   headEpoch,
+			wantTarget: 0,
+			wantPeers:  []int{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := peers.NewStatus(t.Context(), &peers.StatusConfig{
+				PeerLimit:    30,
+				ScorerParams: &scorers.Config{},
+			})
+			pids := make([]peer.ID, len(tt.peerHeads))
+			for i, h := range tt.peerHeads {
+				pids[i] = addPeer(t, p, peers.PeerConnected)
+				p.SetChainState(pids[i], &qrysmpb.Status{FinalizedEpoch: finalizedEpoch, HeadSlot: h})
+			}
+
+			target, got := p.BestNonFinalized(1, tt.refEpoch)
+			assert.Equal(t, tt.wantTarget, target, "Unexpected target epoch")
+			want := make([]peer.ID, len(tt.wantPeers))
+			for i, idx := range tt.wantPeers {
+				want[i] = pids[idx]
+			}
+			slices.Sort(want)
+			got = slices.Clone(got)
+			slices.Sort(got)
+			assert.Equal(t, true, slices.Equal(want, got), "Unexpected suitable peers, want %v, got %v", want, got)
+		})
+	}
 }
 
 func TestStatus_CurrentEpoch(t *testing.T) {

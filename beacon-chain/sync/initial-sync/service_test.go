@@ -395,3 +395,220 @@ func TestService_Synced(t *testing.T) {
 	s.synced.Set()
 	assert.Equal(t, true, s.Synced())
 }
+
+// coldRestartScenario models a beacon node that was stopped cleanly and restarted from its saved
+// head while the wall clock moved on, together with connected peers that were restarted the same
+// way. Every peer serves the same canonical chain (from the shared root cache) up to its advertised
+// head. See https://github.com/theQRL/qrysm/issues/116.
+type coldRestartScenario struct {
+	localHead      primitives.Slot
+	peerHeads      []primitives.Slot
+	finalizedEpoch primitives.Epoch
+	currentSlot    primitives.Slot
+}
+
+// useEightSlotEpochs mirrors the eight-slots-per-epoch devnet from qrysm#116, keeping slot numbers
+// small. The behavior under test only depends on head slots relative to epoch start slots.
+func useEightSlotEpochs(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	cfg := params.BeaconConfig().Copy()
+	cfg.SlotsPerEpoch = 8
+	cfg.SqrRootSlotsPerEpoch = 2
+	params.OverrideBeaconConfig(cfg)
+}
+
+func useMinimumSyncPeers(t *testing.T, n int) {
+	reset := flags.Get()
+	updated := *reset
+	updated.MinimumSyncPeers = n
+	flags.Init(&updated)
+	t.Cleanup(func() { flags.Init(reset) })
+}
+
+func (sc coldRestartScenario) setup(t *testing.T) (*mock.ChainService, *p2pt.TestP2P) {
+	highest := sc.localHead
+	for _, h := range sc.peerHeads {
+		highest = max(highest, h)
+	}
+	cache.initializeRootCache(makeSequence(1, highest), t)
+	beaconDB := dbtest.SetupDB(t)
+	util.SaveBlock(t, t.Context(), beaconDB, util.NewBeaconBlockZond())
+
+	p := p2pt.NewTestP2P(t)
+	for _, h := range sc.peerHeads {
+		connectPeer(t, p, &peerData{
+			blocks:         makeSequence(1, h),
+			finalizedEpoch: sc.finalizedEpoch,
+			headSlot:       h,
+		}, p.Peers())
+	}
+
+	st, err := util.NewBeaconStateZond()
+	require.NoError(t, err)
+	require.NoError(t, st.SetSlot(sc.localHead))
+	// The restored node already has its saved head and every ancestor.
+	known := make(map[[32]byte]bool, sc.localHead+1)
+	cache.RLock()
+	headRoot := cache.rootCache[sc.localHead]
+	for s := primitives.Slot(0); s <= sc.localHead; s++ {
+		known[cache.rootCache[s]] = true
+	}
+	cache.RUnlock()
+
+	return &mock.ChainService{
+		State:               st,
+		Root:                headRoot[:],
+		DB:                  beaconDB,
+		FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: sc.finalizedEpoch},
+		Genesis:             makeGenesisTime(sc.currentSlot),
+		InitSyncBlockRoots:  known,
+	}, p
+}
+
+// fetcherGateRejections counts the "Waiting for enough suitable peers" entries that report zero
+// suitable peers. In the scenarios below the service-level gate passes on its first check (asserted
+// separately), so these entries come from the non-finalized blocks fetcher gate.
+func fetcherGateRejections(hook *logTest.Hook) int {
+	n := 0
+	for _, e := range hook.AllEntries() {
+		if e.Message == "Waiting for enough suitable peers before syncing" && e.Data["suitable"] == 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// coldRestartRun is what a coldRestartScenario run observed.
+type coldRestartRun struct {
+	synced             bool
+	noProgressRetrying bool
+	fetcherRejections  int
+	head               primitives.Slot
+}
+
+// run starts the real initial-sync Service for the scenario and observes it until initial sync
+// completes, the blocks queue reaches its "no required peers" retry path, or the window ends. It
+// then stops the service and waits for Start to return.
+func (sc coldRestartScenario) run(t *testing.T, window time.Duration) coldRestartRun {
+	hook := logTest.NewGlobal()
+	t.Cleanup(hook.Reset)
+	mc, p := sc.setup(t)
+
+	// Startup gate inputs, evaluated exactly as Service.waitForMinimumPeers does.
+	_, servicePeers := p.Peers().BestNonFinalized(1, mc.FinalizedCheckpt().Epoch)
+	require.Equal(t, len(sc.peerHeads), len(servicePeers), "service gate should accept every peer")
+
+	gs := startup.NewClockSynchronizer()
+	done := make(chan struct{})
+	s := NewService(t.Context(), &Config{
+		DB:                  mc.DB,
+		P2P:                 p,
+		Chain:               mc,
+		ClockWaiter:         gs,
+		StateNotifier:       &mock.MockStateNotifier{},
+		InitialSyncComplete: done,
+	})
+	require.NoError(t, gs.SetClock(startup.NewClock(mc.Genesis, [32]byte{})))
+	wg := &sync.WaitGroup{}
+	wg.Go(s.Start)
+
+	var r coldRestartRun
+	deadline := time.Now().Add(window)
+	for time.Now().Before(deadline) {
+		select {
+		case <-done:
+			r.synced = true
+		default:
+		}
+		r.noProgressRetrying = countLogEntries(hook, "Waiting for finalized peers") > 0
+		if r.synced || r.noProgressRetrying {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	r.head = mc.HeadSlot()
+	r.fetcherRejections = fetcherGateRejections(hook)
+	t.Logf("synced=%v head=%d fetcherGateRejections=%d noProgressRetrying=%v",
+		r.synced, r.head, r.fetcherRejections, r.noProgressRetrying)
+
+	require.NoError(t, s.Stop())
+	// The no-progress retry path sleeps noRequiredPeersErrRefreshInterval without observing ctx.
+	if util.WaitTimeout(wg, noRequiredPeersErrRefreshInterval+10*time.Second) {
+		t.Fatal("initial-sync service did not exit after Stop")
+	}
+	return r
+}
+
+func countLogEntries(hook *logTest.Hook, msg string) int {
+	n := 0
+	for _, e := range hook.AllEntries() {
+		if e.Message == msg {
+			n++
+		}
+	}
+	return n
+}
+
+// coldRestartBoundary returns the epoch-boundary head slot, finalized epoch and wall-clock slot
+// shared by the cold-restart tests: heads on slot 240 (first slot of epoch 30 with eight-slot
+// epochs), finalized epoch 28, and a wall clock 20 slots later, as in the qrysm#116 devnet.
+func coldRestartBoundary() (boundaryHead primitives.Slot, finalized primitives.Epoch, current primitives.Slot) {
+	boundaryHead = params.BeaconConfig().SlotsPerEpoch.Mul(30)
+	return boundaryHead, 28, boundaryHead + 20
+}
+
+// TestService_Start_ColdRestartPeersAhead is the control for qrysm#116: after a cold restart onto an
+// epoch-boundary head, peers that are ahead are selected and initial sync completes. Any fix for
+// #116 must keep this behavior.
+func TestService_Start_ColdRestartPeersAhead(t *testing.T) {
+	useEightSlotEpochs(t)
+	useMinimumSyncPeers(t, 1)
+	boundaryHead, finalized, current := coldRestartBoundary()
+
+	r := coldRestartScenario{
+		localHead: boundaryHead, peerHeads: []primitives.Slot{current, current},
+		finalizedEpoch: finalized, currentSlot: current,
+	}.run(t, 2*handshakePollingInterval+2*time.Second)
+
+	assert.Equal(t, true, r.synced, "initial sync should complete with peers ahead")
+	assert.Equal(t, current, r.head, "unexpected head slot")
+	assert.Equal(t, 0, r.fetcherRejections, "fetcher gate should accept peers that are ahead")
+}
+
+// TestService_Start_ColdRestartEqualHeadAtEpochBoundary is the regression test for
+// https://github.com/theQRL/qrysm/issues/116. It is skipped because it fails on the current code.
+//
+// Scenario: after a coordinated cold restart, the local node and every peer share a saved head on
+// the first slot of an epoch, and the wall clock has moved on. No peer has anything to serve.
+//
+// Current behavior: the service gate (finalized-epoch reference) accepts the peers, but the
+// non-finalized fetcher gate (head-epoch reference, strict "peer head > reference epoch start")
+// rejects all of them every handshakePollingInterval, with no exit other than Stop. Initial sync
+// never completes, so gossip and validator duties never start.
+//
+// Expected behavior (design neutral): the service must not wait at the fetcher gate indefinitely.
+// It passes if, within the window, initial sync completes or the blocks queue reaches its bounded
+// "no required peers" retry path. The retry path is what already happens when the same equal head
+// is one or more slots past an epoch start, and after noRequiredPeersErrMaxRetries it ends in
+// markSynced (see Service.Start). How fast and under which conditions the node should leave
+// initial sync (and what that means for an optimistic head) is left to the fix. The test does not
+// require a particular choice.
+//
+// Remove the t.Skip together with the fix. Fork choice, state transition, execution and the
+// validator client are not exercised: the chain service is a mock.
+func TestService_Start_ColdRestartEqualHeadAtEpochBoundary(t *testing.T) {
+	t.Skip("Known failure, see https://github.com/theQRL/qrysm/issues/116: initial sync waits at the fetcher gate indefinitely")
+	useEightSlotEpochs(t)
+	useMinimumSyncPeers(t, 1)
+	boundaryHead, finalized, current := coldRestartBoundary()
+
+	r := coldRestartScenario{
+		localHead: boundaryHead, peerHeads: []primitives.Slot{boundaryHead, boundaryHead},
+		finalizedEpoch: finalized, currentSlot: current,
+	}.run(t, 2*handshakePollingInterval+2*time.Second)
+
+	// No peer has a block past the shared head, so nothing may be imported whatever the fix does.
+	assert.Equal(t, boundaryHead, r.head, "head must not move: no peer has a newer block")
+	assert.Equal(t, true, r.synced || r.noProgressRetrying,
+		"initial sync is still waiting at the non-finalized fetcher gate (%d rejections, no exit)", r.fetcherRejections)
+}

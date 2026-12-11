@@ -431,3 +431,45 @@ func TestBlocksFetcher_removeStalePeerLocks(t *testing.T) {
 		})
 	}
 }
+
+// TestBlocksFetcher_waitForMinimumPeers_ColdRestartPeers covers the non-finalized fetcher gate
+// after a cold restart (see https://github.com/theQRL/qrysm/issues/116) in the cases that already
+// work and that any fix must keep working: peers sharing an equal head that is past an epoch start,
+// and peers ahead of an epoch-boundary head, are suitable and returned without waiting. The
+// failing case (equal head exactly on an epoch start) is covered by the skipped regression test
+// TestService_Start_ColdRestartEqualHeadAtEpochBoundary.
+func TestBlocksFetcher_waitForMinimumPeers_ColdRestartPeers(t *testing.T) {
+	useEightSlotEpochs(t)
+	useMinimumSyncPeers(t, 1)
+	boundaryHead, finalized, current := coldRestartBoundary()
+
+	tests := []struct {
+		name      string
+		localHead primitives.Slot
+		peerHead  primitives.Slot
+	}{
+		{name: "equal head off epoch boundary", localHead: boundaryHead + 3, peerHead: boundaryHead + 3},
+		{name: "peers ahead of epoch-boundary head", localHead: boundaryHead, peerHead: boundaryHead + 5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc, p := coldRestartScenario{
+				localHead: tt.localHead, peerHeads: []primitives.Slot{tt.peerHead, tt.peerHead},
+				finalizedEpoch: finalized, currentSlot: current,
+			}.setup(t)
+			fetcher := newBlocksFetcher(t.Context(), &blocksFetcherConfig{
+				chain: mc,
+				p2p:   p,
+				mode:  modeNonConstrained,
+			})
+
+			// The gate checks once before its first wait, so suitable peers are returned at once. The
+			// timeout only bounds the test if they are not.
+			ctx, cancel := context.WithTimeout(t.Context(), handshakePollingInterval)
+			defer cancel()
+			got, err := fetcher.waitForMinimumPeers(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 2, len(got))
+		})
+	}
+}
