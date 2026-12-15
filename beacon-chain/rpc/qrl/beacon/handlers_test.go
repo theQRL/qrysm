@@ -1514,3 +1514,32 @@ func TestGetDepositContract(t *testing.T) {
 	assert.Equal(t, "10", response.Data.ChainId)
 	assert.Equal(t, "Q42424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242", response.Data.Address)
 }
+
+func TestPublishBlock_BodyTooLarge(t *testing.T) {
+	s := &Server{
+		SyncChecker: &mockSync.Sync{IsSyncing: false},
+	}
+
+	cases := []struct {
+		name        string
+		contentType string
+		handler     http.HandlerFunc
+	}{
+		{name: "PublishBlock JSON", contentType: api.JsonMediaType, handler: s.PublishBlock},
+		{name: "PublishBlock SSZ", contentType: api.OctetStreamMediaType, handler: s.PublishBlock},
+		{name: "PublishBlindedBlock JSON", contentType: api.JsonMediaType, handler: s.PublishBlindedBlock},
+		{name: "PublishBlindedBlock SSZ", contentType: api.OctetStreamMediaType, handler: s.PublishBlindedBlock},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, "/qrl/v1/beacon/blocks", bytes.NewReader(make([]byte, 128)))
+			req.Header.Set("Content-Type", tc.contentType)
+			req.Body = http.MaxBytesReader(rec, req.Body, 64)
+
+			tc.handler(rec, req)
+			assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+		})
+	}
+}

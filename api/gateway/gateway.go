@@ -40,9 +40,15 @@ type MuxHandler func(
 	req *http.Request,
 )
 
+// DefaultMaxRequestBodyBytes is the default HTTP request body limit enforced
+// by the gateway. 32 MiB accommodates a full 10 MiB SSZ beacon block encoded
+// as hex JSON while bounding memory per request.
+const DefaultMaxRequestBodyBytes int64 = 32 << 20
+
 // Config parameters for setting up the gateway service.
 type config struct {
 	maxCallRecvMsgSize           uint64
+	maxRequestBodyBytes          int64
 	remoteCert                   string
 	gatewayAddr                  string
 	remoteAddr                   string
@@ -76,7 +82,9 @@ var timeoutExemptPaths = []string{
 func New(ctx context.Context, opts ...Option) (*Gateway, error) {
 	g := &Gateway{
 		ctx: ctx,
-		cfg: &config{},
+		cfg: &config{
+			maxRequestBodyBytes: DefaultMaxRequestBodyBytes,
+		},
 	}
 	for _, opt := range opts {
 		if err := opt(g); err != nil {
@@ -116,7 +124,7 @@ func (g *Gateway) Start() {
 	}
 
 	corsMux := g.corsMiddleware(g.cfg.router)
-	handler := g.withRequestTimeout(corsMux)
+	handler := g.withRequestTimeout(g.withMaxRequestBodySize(corsMux))
 
 	if g.cfg.apiMiddlewareEndpointFactory != nil && !g.cfg.apiMiddlewareEndpointFactory.IsNil() {
 		g.registerApiMiddleware()
@@ -183,6 +191,22 @@ func (g *Gateway) corsMiddleware(h http.Handler) http.Handler {
 		AllowedHeaders:   []string{"*"},
 	})
 	return c.Handler(h)
+}
+
+func (g *Gateway) withMaxRequestBodySize(next http.Handler) http.Handler {
+	if g.cfg.maxRequestBodyBytes <= 0 {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.ContentLength > g.cfg.maxRequestBodyBytes {
+			http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
+			return
+		}
+		if req.Body != nil && req.Body != http.NoBody {
+			req.Body = http.MaxBytesReader(w, req.Body, g.cfg.maxRequestBodyBytes)
+		}
+		next.ServeHTTP(w, req)
+	})
 }
 
 func (g *Gateway) withRequestTimeout(next http.Handler) http.Handler {

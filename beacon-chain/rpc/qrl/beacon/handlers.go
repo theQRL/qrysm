@@ -63,7 +63,7 @@ func (s *Server) PublishBlindedBlock(w http.ResponseWriter, r *http.Request) {
 func (s *Server) publishBlindedBlockSSZ(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		http2.HandleError(w, "Could not read request body: "+err.Error(), http.StatusInternalServerError)
+		handleBodyReadError(w, err)
 		return
 	}
 	zondBlock := &qrysmpb.SignedBlindedBeaconBlockZond{}
@@ -87,7 +87,7 @@ func (s *Server) publishBlindedBlockSSZ(ctx context.Context, w http.ResponseWrit
 func (s *Server) publishBlindedBlock(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		http2.HandleError(w, "Could not read request body", http.StatusInternalServerError)
+		handleBodyReadError(w, err)
 		return
 	}
 	versionHeader := r.Header.Get(api.VersionHeader)
@@ -138,7 +138,7 @@ func (s *Server) PublishBlock(w http.ResponseWriter, r *http.Request) {
 func (s *Server) publishBlockSSZ(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		http2.HandleError(w, "Could not read request body", http.StatusInternalServerError)
+		handleBodyReadError(w, err)
 		return
 	}
 	zondBlock := &qrysmpb.SignedBeaconBlockZond{}
@@ -162,7 +162,7 @@ func (s *Server) publishBlockSSZ(ctx context.Context, w http.ResponseWriter, r *
 func (s *Server) publishBlock(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		http2.HandleError(w, "Could not read request body", http.StatusInternalServerError)
+		handleBodyReadError(w, err)
 		return
 	}
 	versionHeader := r.Header.Get(api.VersionHeader)
@@ -195,6 +195,15 @@ func (bs *Server) proposeBlock(ctx context.Context, w http.ResponseWriter, blk *
 		http2.HandleError(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+func handleBodyReadError(w http.ResponseWriter, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		http2.HandleError(w, "Request body too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	http2.HandleError(w, "Could not read request body: "+err.Error(), http.StatusInternalServerError)
 }
 
 func unmarshalStrict(data []byte, v any) error {

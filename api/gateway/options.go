@@ -70,6 +70,15 @@ func WithMaxCallRecvMsgSize(size uint64) Option {
 	}
 }
 
+// WithMaxRequestBodySize sets the maximum allowed HTTP request body size in bytes.
+// A non-positive value disables the limit.
+func WithMaxRequestBodySize(size int64) Option {
+	return func(g *Gateway) error {
+		g.cfg.maxRequestBodyBytes = size
+		return nil
+	}
+}
+
 // WithApiMiddleware allows adding an API middleware proxy to the gateway.
 func WithApiMiddleware(endpointFactory apimiddleware.EndpointFactory) Option {
 	return func(g *Gateway) error {

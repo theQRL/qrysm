@@ -1,9 +1,12 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -174,5 +177,79 @@ func TestGateway_WithRequestTimeout(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "http://example.com"+path, nil)
 			handler.ServeHTTP(httptest.NewRecorder(), req)
 		}
+	})
+}
+
+func TestGateway_WithMaxRequestBodySize(t *testing.T) {
+	t.Run("default limit is set by New", func(t *testing.T) {
+		g, err := New(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, DefaultMaxRequestBodyBytes, g.cfg.maxRequestBodyBytes)
+	})
+
+	t.Run("rejects request whose Content-Length exceeds limit", func(t *testing.T) {
+		g, err := New(context.Background(), WithMaxRequestBodySize(64))
+		require.NoError(t, err)
+
+		called := false
+		handler := g.withMaxRequestBodySize(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			called = true
+			w.WriteHeader(http.StatusOK)
+		}))
+
+		req := httptest.NewRequest(http.MethodPost, "http://example.com/qrl/v1/beacon/blocks", bytes.NewReader(make([]byte, 65)))
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		assert.Equal(t, false, called)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+	})
+
+	t.Run("bounds streaming body without Content-Length", func(t *testing.T) {
+		g, err := New(context.Background(), WithMaxRequestBodySize(64))
+		require.NoError(t, err)
+
+		var readErr error
+		var readLen int
+		handler := g.withMaxRequestBodySize(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			b, err := io.ReadAll(req.Body)
+			readLen = len(b)
+			readErr = err
+			var maxBytesErr *http.MaxBytesError
+			if errors.As(err, &maxBytesErr) {
+				w.WriteHeader(http.StatusRequestEntityTooLarge)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+		}))
+
+		req := httptest.NewRequest(http.MethodPost, "http://example.com/qrl/v1/beacon/blocks", bytes.NewReader(make([]byte, 1024)))
+		req.ContentLength = -1
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		var maxBytesErr *http.MaxBytesError
+		assert.Equal(t, true, errors.As(readErr, &maxBytesErr))
+		assert.Equal(t, true, readLen <= 64)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+	})
+
+	t.Run("allows request within limit", func(t *testing.T) {
+		g, err := New(context.Background(), WithMaxRequestBodySize(64))
+		require.NoError(t, err)
+
+		payload := bytes.Repeat([]byte("a"), 64)
+		handler := g.withMaxRequestBodySize(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			b, err := io.ReadAll(req.Body)
+			require.NoError(t, err)
+			assert.DeepEqual(t, payload, b)
+			w.WriteHeader(http.StatusOK)
+		}))
+
+		req := httptest.NewRequest(http.MethodPost, "http://example.com/qrl/v1/beacon/blocks", bytes.NewReader(payload))
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
 	})
 }
