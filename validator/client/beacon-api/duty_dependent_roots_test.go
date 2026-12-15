@@ -5,7 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/theQRL/go-qrl/common/hexutil"
@@ -22,7 +26,7 @@ func TestDutyDependentRootsProvider_GetDutyDependentRoots(t *testing.T) {
 
 	ctx := context.Background()
 	epoch := primitives.Epoch(3)
-	emptyValidatorIndices, err := json.Marshal([]string{})
+	probeValidatorIndices, err := json.Marshal([]string{"0"})
 	require.NoError(t, err)
 
 	previousRoot := []byte{1, 2, 3}
@@ -32,7 +36,7 @@ func TestDutyDependentRootsProvider_GetDutyDependentRoots(t *testing.T) {
 		ctx,
 		fmt.Sprintf("/qrl/v1/validator/duties/attester/%d", epoch),
 		nil,
-		bytes.NewBuffer(emptyValidatorIndices),
+		bytes.NewBuffer(probeValidatorIndices),
 		&validator.GetAttesterDutiesResponse{},
 	).Return(
 		nil,
@@ -58,4 +62,60 @@ func TestDutyDependentRootsProvider_GetDutyDependentRoots(t *testing.T) {
 	require.NoError(t, err)
 	assert.DeepEqual(t, previousRoot, gotPreviousRoot)
 	assert.DeepEqual(t, currentRoot, gotCurrentRoot)
+}
+
+func TestDutyDependentRootsProvider_GetDutyDependentRoots_HTTPRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	epoch := primitives.Epoch(2)
+	wantPrevRoot := bytes.Repeat([]byte{0xaa}, 32)
+	wantCurrRoot := bytes.Repeat([]byte{0xbb}, 32)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc(fmt.Sprintf("/qrl/v1/validator/duties/attester/%d", epoch), func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var indices []string
+		if err := json.NewDecoder(r.Body).Decode(&indices); err != nil {
+			http.Error(w, "Could not decode request body", http.StatusBadRequest)
+			return
+		}
+		// Match beacon-chain/rpc/qrl/validator/handlers.go GetAttesterDuties validation.
+		if len(indices) == 0 {
+			http.Error(w, "No data submitted", http.StatusBadRequest)
+			return
+		}
+		for _, ix := range indices {
+			if _, err := strconv.ParseUint(ix, 10, 64); err != nil {
+				http.Error(w, "Invalid validator index", http.StatusBadRequest)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		require.NoError(t, json.NewEncoder(w).Encode(&validator.GetAttesterDutiesResponse{
+			DependentRoot: hexutil.Encode(wantPrevRoot),
+			Data:          []*validator.AttesterDuty{},
+		}))
+	})
+	mux.HandleFunc(fmt.Sprintf("/qrl/v1/validator/duties/proposer/%d", epoch), func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		require.NoError(t, json.NewEncoder(w).Encode(&validator.GetProposerDutiesResponse{
+			DependentRoot: hexutil.Encode(wantCurrRoot),
+			Data:          []*validator.ProposerDuty{},
+		}))
+	})
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	provider := NewDutyDependentRootsProvider(srv.URL, time.Second)
+	gotPrevRoot, gotCurrRoot, err := provider.GetDutyDependentRoots(ctx, epoch)
+	require.NoError(t, err)
+	assert.DeepEqual(t, wantPrevRoot, gotPrevRoot)
+	assert.DeepEqual(t, wantCurrRoot, gotCurrRoot)
 }

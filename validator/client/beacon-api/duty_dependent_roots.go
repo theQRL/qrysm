@@ -24,13 +24,17 @@ func NewDutyDependentRootsProvider(host string, timeout time.Duration) *DutyDepe
 }
 
 func (p *DutyDependentRootsProvider) GetDutyDependentRoots(ctx context.Context, epoch primitives.Epoch) ([]byte, []byte, error) {
-	emptyValidatorIndices, err := json.Marshal([]string{})
+	// POST /qrl/v1/validator/duties/attester/{epoch} requires a non-empty validator
+	// index list and returns HTTP 400 on []. The response dependent_root is an
+	// epoch-level state value independent of the requested index, and index 0
+	// exists in every non-empty beacon state registry.
+	probeValidatorIndices, err := json.Marshal([]string{"0"})
 	if err != nil {
-		return nil, nil, errors.Wrap(err, "failed to marshal empty validator index set")
+		return nil, nil, errors.Wrap(err, "failed to marshal probe validator index")
 	}
 
 	attesterDuties := &validator.GetAttesterDutiesResponse{}
-	if _, err := p.jsonRestHandler.PostRestJson(ctx, fmt.Sprintf("/qrl/v1/validator/duties/attester/%d", epoch), nil, bytes.NewBuffer(emptyValidatorIndices), attesterDuties); err != nil {
+	if _, err := p.jsonRestHandler.PostRestJson(ctx, fmt.Sprintf("/qrl/v1/validator/duties/attester/%d", epoch), nil, bytes.NewBuffer(probeValidatorIndices), attesterDuties); err != nil {
 		return nil, nil, errors.Wrapf(err, "failed to query attester duty dependent root for epoch `%d`", epoch)
 	}
 	previousDutyDependentRoot, err := hexutil.Decode(attesterDuties.DependentRoot)
