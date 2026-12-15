@@ -961,3 +961,40 @@ func TestExpirationCache_PruneOldBlocksCorrectly(t *testing.T) {
 	assert.Equal(t, false, r.seenPendingBlocks[b2Root])
 	assert.Equal(t, 0, len(r.pendingBlocksInCache(1)))
 }
+
+func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {
+	r := &Service{
+		slotToPendingBlocks: gcache.New(time.Minute, 2*time.Minute),
+		seenPendingBlocks:   make(map[[32]byte]bool),
+	}
+
+	for i := range maxPendingBlocks {
+		b := util.NewBeaconBlockZond()
+		b.Block.Slot = primitives.Slot(i + 1)
+		wsb, err := blocks.NewSignedBeaconBlock(b)
+		require.NoError(t, err)
+		var root [32]byte
+		root[0] = byte(i)
+		root[1] = byte(i >> 8)
+		r.pendingQueueLock.Lock()
+		require.NoError(t, r.insertBlockToPendingQueue(b.Block.Slot, wsb, root))
+		r.pendingQueueLock.Unlock()
+	}
+
+	// Next block across a fresh slot exceeds maxPendingBlocks and must be
+	// dropped without marking its root as seen.
+	overflow := util.NewBeaconBlockZond()
+	overflow.Block.Slot = primitives.Slot(maxPendingBlocks + 10)
+	wsb, err := blocks.NewSignedBeaconBlock(overflow)
+	require.NoError(t, err)
+	overflowRoot := [32]byte{0xff, 0xff}
+	r.pendingQueueLock.Lock()
+	require.NoError(t, r.insertBlockToPendingQueue(overflow.Block.Slot, wsb, overflowRoot))
+	count, _ := r.pendingQueueStats()
+	seen := r.seenPendingBlocks[overflowRoot]
+	r.pendingQueueLock.Unlock()
+
+	assert.Equal(t, maxPendingBlocks, count)
+	assert.Equal(t, false, seen)
+	assert.Equal(t, 0, len(r.pendingBlocksInCache(overflow.Block.Slot)))
+}
