@@ -878,6 +878,62 @@ func TestReconstructFullBlockBatch(t *testing.T) {
 		require.NoError(t, err)
 		require.DeepEqual(t, payload, got.Proto())
 	})
+	t.Run("returns EmptyBlockHash when execution client returns empty block", func(t *testing.T) {
+		fix := fixtures()
+		payload, ok := fix["ExecutionPayloadZond"].(*pb.ExecutionPayloadZond)
+		require.Equal(t, true, ok)
+		wrappedPayload, err := blocks.WrappedExecutionPayloadZond(payload, 0)
+		require.NoError(t, err)
+		header, err := blocks.PayloadToHeaderZond(wrappedPayload)
+		require.NoError(t, err)
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			defer func() {
+				require.NoError(t, r.Body.Close())
+			}()
+			var req any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
+			if batch, isBatch := req.([]any); isBatch {
+				resps := make([]map[string]any, len(batch))
+				for i, item := range batch {
+					id := item.(map[string]any)["id"]
+					resps[i] = map[string]any{
+						"jsonrpc": "2.0",
+						"id":      id,
+						"result":  nil,
+					}
+				}
+				require.NoError(t, json.NewEncoder(w).Encode(resps))
+				return
+			}
+			id := req.(map[string]any)["id"]
+			respJSON := map[string]any{
+				"jsonrpc": "2.0",
+				"id":      id,
+				"result":  nil,
+			}
+			require.NoError(t, json.NewEncoder(w).Encode(respJSON))
+		}))
+		defer srv.Close()
+
+		rpcClient, err := rpc.Dial(srv.URL)
+		require.NoError(t, err)
+		defer rpcClient.Close()
+
+		service := &Service{}
+		service.rpcClient = rpcClient
+		blindedBlock := util.NewBlindedBeaconBlockZond()
+		blindedBlock.Block.Body.ExecutionPayloadHeader = header
+		wrapped, err := blocks.NewSignedBeaconBlock(blindedBlock)
+		require.NoError(t, err)
+
+		_, err = service.ReconstructFullBlock(ctx, wrapped)
+		require.ErrorIs(t, err, EmptyBlockHash)
+
+		_, err = service.ReconstructFullBlockBatch(ctx, []interfaces.ReadOnlySignedBeaconBlock{wrapped})
+		require.ErrorIs(t, err, EmptyBlockHash)
+	})
 }
 
 type customError struct {
