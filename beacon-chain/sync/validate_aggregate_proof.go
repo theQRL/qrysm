@@ -108,6 +108,16 @@ func (s *Service) validateAggregateAndProof(ctx context.Context, pid peer.ID, ms
 	if seen {
 		return pubsub.ValidationIgnore, nil
 	}
+	// Reject aggregates with empty bitfields or mismatched signature counts
+	// before queueing them for an unknown block root.
+	attCount := m.Message.Aggregate.AggregationBits.Count()
+	if attCount == 0 {
+		return pubsub.ValidationReject, errors.New("no attesting indices")
+	}
+	if uint64(len(m.Message.Aggregate.Signatures)) != attCount {
+		return pubsub.ValidationReject, fmt.Errorf("signature count %d does not match aggregation bit count %d", len(m.Message.Aggregate.Signatures), attCount)
+	}
+
 	if !s.validateBlockInAttestation(ctx, m) {
 		return pubsub.ValidationIgnore, nil
 	}

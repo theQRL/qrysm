@@ -468,6 +468,56 @@ func TestSavePendingAtts_BeyondLimit(t *testing.T) {
 
 }
 
+func TestSavePendingAtts_BeyondByteLimit(t *testing.T) {
+	origMaxBytes := pendingAttsMaxBytes
+	pendingAttsMaxBytes = 512 * 1024 // 512 KiB
+	t.Cleanup(func() {
+		pendingAttsMaxBytes = origMaxBytes
+	})
+
+	s := &Service{
+		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+	}
+
+	makeFullAggregate := func(i uint64) *qrysmpb.SignedAggregateAttestationAndProof {
+		sigs := make([][]byte, field_params.MaxValidatorsPerCommittee)
+		for j := range sigs {
+			sigs[j] = make([]byte, field_params.MLDSA87SignatureLength)
+		}
+		return &qrysmpb.SignedAggregateAttestationAndProof{
+			Message: &qrysmpb.AggregateAttestationAndProof{
+				AggregatorIndex: primitives.ValidatorIndex(i),
+				SelectionProof:  make([]byte, field_params.MLDSA87SignatureLength),
+				Aggregate: &qrysmpb.Attestation{
+					AggregationBits: bitfield.NewBitlist(field_params.MaxValidatorsPerCommittee),
+					Data: &qrysmpb.AttestationData{
+						Slot:            1,
+						BeaconBlockRoot: bytesutil.Bytes32(i),
+					},
+					Signatures: sigs,
+				},
+			},
+			Signature: make([]byte, field_params.MLDSA87SignatureLength),
+		}
+	}
+
+	// Each full ML-DSA-87 aggregate is ~157 KiB, so 512 KiB fits 3 entries and drops the rest.
+	for i := range uint64(10) {
+		s.savePendingAtt(makeFullAggregate(i))
+	}
+
+	totalCount := 0
+	totalBytes := 0
+	for _, atts := range s.blkRootToPendingAtts {
+		totalCount += len(atts)
+		for _, a := range atts {
+			totalBytes += pendingAttEstimatedBytes(a)
+		}
+	}
+	assert.Equal(t, 3, totalCount)
+	assert.Equal(t, true, totalBytes <= pendingAttsMaxBytes)
+}
+
 // Regression tests for upstream prysm#16153: ignoreAggregatorIndex must collapse
 // aggregates that differ only by aggregator index, while includeAggregatorIndex
 // must keep the existing save-time behaviour.
