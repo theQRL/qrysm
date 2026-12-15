@@ -25,6 +25,14 @@ func TestSignedBeaconBlockZond_ToGeneric_NullDepositElement(t *testing.T) {
 	require.ErrorContains(t, "Deposits.[0]", err)
 }
 
+func TestSignedBeaconBlockZond_ToGeneric_NullWithdrawalElement(t *testing.T) {
+	var b shared.SignedBeaconBlockZond
+	require.NoError(t, json.Unmarshal([]byte(rpctesting.ZondBlock), &b))
+	b.Message.Body.ExecutionPayload.Withdrawals = []*shared.Withdrawal{nil}
+	_, err := b.ToGeneric()
+	require.ErrorContains(t, "Withdrawals[0]", err)
+}
+
 // The hash and roots of a blinded block's execution payload header have a fixed
 // size. A shorter value, such as a 32-byte block hash from before the widening
 // to 64 bytes, must be refused by the conversion and not reach the consensus type.

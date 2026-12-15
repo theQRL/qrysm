@@ -246,6 +246,18 @@ func TestAddTrustedPeer_NoTransportAddress(t *testing.T) {
 	assert.StringContains(t, "Multiaddress must include a transport address", e.Message)
 }
 
+func TestAddTrustedPeer_NullBody(t *testing.T) {
+	peerFetcher := &mockp2p.MockPeersProvider{}
+	peerFetcher.ClearPeers()
+	s := Server{PeersFetcher: peerFetcher}
+
+	request := httptest.NewRequest("POST", "http://anything.is.fine", bytes.NewReader([]byte("null")))
+	writer := httptest.NewRecorder()
+	writer.Body = &bytes.Buffer{}
+	s.AddTrustedPeer(writer, request)
+	assert.Equal(t, http.StatusBadRequest, writer.Code)
+}
+
 func TestRemoveTrustedPeer(t *testing.T) {
 	peerFetcher := &mockp2p.MockPeersProvider{}
 	peerFetcher.ClearPeers()

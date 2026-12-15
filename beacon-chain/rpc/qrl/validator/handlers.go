@@ -306,6 +306,16 @@ func (s *Server) SubmitSyncCommitteeSubscription(w http.ResponseWriter, r *http.
 			)
 			return
 		}
+		for _, idx := range sub.SyncCommitteeIndices {
+			if idx >= params.BeaconConfig().SyncCommitteeSize {
+				http2.HandleError(
+					w,
+					fmt.Sprintf("Sync committee index %d is out of range. Maximum allowed index is %d", idx, params.BeaconConfig().SyncCommitteeSize-1),
+					http.StatusBadRequest,
+				)
+				return
+			}
+		}
 	}
 
 	for i, sub := range subscriptions {
@@ -639,6 +649,10 @@ func (s *Server) PrepareBeaconProposer(w http.ResponseWriter, r *http.Request) {
 	numValidators := uint64(headState.NumValidators())
 	// filter for found fee recipients
 	for _, r := range jsonFeeRecipients {
+		if r == nil {
+			http2.HandleError(w, "Fee recipient entry cannot be null", http.StatusBadRequest)
+			return
+		}
 		validatorIndex, valid := shared.ValidateUint(w, "Validator Index", r.ValidatorIndex)
 		if !valid {
 			return
