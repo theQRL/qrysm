@@ -140,4 +140,27 @@ func TestLocalKeymanager_DeleteKeystores(t *testing.T) {
 		require.LogsContain(t, hook, "Successfully deleted validator key(s)")
 	})
 
+	t.Run("prunes cached RANDAO onion and rejects deleted key", func(t *testing.T) {
+		wallet.HasWriteFileError = false
+		accountPubKey := accounts[0]
+
+		// Populate the RANDAO onion cache for the active key.
+		o, err := onionFor(accountPubKey)
+		require.NoError(t, err)
+		require.NotNil(t, o)
+
+		statuses, err := dr.DeleteKeystores(ctx, [][]byte{accountPubKey[:]})
+		require.NoError(t, err)
+		require.Equal(t, 1, len(statuses))
+		require.Equal(t, qrlpbservice.DeletedKeystoreStatus_DELETED, statuses[0].Status)
+
+		onionsLock.Lock()
+		_, stillCached := onions[accountPubKey]
+		onionsLock.Unlock()
+		require.Equal(t, false, stillCached)
+
+		_, err = dr.RandaoReveal(ctx, accountPubKey, [field_params.RandaoCommitmentLength]byte{})
+		require.ErrorContains(t, "no signing key found in keys cache", err)
+	})
+
 }

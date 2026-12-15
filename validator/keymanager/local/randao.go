@@ -38,17 +38,17 @@ func (*Keymanager) RandaoReveal(
 
 // onionFor returns the cached onion for publicKey, building it if needed.
 func onionFor(publicKey [field_params.MLDSA87PubkeyLength]byte) (*randao.Onion, error) {
-	onionsLock.Lock()
-	o, ok := onions[publicKey]
-	onionsLock.Unlock()
-	if ok {
-		return o, nil
-	}
 	lock.RLock()
 	secretKey, ok := mlDSA87KeysCache[publicKey]
 	lock.RUnlock()
 	if !ok {
 		return nil, errors.New("no signing key found in keys cache")
+	}
+	onionsLock.Lock()
+	o, ok := onions[publicKey]
+	onionsLock.Unlock()
+	if ok {
+		return o, nil
 	}
 	o, err := randao.NewOnion(secretKey.Marshal(), randao.DefaultLayers)
 	if err != nil {
@@ -81,6 +81,21 @@ func warmRandaoOnions(publicKeys [][field_params.MLDSA87PubkeyLength]byte) {
 		}(pk)
 	}
 	wg.Wait()
+}
+
+// pruneRandaoOnions removes cached onions for keys that are no longer active.
+func pruneRandaoOnions(activeKeys [][field_params.MLDSA87PubkeyLength]byte) {
+	active := make(map[[field_params.MLDSA87PubkeyLength]byte]struct{}, len(activeKeys))
+	for _, pk := range activeKeys {
+		active[pk] = struct{}{}
+	}
+	onionsLock.Lock()
+	for pk := range onions {
+		if _, ok := active[pk]; !ok {
+			delete(onions, pk)
+		}
+	}
+	onionsLock.Unlock()
 }
 
 // resetRandaoOnions drops every cached onion.

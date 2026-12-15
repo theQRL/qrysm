@@ -1,6 +1,7 @@
 package local
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"fmt"
@@ -128,34 +129,40 @@ func (km *Keymanager) ImportKeypairs(ctx context.Context, privKeys, pubKeys [][]
 func (*Keymanager) attemptDecryptKeystore(
 	enc *keystorev1.Encryptor, keystore *keymanager.Keystore, password string,
 ) ([]byte, []byte, string, error) {
-	// Attempt to decrypt the keystore with the specifies password.
-	var seedBytes []byte
-	var err error
-	seedBytes, err = enc.Decrypt(keystore.Crypto, password)
+	if keystore == nil {
+		return nil, nil, "", errors.New("nil keystore")
+	}
+	// Attempt to decrypt the keystore with the specified password.
+	seedBytes, err := enc.Decrypt(keystore.Crypto, password)
 	doesNotDecrypt := err != nil && strings.Contains(err.Error(), keymanager.IncorrectPasswordErrMsg)
 	if doesNotDecrypt {
+		keyPrefix := keystore.Pubkey
+		if len(keyPrefix) > 12 {
+			keyPrefix = keyPrefix[:12]
+		}
 		return nil, nil, "", fmt.Errorf(
 			"incorrect password for key %s %v",
-			keystore.Pubkey[:12], err,
+			keyPrefix, err,
 		)
 	}
 	if err != nil && !strings.Contains(err.Error(), keymanager.IncorrectPasswordErrMsg) {
 		return nil, nil, "", errors.Wrap(err, "could not decrypt keystore")
 	}
-	var pubKeyBytes []byte
-	// Attempt to use the pubkey present in the keystore itself as a field. If unavailable,
-	// then utilize the public key directly from the private key.
+	// Always derive the private and public keys from the decrypted seed so
+	// invalid seeds or mismatched pubkeys are rejected before persisting.
+	privKey, err := ml_dsa_87.SecretKeyFromSeed(seedBytes)
+	if err != nil {
+		return nil, nil, "", errors.Wrap(err, "could not initialize private key from bytes")
+	}
+	derivedPubKey := privKey.PublicKey().Marshal()
 	if keystore.Pubkey != "" {
-		pubKeyBytes, err = hex.DecodeString(strings.TrimPrefix(keystore.Pubkey, "0x"))
+		pubKeyBytes, err := hex.DecodeString(strings.TrimPrefix(keystore.Pubkey, "0x"))
 		if err != nil {
 			return nil, nil, "", errors.Wrap(err, "could not decode pubkey from keystore")
 		}
-	} else {
-		privKey, err := ml_dsa_87.SecretKeyFromSeed(seedBytes)
-		if err != nil {
-			return nil, nil, "", errors.Wrap(err, "could not initialize private key from bytes")
+		if !bytes.Equal(pubKeyBytes, derivedPubKey) {
+			return nil, nil, "", errors.New("keystore pubkey does not match derived public key")
 		}
-		pubKeyBytes = privKey.PublicKey().Marshal()
 	}
-	return seedBytes, pubKeyBytes, password, nil
+	return seedBytes, derivedPubKey, password, nil
 }

@@ -260,4 +260,58 @@ func TestLocalKeymanager_ImportKeystores(t *testing.T) {
 		// local copy did not update due to bad file write
 		require.DeepEqual(t, dr.accountsStore, copyStore)
 	})
+	t.Run("wrong password with empty or short pubkey returns error without panic", func(t *testing.T) {
+		wallet.HasWriteFileError = false
+		emptyPubkeyKs := createRandomKeystore(t, password)
+		emptyPubkeyKs.Pubkey = ""
+		shortPubkeyKs := createRandomKeystore(t, password)
+		shortPubkeyKs.Pubkey = "abcd"
+
+		statuses, err := dr.ImportKeystores(
+			ctx,
+			[]*keymanager.Keystore{emptyPubkeyKs, shortPubkeyKs},
+			[]string{"wrong-pass-1", "wrong-pass-2"},
+		)
+		require.NoError(t, err)
+		require.Equal(t, 2, len(statuses))
+		require.Equal(t, qrlpbservice.ImportedKeystoreStatus_ERROR, statuses[0].Status)
+		require.Equal(t, qrlpbservice.ImportedKeystoreStatus_ERROR, statuses[1].Status)
+		require.StringContains(t, "incorrect password for key", statuses[0].Message)
+		require.StringContains(t, "incorrect password for key abcd", statuses[1].Message)
+	})
+	t.Run("invalid decrypted seed or mismatched pubkey is rejected before persisting", func(t *testing.T) {
+		wallet.HasWriteFileError = false
+		copyStore := dr.accountsStore.Copy()
+
+		encryptor := keystorev1.New()
+		// Encrypt an invalid seed while supplying a syntactically valid pubkey hex.
+		validKey, err := ml_dsa_87.RandKey()
+		require.NoError(t, err)
+		badSeedCrypto, err := encryptor.Encrypt([]byte("invalid-seed"), password)
+		require.NoError(t, err)
+		badSeedKs := &keymanager.Keystore{
+			Crypto:  badSeedCrypto,
+			Pubkey:  fmt.Sprintf("%x", validKey.PublicKey().Marshal()),
+			Version: encryptor.Version(),
+		}
+
+		// Encrypt a valid seed while supplying a different key's pubkey.
+		otherKey, err := ml_dsa_87.RandKey()
+		require.NoError(t, err)
+		mismatchedKs := createRandomKeystore(t, password)
+		mismatchedKs.Pubkey = fmt.Sprintf("%x", otherKey.PublicKey().Marshal())
+
+		statuses, err := dr.ImportKeystores(
+			ctx,
+			[]*keymanager.Keystore{badSeedKs, mismatchedKs},
+			[]string{password, password},
+		)
+		require.NoError(t, err)
+		require.Equal(t, 2, len(statuses))
+		require.Equal(t, qrlpbservice.ImportedKeystoreStatus_ERROR, statuses[0].Status)
+		require.StringContains(t, "could not initialize private key from bytes", statuses[0].Message)
+		require.Equal(t, qrlpbservice.ImportedKeystoreStatus_ERROR, statuses[1].Status)
+		require.StringContains(t, "does not match derived public key", statuses[1].Message)
+		require.DeepEqual(t, copyStore, dr.accountsStore)
+	})
 }
