@@ -76,8 +76,12 @@ func ImportStandardProtectionJSON(ctx context.Context, validatorDB db.Database, 
 	}
 
 	// We validate and filter out public keys parsed from JSON to ensure we are
-	// not importing those which are slashable with respect to other data within the same JSON.
-	slashableProposerKeys := filterSlashablePubKeysFromBlocks(ctx, proposalHistoryByPubKey)
+	// not importing those which are slashable with respect to other data within
+	// the same JSON or existing database history.
+	slashableProposerKeys, err := filterSlashablePubKeysFromBlocks(ctx, validatorDB, proposalHistoryByPubKey)
+	if err != nil {
+		return errors.Wrap(err, "could not filter slashable proposer public keys from JSON data")
+	}
 
 	slashableAttesterKeys, err := filterSlashablePubKeysFromAttestations(ctx, validatorDB, attestingHistoryByPubKey)
 	if err != nil {
@@ -209,6 +213,9 @@ func validateMetadata(ctx context.Context, validatorDB db.Database, interchangeJ
 func parseBlocksForUniquePublicKeys(data []*format.ProtectionData) (map[[field_params.MLDSA87PubkeyLength]byte][]*format.SignedBlock, error) {
 	signedBlocksByPubKey := make(map[[field_params.MLDSA87PubkeyLength]byte][]*format.SignedBlock)
 	for _, validatorData := range data {
+		if validatorData == nil {
+			continue
+		}
 		pubKey, err := PubKeyFromHex(validatorData.Pubkey)
 		if err != nil {
 			return nil, fmt.Errorf("%s is not a valid public key: %w", validatorData.Pubkey, err)
@@ -242,6 +249,9 @@ func parseBlocksForUniquePublicKeys(data []*format.ProtectionData) (map[[field_p
 func parseAttestationsForUniquePublicKeys(data []*format.ProtectionData) (map[[field_params.MLDSA87PubkeyLength]byte][]*format.SignedAttestation, error) {
 	signedAttestationsByPubKey := make(map[[field_params.MLDSA87PubkeyLength]byte][]*format.SignedAttestation)
 	for _, validatorData := range data {
+		if validatorData == nil {
+			continue
+		}
 		pubKey, err := PubKeyFromHex(validatorData.Pubkey)
 		if err != nil {
 			return nil, fmt.Errorf("%s is not a valid public key: %w", validatorData.Pubkey, err)
@@ -256,27 +266,53 @@ func parseAttestationsForUniquePublicKeys(data []*format.ProtectionData) (map[[f
 	return signedAttestationsByPubKey, nil
 }
 
-func filterSlashablePubKeysFromBlocks(_ context.Context, historyByPubKey map[[field_params.MLDSA87PubkeyLength]byte]kv.ProposalHistoryForPubkey) [][field_params.MLDSA87PubkeyLength]byte {
+func filterSlashablePubKeysFromBlocks(
+	ctx context.Context,
+	validatorDB db.Database,
+	historyByPubKey map[[field_params.MLDSA87PubkeyLength]byte]kv.ProposalHistoryForPubkey,
+) ([][field_params.MLDSA87PubkeyLength]byte, error) {
 	// Given signing roots are optional in the EIP standard, we behave as follows:
 	// For a given block:
 	//   If we have a previous block with the same slot in our history:
 	//     If signing root is nil, we consider that proposer public key as slashable
-	//     If signing root is not nil , then we compare signing roots. If they are different,
+	//     If signing root is not nil, then we compare signing roots. If they are different,
 	//     then we consider that proposer public key as slashable.
 	slashablePubKeys := make([][field_params.MLDSA87PubkeyLength]byte, 0)
+	alreadySlashable := make(map[[field_params.MLDSA87PubkeyLength]byte]bool)
 	for pubKey, proposals := range historyByPubKey {
 		seenSigningRootsBySlot := make(map[primitives.Slot][]byte)
 		for _, blk := range proposals.Proposals {
 			if signingRoot, ok := seenSigningRootsBySlot[blk.Slot]; ok {
 				if len(signingRoot) == 0 || len(blk.SigningRoot) == 0 || !bytes.Equal(signingRoot, blk.SigningRoot) {
 					slashablePubKeys = append(slashablePubKeys, pubKey)
+					alreadySlashable[pubKey] = true
 					break
 				}
 			}
 			seenSigningRootsBySlot[blk.Slot] = blk.SigningRoot
 		}
 	}
-	return slashablePubKeys
+	// Also check imported blocks against existing proposal history in the DB.
+	for pubKey, proposals := range historyByPubKey {
+		if alreadySlashable[pubKey] {
+			continue
+		}
+		for _, blk := range proposals.Proposals {
+			existingRoot, proposalExists, signingRootExists, err := validatorDB.ProposalHistoryForSlot(ctx, pubKey, blk.Slot)
+			if err != nil {
+				return nil, err
+			}
+			if !proposalExists {
+				continue
+			}
+			if !signingRootExists || len(blk.SigningRoot) == 0 || !bytes.Equal(existingRoot[:], blk.SigningRoot) {
+				slashablePubKeys = append(slashablePubKeys, pubKey)
+				alreadySlashable[pubKey] = true
+				break
+			}
+		}
+	}
+	return slashablePubKeys, nil
 }
 
 func filterSlashablePubKeysFromAttestations(
