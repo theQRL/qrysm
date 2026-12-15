@@ -377,3 +377,18 @@ func TestAggregate_TailSignatureOrder(t *testing.T) {
 	require.DeepSSZEqual(t, bitfield.Bitvector128{0b00001111}, got.AggregationBits)
 	require.DeepEqual(t, [][]byte{{0}, {1}, {2}, {3}}, got.Signatures)
 }
+
+func TestNaiveSyncContributionAggregation_SubsetRemovalNoPanic(t *testing.T) {
+	// Multiple overlapping subsets followed by supersets previously triggered
+	// slice-bounds panics or skipped entries when deleting index i during range.
+	contributions := []*qrysmpb.SyncCommitteeContribution{
+		{AggregationBits: bitfield.Bitvector128{0b00000001}, Signatures: [][]byte{{1}}},
+		{AggregationBits: bitfield.Bitvector128{0b00000011}, Signatures: [][]byte{{1}, {2}}},
+		{AggregationBits: bitfield.Bitvector128{0b00000011}, Signatures: [][]byte{{1}, {2}}},
+		{AggregationBits: bitfield.Bitvector128{0b00000111}, Signatures: [][]byte{{1}, {2}, {3}}},
+	}
+	got, err := naiveSyncContributionAggregation(contributions)
+	require.NoError(t, err)
+	require.Equal(t, 1, len(got))
+	require.DeepSSZEqual(t, bitfield.Bitvector128{0b00000111}, got[0].AggregationBits)
+}

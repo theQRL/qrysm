@@ -195,3 +195,47 @@ func Test_aggregatedSyncCommitteeMessages_NoIntersectionWithPoolContributions(t 
 	require.Equal(t, 1, len(aggregated))
 	assert.Equal(t, false, aggregated[0].AggregationBits.BitAt(3))
 }
+
+func TestGetSyncAggregate_ForeignRootContributionDoesNotMaskMessages(t *testing.T) {
+	st, keys := util.DeterministicGenesisStateZond(t, 64)
+	committee := make([][]byte, params.BeaconConfig().SyncCommitteeSize)
+	for i := range committee {
+		committee[i] = keys[i%len(keys)].PublicKey().Marshal()
+	}
+	require.NoError(t, st.SetCurrentSyncCommittee(&qrysmpb.SyncCommittee{Pubkeys: committee}))
+
+	pool := synccommittee.NewStore()
+	proposerServer := &Server{SyncCommitteePool: pool}
+
+	canonicalRoot := [32]byte{0xaa}
+	forkRoot := [32]byte{0xbb}
+
+	// Save a valid unaggregated sync message for validator 0 on the canonical root.
+	msgSig, err := keys[0].Sign([]byte("canonical"))
+	require.NoError(t, err)
+	require.NoError(t, pool.SaveSyncCommitteeMessage(&qrysmpb.SyncCommitteeMessage{
+		Slot:           1,
+		BlockRoot:      canonicalRoot[:],
+		ValidatorIndex: 0,
+		Signature:      msgSig.Marshal(),
+	}))
+
+	// Save a contribution for a different fork root covering bit 0.
+	forkBits := qrysmpb.NewSyncCommitteeAggregationBits()
+	forkBits.SetBitAt(0, true)
+	forkSig, err := keys[0].Sign([]byte("fork"))
+	require.NoError(t, err)
+	require.NoError(t, pool.SaveSyncCommitteeContribution(&qrysmpb.SyncCommitteeContribution{
+		Slot:              1,
+		SubcommitteeIndex: 0,
+		BlockRoot:         forkRoot[:],
+		AggregationBits:   forkBits,
+		Signatures:        [][]byte{forkSig.Marshal()},
+	}))
+
+	agg, err := proposerServer.getSyncAggregate(context.Background(), 1, canonicalRoot, st)
+	require.NoError(t, err)
+	require.Equal(t, true, agg.SyncCommitteeBits.BitAt(0))
+	require.Equal(t, 1, len(agg.SyncCommitteeSignatures))
+	require.DeepEqual(t, msgSig.Marshal(), agg.SyncCommitteeSignatures[0])
+}
