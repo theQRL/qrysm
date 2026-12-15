@@ -323,24 +323,53 @@ func TestSubmitContributionAndProofs(t *testing.T) {
 	f := testutil.NewSyncCommitteeFixture(t, nil, 1)
 	signed := f.Contribution(t)
 	contribution := signed.Message.Contribution
-	apiContribution := &shared.SignedContributionAndProof{
-		Signature: hexutil.Encode(signed.Signature),
-		Message: &shared.ContributionAndProof{
-			AggregatorIndex: strconv.FormatUint(uint64(signed.Message.AggregatorIndex), 10),
-			SelectionProof:  hexutil.Encode(signed.Message.SelectionProof),
-			Contribution: &shared.SyncCommitteeContribution{
-				Slot: "1", SubcommitteeIndex: "0",
-				BeaconBlockRoot: hexutil.Encode(contribution.BlockRoot),
-				AggregationBits: hexutil.Encode(contribution.AggregationBits),
-				Signatures:      []string{hexutil.Encode(contribution.Signatures[0])},
+	toAPI := func(s *qrysmpb.SignedContributionAndProof) *shared.SignedContributionAndProof {
+		c := s.Message.Contribution
+		return &shared.SignedContributionAndProof{
+			Signature: hexutil.Encode(s.Signature),
+			Message: &shared.ContributionAndProof{
+				AggregatorIndex: strconv.FormatUint(uint64(s.Message.AggregatorIndex), 10),
+				SelectionProof:  hexutil.Encode(s.Message.SelectionProof),
+				Contribution: &shared.SyncCommitteeContribution{
+					Slot:              strconv.FormatUint(uint64(c.Slot), 10),
+					SubcommitteeIndex: strconv.FormatUint(c.SubcommitteeIndex, 10),
+					BeaconBlockRoot:   hexutil.Encode(c.BlockRoot),
+					AggregationBits:   hexutil.Encode(c.AggregationBits),
+					Signatures:        []string{hexutil.Encode(c.Signatures[0])},
+				},
 			},
-		},
+		}
 	}
+	apiContribution := toAPI(signed)
+
+	// Build a second distinct valid contribution (bit 1 set) so the multiple
+	// submission test exercises two unique pool entries.
+	bits2 := qrysmpb.NewSyncCommitteeAggregationBits()
+	bits2.SetBitAt(1, true)
+	proof2 := &qrysmpb.ContributionAndProof{
+		AggregatorIndex: signed.Message.AggregatorIndex,
+		Contribution: &qrysmpb.SyncCommitteeContribution{
+			Slot:              contribution.Slot,
+			SubcommitteeIndex: contribution.SubcommitteeIndex,
+			BlockRoot:         contribution.BlockRoot,
+			AggregationBits:   bits2,
+			Signatures:        contribution.Signatures,
+		},
+		SelectionProof: signed.Message.SelectionProof,
+	}
+	signed2 := &qrysmpb.SignedContributionAndProof{
+		Message:   proof2,
+		Signature: f.Sign(t, proof2, f.Head.SyncContributionProofDomain),
+	}
+	apiContribution2 := toAPI(signed2)
+
 	singleJSON, err := json.Marshal([]*shared.SignedContributionAndProof{apiContribution})
 	require.NoError(t, err)
-	multipleJSON, err := json.Marshal([]*shared.SignedContributionAndProof{apiContribution, apiContribution})
+	multipleJSON, err := json.Marshal([]*shared.SignedContributionAndProof{apiContribution, apiContribution2})
 	require.NoError(t, err)
-	singleContribution, multipleContributions := string(singleJSON), string(multipleJSON)
+	duplicateJSON, err := json.Marshal([]*shared.SignedContributionAndProof{apiContribution, apiContribution})
+	require.NoError(t, err)
+	singleContribution, multipleContributions, duplicateContributions := string(singleJSON), string(multipleJSON), string(duplicateJSON)
 	c := &core.Service{
 		HeadFetcher:        f.Head,
 		GenesisTimeFetcher: f.Head,
@@ -386,6 +415,25 @@ func TestSubmitContributionAndProofs(t *testing.T) {
 		contributions, err := c.SyncCommitteePool.SyncCommitteeContributions(1)
 		require.NoError(t, err)
 		assert.Equal(t, 2, len(contributions))
+	})
+	t.Run("duplicate collapsed in pool", func(t *testing.T) {
+		broadcaster := &p2pmock.MockBroadcaster{}
+		c.Broadcaster = broadcaster
+		c.SyncCommitteePool = synccommittee.NewStore()
+
+		var body bytes.Buffer
+		_, err := body.WriteString(duplicateContributions)
+		require.NoError(t, err)
+		request := httptest.NewRequest(http.MethodPost, "http://example.com", &body)
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.SubmitContributionAndProofs(writer, request)
+		assert.Equal(t, http.StatusOK, writer.Code)
+		assert.Equal(t, 2, len(broadcaster.BroadcastMessages))
+		contributions, err := c.SyncCommitteePool.SyncCommitteeContributions(1)
+		require.NoError(t, err)
+		assert.Equal(t, 1, len(contributions))
 	})
 	t.Run("no body", func(t *testing.T) {
 		s.SyncCommitteePool = synccommittee.NewStore()
