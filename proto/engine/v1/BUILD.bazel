@@ -126,6 +126,7 @@ go_test(
         "//consensus-types/primitives",
         "//encoding/bytesutil",
         "//testing/require",
+        "@com_github_theqrl_go_qrl//beacon/engine",
         "@com_github_theqrl_go_qrl//common",
         "@com_github_theqrl_go_qrl//common/hexutil",
         "@com_github_theqrl_go_qrl//core/types",

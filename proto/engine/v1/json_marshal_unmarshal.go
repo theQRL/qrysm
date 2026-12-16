@@ -325,7 +325,7 @@ func (e *ExecutionPayloadZondWithValue) UnmarshalJSON(enc []byte) error {
 	if err != nil {
 		return err
 	}
-	e.Payload.BaseFeePerGas = bytesutil.PadTo(bytesutil.ReverseByteOrder(baseFee.Bytes()), fieldparams.RootLength)
+	e.Payload.BaseFeePerGas = bytesutil.PadTo(bytesutil.ReverseByteOrder(baseFee.Bytes()), fieldparams.Uint256Length)
 	e.Payload.BlockHash = dec.ExecutionPayload.BlockHash.Bytes()
 	transactions := make([][]byte, len(dec.ExecutionPayload.Transactions))
 	for i, tx := range dec.ExecutionPayload.Transactions {
@@ -341,7 +341,7 @@ func (e *ExecutionPayloadZondWithValue) UnmarshalJSON(enc []byte) error {
 	if err != nil {
 		return err
 	}
-	e.Value = bytesutil.PadTo(bytesutil.ReverseByteOrder(v.Bytes()), fieldparams.RootLength)
+	e.Value = bytesutil.PadTo(bytesutil.ReverseByteOrder(v.Bytes()), fieldparams.Uint256Length)
 
 	return nil
 }

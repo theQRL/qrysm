@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/theQRL/go-qrl/beacon/engine"
 	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/go-qrl/common/hexutil"
 	gqrltypes "github.com/theQRL/go-qrl/core/types"
@@ -423,6 +424,31 @@ func TestJsonMarshalUnmarshal(t *testing.T) {
 		require.DeepEqual(t, bytesutil.PadTo([]byte("address2"), fieldparams.FeeRecipientLength), payloadPb.Withdrawals[1].Address)
 		require.Equal(t, uint64(200), payloadPb.Withdrawals[1].Amount)
 	})
+}
+
+func TestGetPayloadV2NumericWidths(t *testing.T) {
+	// Go-QRL sends hex quantities. Qrysm stores each as a little-endian uint256.
+	baseFee, value := big.NewInt(1_000_000_000), big.NewInt(0x123)
+	wire, err := json.Marshal(&engine.ExecutionPayloadEnvelope{
+		ExecutionPayload: &engine.ExecutableData{
+			BaseFeePerGas: baseFee,
+			LogsBloom:     make([]byte, fieldparams.LogsBloomLength),
+			Transactions:  [][]byte{},
+			Withdrawals:   []*gqrltypes.Withdrawal{},
+		},
+		BlockValue: value,
+	})
+	require.NoError(t, err)
+	var got enginev1.ExecutionPayloadZondWithValue
+	require.NoError(t, json.Unmarshal(wire, &got))
+	require.Equal(t, 32, len(got.Payload.BaseFeePerGas))
+	require.Equal(t, 32, len(got.Value))
+	require.Equal(t, 0, baseFee.Cmp(bytesutil.LittleEndianBytesToBigInt(got.Payload.BaseFeePerGas)))
+	require.Equal(t, 0, value.Cmp(bytesutil.LittleEndianBytesToBigInt(got.Value)))
+	_, err = got.Payload.MarshalSSZ()
+	require.NoError(t, err)
+	_, err = got.Payload.HashTreeRoot()
+	require.NoError(t, err)
 }
 
 func TestPayloadIDBytes_MarshalUnmarshalJSON(t *testing.T) {
