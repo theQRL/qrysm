@@ -762,6 +762,10 @@ func expectRewardsMatchEpochProcessing(t *testing.T, pre state.BeaconState) {
 
 	two := rewardsOf(strings.NewReader(`["0","63"]`))
 	require.DeepEqual(t, []TotalAttestationReward{all.TotalRewards[0], all.TotalRewards[63]}, two.TotalRewards)
+
+	// Deduplication must preserve first-seen order and each validator's rewards.
+	repeated := rewardsOf(strings.NewReader(`["63","0","63","0"]`))
+	require.DeepEqual(t, []TotalAttestationReward{all.TotalRewards[63], all.TotalRewards[0]}, repeated.TotalRewards)
 }
 
 func TestSyncCommiteeRewards(t *testing.T) {
