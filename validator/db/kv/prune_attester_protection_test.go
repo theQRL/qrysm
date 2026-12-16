@@ -107,20 +107,23 @@ func TestPruneAttestations_CopiesPubkeysOutsideReadTx(t *testing.T) {
 
 	require.NoError(t, validatorDB.PruneAttestations(context.Background()))
 
+	// Each source epoch signs for the following target. Check the first
+	// retained pair as well as the last pair that should be pruned.
+	firstRetainedSource := numEpochs - pruningEpochs - 1
 	for _, pk := range pks {
 		require.NoError(t, checkAttestingHistoryAfterPruning(
 			t,
 			validatorDB,
 			pk,
 			0,
-			pruningEpochs-1,
+			firstRetainedSource,
 			true,
 		))
 		require.NoError(t, checkAttestingHistoryAfterPruning(
 			t,
 			validatorDB,
 			pk,
-			pruningEpochs,
+			firstRetainedSource,
 			numEpochs,
 			false,
 		))
