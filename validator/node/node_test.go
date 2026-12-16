@@ -1067,6 +1067,40 @@ func TestProposerSettings(t *testing.T) {
 	}
 }
 
+func TestProposerSettings_ValidateBeforeSaving(t *testing.T) {
+	db := dbTest.SetupDB(t, nil)
+	load := func(path string) (*validatorserviceconfig.ProposerSettings, error) {
+		set := flag.NewFlagSet("validator", flag.ContinueOnError)
+		set.String(flags.ProposerSettingsFlag.Name, "", "")
+		require.NoError(t, set.Set(flags.ProposerSettingsFlag.Name, path))
+		return proposerSettings(cli.NewContext(&cli.App{}, set, nil), db)
+	}
+
+	original, err := load("testdata/good-prepare-beacon-proposer-config.json")
+	require.NoError(t, err)
+	// A valid new default followed by an invalid per-validator address must
+	// leave the entire saved configuration available for the next startup.
+	path := filepath.Join(t.TempDir(), "settings.json")
+	key := hexutil.Encode(make([]byte, field_params.MLDSA87PubkeyLength))
+	addr := common.Address{1}.Hex()
+	data := fmt.Sprintf(`{"default_config":{"fee_recipient":%q},"proposer_config":{%q:{"fee_recipient":%q}}}`,
+		addr, key, addr[:len(addr)-1])
+	require.NoError(t, os.WriteFile(path, []byte(data), 0600))
+	_, err = load(path)
+	require.ErrorContains(t, "fee recipient is not a valid qrl address", err)
+	saved, err := db.ProposerSettings(t.Context())
+	require.NoError(t, err)
+	require.DeepEqual(t, original, saved)
+
+	// A successful default-only update preserves the per-validator entries.
+	updated, err := load("testdata/default-only-proposer-config.json")
+	require.NoError(t, err)
+	saved, err = db.ProposerSettings(t.Context())
+	require.NoError(t, err)
+	require.DeepEqual(t, updated.DefaultConfig, saved.DefaultConfig)
+	require.DeepEqual(t, original.ProposeConfig, saved.ProposeConfig)
+}
+
 func Test_ProposerSettingsWithOnlyBuilder_DoesNotSaveInDB(t *testing.T) {
 	app := cli.App{}
 	set := flag.NewFlagSet("test", 0)
