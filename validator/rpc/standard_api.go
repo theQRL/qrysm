@@ -461,7 +461,7 @@ func (s *Server) SetGasLimit(ctx context.Context, req *qrlpbservice.SetGasLimitR
 				proposerOption.BuilderConfig.GasLimit = validator.Uint64(req.GasLimit)
 			}
 		} else {
-			if settings.DefaultConfig == nil {
+			if settings.DefaultConfig == nil || settings.DefaultConfig.BuilderConfig == nil || !settings.DefaultConfig.BuilderConfig.Enabled {
 				return &emptypb.Empty{}, status.Errorf(codes.FailedPrecondition, "gas limit changes only apply when builder is enabled")
 			}
 			option := settings.DefaultConfig.Clone()

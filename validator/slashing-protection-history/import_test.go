@@ -904,7 +904,9 @@ func Test_filterSlashablePubKeysFromBlocks(t *testing.T) {
 				require.NoError(t, err)
 				historyByPubKey[pubKey] = *proposalHistory
 			}
-			slashablePubKeys := filterSlashablePubKeysFromBlocks(context.Background(), historyByPubKey)
+			validatorDB := dbtest.SetupDB(t, nil)
+			slashablePubKeys, err := filterSlashablePubKeysFromBlocks(ctx, validatorDB, historyByPubKey)
+			require.NoError(t, err)
 			wantedPubKeys := make(map[[field_params.MLDSA87PubkeyLength]byte]bool)
 			for _, pk := range tt.expected {
 				wantedPubKeys[pk] = true
@@ -1088,4 +1090,38 @@ func Test_filterSlashablePubKeysFromAttestations(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestImportInterchangeData_NilValidatorEntry(t *testing.T) {
+	ctx := context.Background()
+	validatorDB := dbtest.SetupDB(t, nil)
+	genRoot := [32]byte{1}
+	require.NoError(t, validatorDB.SaveGenesisValidatorsRoot(ctx, genRoot[:]))
+
+	raw := fmt.Sprintf(`{"metadata":{"interchange_format_version":"5","genesis_validators_root":"0x%x"},"data":[null]}`, genRoot)
+	require.NoError(t, ImportStandardProtectionJSON(ctx, validatorDB, bytes.NewBufferString(raw)))
+}
+
+func TestFilterSlashablePubKeysFromBlocks_ConflictsWithDB(t *testing.T) {
+	ctx := context.Background()
+	pubKeys, err := valtest.CreateRandomPubKeys(2)
+	require.NoError(t, err)
+	validatorDB := dbtest.SetupDB(t, pubKeys)
+
+	existingRoot := [32]byte{0xaa}
+	differentRoot := [32]byte{0xbb}
+	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubKeys[0], 10, existingRoot[:]))
+	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubKeys[1], 10, existingRoot[:]))
+
+	history := map[[field_params.MLDSA87PubkeyLength]byte]kv.ProposalHistoryForPubkey{
+		// Conflicts with existing DB proposal at slot 10.
+		pubKeys[0]: {Proposals: []kv.Proposal{{Slot: 10, SigningRoot: differentRoot[:]}}},
+		// Matches existing DB proposal at slot 10.
+		pubKeys[1]: {Proposals: []kv.Proposal{{Slot: 10, SigningRoot: existingRoot[:]}}},
+	}
+
+	got, err := filterSlashablePubKeysFromBlocks(ctx, validatorDB, history)
+	require.NoError(t, err)
+	require.Equal(t, 1, len(got))
+	require.DeepEqual(t, pubKeys[0], got[0])
 }
