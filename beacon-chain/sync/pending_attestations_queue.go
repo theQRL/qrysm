@@ -25,6 +25,14 @@ import (
 var processPendingAttsPeriod = slots.DivideSlotBy(2 /* twice per slot */)
 var pendingAttsLimit = 10000
 
+// pendingAttsMaxBytes caps total memory held by blkRootToPendingAtts. Under
+// ML-DSA-87, a full 32-signature aggregate with aggregator proofs is ~157 KiB,
+// so a count-only limit of 10,000 would allow ~1.57 GiB of unauthenticated
+// pending attestations to remain resident for a full epoch.
+var pendingAttsMaxBytes = 64 << 20
+
+const pendingAttBaseOverheadBytes = 256
+
 // aggregatorIndexFilter defines how aggregator index should be handled in equality checks.
 type aggregatorIndexFilter int
 
@@ -225,11 +233,16 @@ func (s *Service) savePendingAtt(att *qrysmpb.SignedAggregateAttestationAndProof
 	defer s.pendingAttsLock.Unlock()
 
 	numOfPendingAtts := 0
+	pendingBytes := 0
 	for _, v := range s.blkRootToPendingAtts {
 		numOfPendingAtts += len(v)
+		for _, a := range v {
+			pendingBytes += pendingAttEstimatedBytes(a)
+		}
 	}
-	// Exit early if we exceed the pending attestations limit.
-	if numOfPendingAtts >= pendingAttsLimit {
+	attBytes := pendingAttEstimatedBytes(att)
+	// Exit early if we exceed the pending attestations count or memory limit.
+	if numOfPendingAtts >= pendingAttsLimit || pendingBytes+attBytes > pendingAttsMaxBytes {
 		return
 	}
 
@@ -247,6 +260,27 @@ func (s *Service) savePendingAtt(att *qrysmpb.SignedAggregateAttestationAndProof
 		}
 	}
 	s.blkRootToPendingAtts[root] = append(s.blkRootToPendingAtts[root], att)
+}
+
+// pendingAttEstimatedBytes returns a conservative byte estimate for a queued
+// pending attestation, accounting for ML-DSA-87 signature payloads and struct overhead.
+func pendingAttEstimatedBytes(att *qrysmpb.SignedAggregateAttestationAndProof) int {
+	size := pendingAttBaseOverheadBytes
+	if att == nil {
+		return size
+	}
+	size += len(att.Signature)
+	if att.Message == nil {
+		return size
+	}
+	size += len(att.Message.SelectionProof)
+	if att.Message.Aggregate != nil {
+		size += len(att.Message.Aggregate.AggregationBits)
+		for _, sig := range att.Message.Aggregate.Signatures {
+			size += len(sig)
+		}
+	}
+	return size
 }
 
 // pendingAggregatesAreEqual checks if two pending aggregate attestations are equal.

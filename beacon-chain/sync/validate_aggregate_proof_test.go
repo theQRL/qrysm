@@ -930,3 +930,93 @@ func Test_SetAggregatorIndexEpochSeen_PrunesOldEpochs(t *testing.T) {
 	// (we treat them as first-seen because we lost their history).
 	require.Equal(t, true, r.setAggregatorIndexEpochSeen(primitives.Epoch(10), primitives.ValidatorIndex(1)))
 }
+
+func TestValidateAggregateAndProof_RejectsMalformedBeforePendingQueue(t *testing.T) {
+	db := dbtest.SetupDB(t)
+	p := p2ptest.NewTestP2P(t)
+	beaconState, _ := util.DeterministicGenesisStateZond(t, 256)
+	require.NoError(t, beaconState.SetGenesisTime(uint64(time.Now().Add(-time.Duration(params.BeaconConfig().SecondsPerSlot)*time.Second).Unix())))
+
+	genesis := time.Now().Add(-time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second)
+	chain := &mock.ChainService{
+		Genesis: genesis,
+		State:   beaconState,
+	}
+	r := &Service{
+		cfg: &config{
+			p2p:                 p,
+			beaconDB:            db,
+			initialSync:         &mockSync.Sync{IsSyncing: false},
+			chain:               chain,
+			clock:               startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
+			attPool:             attestations.NewPool(),
+			attestationNotifier: (&mock.ChainService{}).OperationNotifier(),
+		},
+		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+	}
+	r.initCaches()
+
+	topic := p2p.GossipTypeMapping[reflect.TypeFor[*qrysmpb.SignedAggregateAttestationAndProof]()]
+	unknownRoot := bytesutil.ToBytes32([]byte("unknown-block-root"))
+
+	tests := []struct {
+		name     string
+		bits     bitfield.Bitlist
+		numSigs  int
+	}{
+		{
+			name:    "zero aggregation bits",
+			bits:    bitfield.NewBitlist(4),
+			numSigs: 1,
+		},
+		{
+			name: "more signatures than set aggregation bits",
+			bits: func() bitfield.Bitlist {
+				b := bitfield.NewBitlist(4)
+				b.SetBitAt(0, true)
+				return b
+			}(),
+			numSigs: 4,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sigs := make([][]byte, tt.numSigs)
+			for i := range sigs {
+				sigs[i] = make([]byte, field_params.MLDSA87SignatureLength)
+			}
+			signed := &qrysmpb.SignedAggregateAttestationAndProof{
+				Message: &qrysmpb.AggregateAttestationAndProof{
+					AggregatorIndex: 0,
+					SelectionProof:  make([]byte, field_params.MLDSA87SignatureLength),
+					Aggregate: &qrysmpb.Attestation{
+						AggregationBits: tt.bits,
+						Data: &qrysmpb.AttestationData{
+							Slot:            1,
+							BeaconBlockRoot: unknownRoot[:],
+							Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+							Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+						},
+						Signatures: sigs,
+					},
+				},
+				Signature: make([]byte, field_params.MLDSA87SignatureLength),
+			}
+			buf := new(bytes.Buffer)
+			_, err := p.Encoding().EncodeGossip(buf, signed)
+			require.NoError(t, err)
+			msg := &pubsub.Message{
+				Message: &pubsubpb.Message{
+					Data:  buf.Bytes(),
+					Topic: &topic,
+				},
+			}
+
+			res, err := r.validateAggregateAndProof(context.Background(), "", msg)
+			assert.Equal(t, pubsub.ValidationReject, res)
+			assert.NotNil(t, err)
+			assert.Equal(t, 0, len(r.blkRootToPendingAtts))
+		})
+	}
+}

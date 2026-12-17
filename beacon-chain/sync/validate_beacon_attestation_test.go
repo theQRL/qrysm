@@ -434,3 +434,81 @@ func TestService_validateUnaggregatedAttTopic_SubnetMatch(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateCommitteeIndexBeaconAttestation_RejectsMalformedBeforePendingQueue(t *testing.T) {
+	ctx := context.Background()
+	db := dbtest.SetupDB(t)
+	p := p2ptest.NewTestP2P(t)
+	genesis := time.Now().Add(-time.Duration(params.BeaconConfig().SecondsPerSlot) * time.Second)
+	chain := &mockChain.ChainService{
+		Genesis:        genesis,
+		ValidatorsRoot: [32]byte{'A'},
+	}
+	s := &Service{
+		cfg: &config{
+			p2p:                 p,
+			beaconDB:            db,
+			chain:               chain,
+			clock:               startup.NewClock(chain.Genesis, chain.ValidatorsRoot),
+			initialSync:         &mockSync.Sync{IsSyncing: false},
+			attestationNotifier: chain.OperationNotifier(),
+		},
+		blkRootToPendingAtts: make(map[[32]byte][]*qrysmpb.SignedAggregateAttestationAndProof),
+	}
+	s.initCaches()
+
+	digest, err := s.currentForkDigest()
+	require.NoError(t, err)
+	topic := fmt.Sprintf("/consensus/%x/beacon_attestation_0", digest) + p.Encoding().ProtocolSuffix()
+	unknownRoot := bytesutil.ToBytes32([]byte("unknown-block-root"))
+
+	multiBits := bitfield.NewBitlist(4)
+	multiBits.SetBitAt(0, true)
+	multiBits.SetBitAt(1, true)
+	oneBit := bitfield.NewBitlist(4)
+	oneBit.SetBitAt(0, true)
+
+	tests := []struct {
+		name    string
+		bits    bitfield.Bitlist
+		numSigs int
+	}{
+		{name: "multiple aggregation bits", bits: multiBits, numSigs: 2},
+		{name: "multiple signatures for single bit", bits: oneBit, numSigs: 4},
+		{name: "zero signatures", bits: oneBit, numSigs: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sigs := make([][]byte, tt.numSigs)
+			for i := range sigs {
+				sigs[i] = make([]byte, fieldparams.MLDSA87SignatureLength)
+			}
+			att := &qrysmpb.Attestation{
+				AggregationBits: tt.bits,
+				Data: &qrysmpb.AttestationData{
+					Slot:            1,
+					CommitteeIndex:  0,
+					BeaconBlockRoot: unknownRoot[:],
+					Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+					Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: make([]byte, 32)},
+				},
+				Signatures: sigs,
+			}
+			buf := new(bytes.Buffer)
+			_, err := p.Encoding().EncodeGossip(buf, att)
+			require.NoError(t, err)
+			msg := &pubsub.Message{
+				Message: &pubsubpb.Message{
+					Data:  buf.Bytes(),
+					Topic: &topic,
+				},
+			}
+
+			res, err := s.validateCommitteeIndexBeaconAttestation(ctx, "", msg)
+			require.Equal(t, pubsub.ValidationReject, res)
+			require.NotNil(t, err)
+			require.Equal(t, 0, len(s.blkRootToPendingAtts))
+		})
+	}
+}

@@ -100,6 +100,13 @@ func (s *Service) validateCommitteeIndexBeaconAttestation(ctx context.Context, p
 		return pubsub.ValidationReject, errors.New("attestation data references bad block root")
 	}
 
+	// Reject malformed unaggregated attestations before queueing them for an
+	// unknown block root, so oversized multi-signature messages cannot consume
+	// pending queue capacity without peer downscoring.
+	if att.AggregationBits.Count() != 1 || len(att.Signatures) != 1 {
+		return pubsub.ValidationReject, errors.New("unaggregated attestation must have one aggregation bit and one signature")
+	}
+
 	// Verify the block being voted and the processed state is in beaconDB and the block has passed validation if it's in the beaconDB.
 	blockRoot := bytesutil.ToBytes32(att.Data.BeaconBlockRoot)
 	if !s.hasBlockAndState(ctx, blockRoot) {
