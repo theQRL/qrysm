@@ -13,6 +13,7 @@ import (
 	"github.com/theQRL/qrysm/beacon-chain/core/helpers"
 	"github.com/theQRL/qrysm/beacon-chain/core/time"
 	"github.com/theQRL/qrysm/beacon-chain/db/kv"
+	"github.com/theQRL/qrysm/beacon-chain/execution"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	fieldparams "github.com/theQRL/qrysm/config/fieldparams"
 	"github.com/theQRL/qrysm/config/params"
@@ -78,6 +79,11 @@ func (vs *Server) getLocalPayload(ctx context.Context, blk interfaces.ReadOnlyBe
 			warnIfFeeRecipientDiffers(payload, feeRecipient)
 			return payload, overrideBuilder, nil
 		case errors.Is(err, context.DeadlineExceeded):
+		case errors.Is(err, execution.ErrUnknownPayload):
+			logrus.WithFields(logrus.Fields{
+				"slot":      slot,
+				"payloadID": fmt.Sprintf("%#x", pid),
+			}).WithError(err).Warn("Cached payload ID is unknown to execution client, rebuilding payload")
 		default:
 			return nil, false, errors.Wrap(err, "could not get cached payload from execution client")
 		}

@@ -10,10 +10,13 @@ import (
 	chainMock "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
 	"github.com/theQRL/qrysm/beacon-chain/cache"
 	dbTest "github.com/theQRL/qrysm/beacon-chain/db/testing"
+	"github.com/theQRL/qrysm/beacon-chain/execution"
 	exectesting "github.com/theQRL/qrysm/beacon-chain/execution/testing"
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/blocks"
+	"github.com/theQRL/qrysm/consensus-types/interfaces"
+	payloadattribute "github.com/theQRL/qrysm/consensus-types/payload-attribute"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	pb "github.com/theQRL/qrysm/proto/engine/v1"
@@ -244,4 +247,128 @@ func TestServer_getExecutionPayload_UnexpectedFeeRecipient(t *testing.T) {
 
 	// Users should be warned.
 	require.LogsContain(t, hook, "Fee recipient address from execution client is not what was expected")
+}
+
+type rebuildingEngineClient struct {
+	exectesting.EngineClient
+	cachedErr      error
+	rebuiltID      pb.PayloadIDBytes
+	rebuiltPayload *pb.ExecutionPayloadZond
+	getCalls       [][8]byte
+	fcuCalls       int
+}
+
+func (e *rebuildingEngineClient) ForkchoiceUpdated(
+	_ context.Context, _ *pb.ForkchoiceState, _ payloadattribute.Attributer,
+) (*pb.PayloadIDBytes, []byte, error) {
+	e.fcuCalls++
+	id := e.rebuiltID
+	return &id, nil, nil
+}
+
+func (e *rebuildingEngineClient) GetPayload(
+	_ context.Context, payloadID [8]byte, _ primitives.Slot,
+) (interfaces.ExecutionData, bool, error) {
+	e.getCalls = append(e.getCalls, payloadID)
+	if payloadID != e.rebuiltID {
+		return nil, false, e.cachedErr
+	}
+	ed, err := blocks.WrappedExecutionPayloadZond(e.rebuiltPayload, 0)
+	if err != nil {
+		return nil, false, err
+	}
+	return ed, false, nil
+}
+
+func TestServer_getLocalPayload_RebuildsOnUnknownCachedPayload(t *testing.T) {
+	hook := logTest.NewGlobal()
+	beaconDB := dbTest.SetupDB(t)
+	st, _ := util.DeterministicGenesisStateZond(t, 1)
+	wrappedHeader, err := blocks.WrappedExecutionPayloadHeaderZond(&pb.ExecutionPayloadHeaderZond{
+		BlockNumber: 1,
+		BlockHash:   bytesutil.PadTo([]byte("parent"), 64),
+	}, 0)
+	require.NoError(t, err)
+	require.NoError(t, st.SetLatestExecutionPayloadHeader(wrappedHeader))
+
+	feeRecipient := common.BytesToAddress([]byte("fee"))
+	require.NoError(t, beaconDB.SaveFeeRecipientsByValidatorIDs(context.Background(), []primitives.ValidatorIndex{100}, []common.Address{feeRecipient}))
+
+	rebuiltPayload := emptyPayloadZond()
+	rebuiltPayload.BlockNumber = 2
+	rebuiltPayload.FeeRecipient = feeRecipient[:]
+	cachedID := [8]byte{100}
+	rebuiltID := pb.PayloadIDBytes{200}
+
+	engine := &rebuildingEngineClient{
+		cachedErr:      execution.ErrUnknownPayload,
+		rebuiltID:      rebuiltID,
+		rebuiltPayload: rebuiltPayload,
+	}
+	vs := &Server{
+		ExecutionEngineCaller:  engine,
+		HeadFetcher:            &chainMock.ChainService{State: st},
+		FinalizationFetcher:    &chainMock.ChainService{},
+		ForkchoiceFetcher:      &chainMock.ChainService{},
+		BeaconDB:               beaconDB,
+		ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
+	}
+	parentRoot := bytesutil.ToBytes32([]byte{'a'})
+	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(st.Slot(), 100, cachedID, parentRoot)
+
+	blk := util.NewBeaconBlockZond()
+	blk.Block.Slot = st.Slot()
+	blk.Block.ProposerIndex = 100
+	blk.Block.ParentRoot = parentRoot[:]
+	b, err := blocks.NewSignedBeaconBlock(blk)
+	require.NoError(t, err)
+
+	gotPayload, _, err := vs.getLocalPayload(context.Background(), b.Block(), st)
+	require.NoError(t, err)
+	require.NotNil(t, gotPayload)
+	require.Equal(t, uint64(2), gotPayload.BlockNumber())
+	require.Equal(t, 1, engine.fcuCalls)
+	require.Equal(t, 2, len(engine.getCalls))
+	require.Equal(t, cachedID, engine.getCalls[0])
+	require.Equal(t, [8]byte(rebuiltID), engine.getCalls[1])
+	require.LogsContain(t, hook, "Cached payload ID is unknown to execution client, rebuilding payload")
+}
+
+func TestServer_getLocalPayload_ReturnsOtherCachedPayloadErrors(t *testing.T) {
+	beaconDB := dbTest.SetupDB(t)
+	st, _ := util.DeterministicGenesisStateZond(t, 1)
+	wrappedHeader, err := blocks.WrappedExecutionPayloadHeaderZond(&pb.ExecutionPayloadHeaderZond{
+		BlockNumber: 1,
+		BlockHash:   bytesutil.PadTo([]byte("parent"), 64),
+	}, 0)
+	require.NoError(t, err)
+	require.NoError(t, st.SetLatestExecutionPayloadHeader(wrappedHeader))
+
+	cachedID := [8]byte{100}
+	engine := &rebuildingEngineClient{
+		cachedErr: execution.ErrInternal,
+		rebuiltID: pb.PayloadIDBytes{200},
+	}
+	vs := &Server{
+		ExecutionEngineCaller:  engine,
+		HeadFetcher:            &chainMock.ChainService{State: st},
+		FinalizationFetcher:    &chainMock.ChainService{},
+		ForkchoiceFetcher:      &chainMock.ChainService{},
+		BeaconDB:               beaconDB,
+		ProposerSlotIndexCache: cache.NewProposerPayloadIDsCache(),
+	}
+	parentRoot := bytesutil.ToBytes32([]byte{'a'})
+	vs.ProposerSlotIndexCache.SetProposerAndPayloadIDs(st.Slot(), 100, cachedID, parentRoot)
+
+	blk := util.NewBeaconBlockZond()
+	blk.Block.Slot = st.Slot()
+	blk.Block.ProposerIndex = 100
+	blk.Block.ParentRoot = parentRoot[:]
+	b, err := blocks.NewSignedBeaconBlock(blk)
+	require.NoError(t, err)
+
+	_, _, err = vs.getLocalPayload(context.Background(), b.Block(), st)
+	require.ErrorIs(t, err, execution.ErrInternal)
+	require.Equal(t, 0, engine.fcuCalls)
+	require.Equal(t, 1, len(engine.getCalls))
 }

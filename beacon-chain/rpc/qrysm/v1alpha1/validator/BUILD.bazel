@@ -124,6 +124,7 @@ common_deps = [
     "//beacon-chain/core/validators",
     "//beacon-chain/db",
     "//beacon-chain/db/testing",
+    "//beacon-chain/execution",
     "//beacon-chain/execution/testing",
     "//beacon-chain/forkchoice/doubly-linked-tree",
     "//beacon-chain/operations/attestations",
