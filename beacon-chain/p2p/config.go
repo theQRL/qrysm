@@ -1,11 +1,12 @@
 package p2p
 
 import (
+	"net"
+	"time"
+
 	statefeed "github.com/theQRL/qrysm/beacon-chain/core/feed/state"
 	"github.com/theQRL/qrysm/beacon-chain/db"
 	"github.com/theQRL/qrysm/beacon-chain/startup"
-	"net"
-	"time"
 )
 
 const (

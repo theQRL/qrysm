@@ -16,8 +16,13 @@ linters:
       - common-false-positives
       - legacy
       - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - govet
+          - ineffassign
     paths:
-      - .*_test.go
       - proto
       - tools/analyzers
       - third_party$
@@ -33,7 +38,6 @@ formatters:
   exclusions:
     generated: lax
     paths:
-      - .*_test.go
       - proto
       - tools/analyzers
       - third_party$

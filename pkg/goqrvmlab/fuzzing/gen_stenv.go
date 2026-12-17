@@ -39,12 +39,12 @@ func (s stEnv) MarshalJSON() ([]byte, error) {
 func (s *stEnv) UnmarshalJSON(input []byte) error {
 	type stEnv struct {
 		Coinbase     *common.Address       `json:"currentCoinbase"   gencodec:"required"`
-		Random       *common.Hash              `json:"currentRandom,omitempty"     gencodec:"optional"`
-		GasLimit     *math.HexOrDecimal64      `json:"currentGasLimit"   gencodec:"required"`
-		Number       *math.HexOrDecimal64      `json:"currentNumber"     gencodec:"required"`
-		Timestamp    *math.HexOrDecimal64      `json:"currentTimestamp"  gencodec:"required"`
-		PreviousHash *common.Hash              `json:"previousHash"`
-		BaseFee      *math.HexOrDecimal256     `json:"currentBaseFee"`
+		Random       *common.Hash          `json:"currentRandom,omitempty"     gencodec:"optional"`
+		GasLimit     *math.HexOrDecimal64  `json:"currentGasLimit"   gencodec:"required"`
+		Number       *math.HexOrDecimal64  `json:"currentNumber"     gencodec:"required"`
+		Timestamp    *math.HexOrDecimal64  `json:"currentTimestamp"  gencodec:"required"`
+		PreviousHash *common.Hash          `json:"previousHash"`
+		BaseFee      *math.HexOrDecimal256 `json:"currentBaseFee"`
 	}
 	var dec stEnv
 	if err := json.Unmarshal(input, &dec); err != nil {
