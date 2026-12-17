@@ -67,12 +67,21 @@ func (s *Server) ExpectedWithdrawals(w http.ResponseWriter, r *http.Request) {
 		http2.WriteError(w, handleWrapError(err, "could not get optimistic mode info", http.StatusInternalServerError))
 		return
 	}
-	root, err := helpers.BlockRootAtSlot(st, st.Slot()-1)
-	if err != nil {
-		http2.WriteError(w, handleWrapError(err, "could not get block root", http.StatusInternalServerError))
-		return
+	var blockRoot [32]byte
+	if st.Slot() == 0 {
+		blockRoot, err = st.LatestBlockHeader().HashTreeRoot()
+		if err != nil {
+			http2.WriteError(w, handleWrapError(err, "could not get block root", http.StatusInternalServerError))
+			return
+		}
+	} else {
+		root, err := helpers.BlockRootAtSlot(st, st.Slot()-1)
+		if err != nil {
+			http2.WriteError(w, handleWrapError(err, "could not get block root", http.StatusInternalServerError))
+			return
+		}
+		blockRoot = [32]byte(root)
 	}
-	var blockRoot = [32]byte(root)
 	isFinalized := s.FinalizationFetcher.IsFinalized(r.Context(), blockRoot)
 	// Advance state forward to proposal slot
 	st, err = transition.ProcessSlots(r.Context(), st, proposalSlot)
@@ -102,7 +111,7 @@ func buildExpectedWithdrawalsData(withdrawals []*enginev1.Withdrawal) []*Expecte
 	data := make([]*ExpectedWithdrawal, len(withdrawals))
 	for i, withdrawal := range withdrawals {
 		data[i] = &ExpectedWithdrawal{
-			Address:        hexutil.Encode(withdrawal.Address),
+			Address:        hexutil.EncodeQ(withdrawal.Address),
 			Amount:         strconv.FormatUint(withdrawal.Amount, 10),
 			Index:          strconv.FormatUint(withdrawal.Index, 10),
 			ValidatorIndex: strconv.FormatUint(uint64(withdrawal.ValidatorIndex), 10),

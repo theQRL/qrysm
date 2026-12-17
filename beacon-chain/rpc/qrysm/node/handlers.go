@@ -60,10 +60,13 @@ func (s *Server) AddTrustedPeer(w http.ResponseWriter, r *http.Request) {
 	}
 	var addrRequest *AddrRequest
 	err = json.Unmarshal(body, &addrRequest)
-	if err != nil {
+	if err != nil || addrRequest == nil {
 		errJson := &http2.DefaultErrorJson{
-			Message: errors.Wrapf(err, "Could not decode request body into peer address").Error(),
+			Message: "Could not decode request body into peer address",
 			Code:    http.StatusBadRequest,
+		}
+		if err != nil {
+			errJson.Message = errors.Wrapf(err, "Could not decode request body into peer address").Error()
 		}
 		http2.WriteError(w, errJson)
 		return

@@ -826,6 +826,19 @@ func TestSubmitSyncCommitteeSubscription(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, e.Code)
 		assert.Equal(t, true, strings.Contains(e.Message, "Epoch for subscription at index 0 is too far in the future"))
 	})
+	t.Run("sync committee index out of range", func(t *testing.T) {
+		payload := fmt.Sprintf(`[{"validator_index":"0","sync_committee_indices":["%d"],"until_epoch":"10"}]`, params.BeaconConfig().SyncCommitteeSize)
+		request := httptest.NewRequest(http.MethodPost, "http://example.com", strings.NewReader(payload))
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.SubmitSyncCommitteeSubscription(writer, request)
+		assert.Equal(t, http.StatusBadRequest, writer.Code)
+		e := &http2.DefaultErrorJson{}
+		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), e))
+		assert.Equal(t, http.StatusBadRequest, e.Code)
+		assert.Equal(t, true, strings.Contains(e.Message, "out of range"))
+	})
 	t.Run("sync not ready", func(t *testing.T) {
 		st, err := util.NewBeaconStateZond()
 		require.NoError(t, err)
@@ -2816,6 +2829,12 @@ func TestProposer_PrepareBeaconProposerOverlapping(t *testing.T) {
 	proposerServer.PrepareBeaconProposer(writer, request)
 	require.Equal(t, http.StatusOK, writer.Code)
 	require.LogsDoNotContain(t, hook, "Updated fee recipient addresses")
+
+	// Null array element returns 400 instead of panicking.
+	request = httptest.NewRequest(http.MethodPost, url, strings.NewReader("[null]"))
+	writer = httptest.NewRecorder()
+	proposerServer.PrepareBeaconProposer(writer, request)
+	require.Equal(t, http.StatusBadRequest, writer.Code)
 }
 
 func BenchmarkServer_PrepareBeaconProposer(b *testing.B) {

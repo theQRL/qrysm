@@ -179,26 +179,46 @@ func TestExpectedWithdrawals(t *testing.T) {
 		expectedWithdrawal1 := &ExpectedWithdrawal{
 			Index:          strconv.FormatUint(0, 10),
 			ValidatorIndex: strconv.FormatUint(5, 10),
-			Address:        hexutil.Encode(validators[5].WithdrawalRecipient),
+			Address:        hexutil.EncodeQ(validators[5].WithdrawalRecipient),
 			// Decreased due to epoch processing when state advanced forward
 			Amount: strconv.FormatUint(fullWithdrawal, 10),
 		}
 		expectedWithdrawal2 := &ExpectedWithdrawal{
 			Index:          strconv.FormatUint(1, 10),
 			ValidatorIndex: strconv.FormatUint(14, 10),
-			Address:        hexutil.Encode(validators[14].WithdrawalRecipient),
+			Address:        hexutil.EncodeQ(validators[14].WithdrawalRecipient),
 			// MaxEffectiveBalance + MinDepositAmount - decrease after epoch processing
 			Amount: strconv.FormatUint(params.BeaconConfig().MaxEffectiveBalance+params.BeaconConfig().MinDepositAmount-epochDecrease, 10),
 		}
 		expectedWithdrawal3 := &ExpectedWithdrawal{
 			Index:          strconv.FormatUint(2, 10),
 			ValidatorIndex: strconv.FormatUint(15, 10),
-			Address:        hexutil.Encode(validators[15].WithdrawalRecipient),
+			Address:        hexutil.EncodeQ(validators[15].WithdrawalRecipient),
 			// Excess over MaxEffectiveBalance, decreased by epoch processing
 			Amount: strconv.FormatUint(5*params.BeaconConfig().MinDepositAmount-epochDecrease, 10),
 		}
 		require.DeepEqual(t, expectedWithdrawal1, resp.Data[0])
 		require.DeepEqual(t, expectedWithdrawal2, resp.Data[1])
 		require.DeepEqual(t, expectedWithdrawal3, resp.Data[2])
+	})
+
+	t.Run("genesis slot 0 state does not underflow", func(t *testing.T) {
+		genesisState, err := util.NewBeaconStateZond()
+		require.NoError(t, err)
+		require.NoError(t, genesisState.SetSlot(0))
+
+		s := &Server{
+			FinalizationFetcher:   mockChainService,
+			OptimisticModeFetcher: mockChainService,
+			Stater:                &testutil.MockStater{BeaconState: genesisState},
+		}
+		request := httptest.NewRequest(
+			"GET", "/qrl/v1/builder/states/{state_id}/expected_withdrawals?proposal_slot=1", nil)
+		request = mux.SetURLVars(request, map[string]string{"state_id": "genesis"})
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.ExpectedWithdrawals(writer, request)
+		assert.Equal(t, http.StatusOK, writer.Code)
 	})
 }

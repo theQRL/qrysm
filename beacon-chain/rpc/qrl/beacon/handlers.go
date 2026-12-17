@@ -94,7 +94,7 @@ func (s *Server) publishBlindedBlock(ctx context.Context, w http.ResponseWriter,
 	var blockVersionError string
 
 	var zondBlock *shared.SignedBlindedBeaconBlockZond
-	if err = unmarshalStrict(body, &zondBlock); err == nil {
+	if err = unmarshalStrict(body, &zondBlock); err == nil && zondBlock != nil {
 		consensusBlock, err := zondBlock.ToGeneric()
 		if err == nil {
 			if err = s.validateBroadcast(ctx, r, consensusBlock); err != nil {
@@ -168,7 +168,7 @@ func (s *Server) publishBlock(ctx context.Context, w http.ResponseWriter, r *htt
 	versionHeader := r.Header.Get(api.VersionHeader)
 	var blockVersionError string
 	var zondBlock *shared.SignedBeaconBlockZond
-	if err = unmarshalStrict(body, &zondBlock); err == nil {
+	if err = unmarshalStrict(body, &zondBlock); err == nil && zondBlock != nil {
 		consensusBlock, err := zondBlock.ToGeneric()
 		if err == nil {
 			if err = s.validateBroadcast(ctx, r, consensusBlock); err != nil {
