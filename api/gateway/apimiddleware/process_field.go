@@ -99,6 +99,20 @@ func hexToBase64Processor(v reflect.Value) error {
 	return nil
 }
 
+func addressToBase64Processor(v reflect.Value) error {
+	address := v.String()
+	// Older keymanager clients send the address as plain or 0x-prefixed hex.
+	if !strings.HasPrefix(address, hexutil.PrefixQ) {
+		address = hexutil.PrefixQ + strings.TrimPrefix(address, "0x")
+	}
+	addr, err := common.NewAddressFromString(address)
+	if err != nil {
+		return err
+	}
+	v.SetString(base64.StdEncoding.EncodeToString(addr[:]))
+	return nil
+}
+
 func base64ToHexProcessor(v reflect.Value) error {
 	if v.String() == "" {
 		// Empty hex values are represented as "0x".

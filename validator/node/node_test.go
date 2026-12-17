@@ -2,6 +2,8 @@ package node
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -209,6 +211,63 @@ func TestValidatorClientClose_Idempotent(t *testing.T) {
 	case <-valClient.ctx.Done():
 	default:
 		t.Fatal("expected validator client context to be canceled")
+	}
+}
+
+func TestValidatorGateway_FeeRecipientRoundTrip(t *testing.T) {
+	addr := common.Address{0xab, 0xcd, common.AddressLength - 1: 0xef}
+	encoded := base64.StdEncoding.EncodeToString(addr[:])
+	key := hexutil.Encode(make([]byte, field_params.MLDSA87PubkeyLength))
+	path := "/qrl/v1/validator/" + key + "/feerecipient"
+	var posted *validatormiddleware.SetFeeRecipientByPubkeyRequestJson
+	middleware := &gatewaymiddleware.ApiProxyMiddleware{
+		GatewayAddress:  "validator.example",
+		EndpointCreator: &validatormiddleware.ValidatorEndpointFactory{},
+		ProxyClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			code := http.StatusOK
+			body := fmt.Sprintf(`{"data":{"qrladdress":%q}}`, encoded)
+			if r.Method == http.MethodPost {
+				posted = &validatormiddleware.SetFeeRecipientByPubkeyRequestJson{}
+				require.NoError(t, json.NewDecoder(r.Body).Decode(posted))
+				code, body = http.StatusAccepted, "{}"
+			}
+			return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(body))}, nil
+		})},
+	}
+	middleware.Run(mux.NewRouter())
+	resp := httptest.NewRecorder()
+	middleware.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, path, nil))
+	require.Equal(t, http.StatusOK, resp.Code)
+	var got validatormiddleware.GetFeeRecipientByPubkeyResponseJson
+	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &got))
+	require.NotNil(t, got.Data)
+	require.Equal(t, addr.Hex(), got.Data.QRLaddress)
+
+	for _, tt := range []struct {
+		name, address string
+		status        int
+	}{
+		{"GET address", got.Data.QRLaddress, http.StatusAccepted},
+		{"lowercase hex", hexutil.EncodeQ(addr[:]), http.StatusAccepted},
+		{"legacy prefixed hex", hexutil.Encode(addr[:]), http.StatusAccepted},
+		{"legacy plain hex", hexutil.Encode(addr[:])[2:], http.StatusAccepted},
+		{"short", hexutil.EncodeQ(addr[1:]), http.StatusBadRequest},
+		{"long", addr.Hex() + "00", http.StatusBadRequest},
+		{"bad digit", "Qz" + addr.Hex()[2:], http.StatusBadRequest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			posted = nil
+			body := strings.NewReader(fmt.Sprintf(`{"qrladdress":%q}`, tt.address))
+			resp := httptest.NewRecorder()
+			middleware.ServeHTTP(resp, httptest.NewRequest(http.MethodPost, path, body))
+			require.Equal(t, tt.status, resp.Code)
+			if tt.status == http.StatusAccepted {
+				require.NotNil(t, posted)
+				require.Equal(t, encoded, posted.QRLaddress)
+			} else if posted != nil {
+				t.Fatal("invalid address reached the gateway backend")
+			}
+		})
 	}
 }
 

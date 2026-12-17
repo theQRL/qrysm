@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
+	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/qrysm/api"
 	"github.com/theQRL/qrysm/api/grpc"
 )
@@ -42,10 +43,17 @@ func ProcessRequestContainerFields(requestContainer any) ErrorJson {
 			f:   hexToBase64Processor,
 		},
 		{
+			tag: "address",
+			f:   addressToBase64Processor,
+		},
+		{
 			tag: "uint256",
 			f:   uint256ToBase64Processor,
 		},
 	}); err != nil {
+		if errors.Is(err, common.ErrInvalidAddress) {
+			return &DefaultErrorJson{Message: err.Error(), Code: http.StatusBadRequest}
+		}
 		return InternalServerErrorWithMessage(err, "could not process request data")
 	}
 	return nil
