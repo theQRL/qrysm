@@ -31,6 +31,8 @@ var processPendingBlocksPeriod = slots.DivideSlotBy(3 /* times per slot */)
 const maxPeerRequest = 50
 const numOfTries = 5
 const maxBlocksPerSlot = 3
+const maxPendingBlocks = 256
+const maxPendingBlocksBytes = 256 << 20
 
 // processes pending blocks queue on every processPendingBlocksPeriod
 func (s *Service) processPendingBlocksQueue() {
@@ -476,9 +478,29 @@ func (s *Service) pendingBlocksInCache(slot primitives.Slot) []interfaces.ReadOn
 	return blks
 }
 
+// pendingQueueStats returns the total number of queued blocks and their
+// combined SSZ byte size across all slots currently in slotToPendingBlocks.
+func (s *Service) pendingQueueStats() (int, int) {
+	var count, totalBytes int
+	for _, item := range s.slotToPendingBlocks.Items() {
+		blks, ok := item.Object.([]interfaces.ReadOnlySignedBeaconBlock)
+		if !ok {
+			continue
+		}
+		count += len(blks)
+		for _, blk := range blks {
+			if blk != nil {
+				totalBytes += blk.SizeSSZ()
+			}
+		}
+	}
+	return count, totalBytes
+}
+
 // This adds input signed beacon block to slotToPendingBlocks cache. It returns
 // whether the block was actually stored: a block is dropped without error when
-// the slot already holds maxBlocksPerSlot pending blocks.
+// the slot already holds maxBlocksPerSlot pending blocks or the global pending
+// queue limits are reached.
 func (s *Service) addPendingBlockToCache(b interfaces.ReadOnlySignedBeaconBlock) (bool, error) {
 	if err := blocks.BeaconBlockIsNil(b); err != nil {
 		return false, err
@@ -487,6 +509,11 @@ func (s *Service) addPendingBlockToCache(b interfaces.ReadOnlySignedBeaconBlock)
 	blks := s.pendingBlocksInCache(b.Block().Slot())
 
 	if len(blks) >= maxBlocksPerSlot {
+		return false, nil
+	}
+
+	count, totalBytes := s.pendingQueueStats()
+	if count >= maxPendingBlocks || totalBytes+b.SizeSSZ() > maxPendingBlocksBytes {
 		return false, nil
 	}
 

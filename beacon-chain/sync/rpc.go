@@ -78,7 +78,7 @@ func (s *Service) registerRPC(baseTopic string, handle rpcHandler) {
 			}
 		}()
 
-		ctx, cancel := context.WithTimeout(s.ctx, ttfbTimeout)
+		ctx, cancel := context.WithTimeout(s.ctx, respTimeout)
 		defer cancel()
 
 		// Resetting after closing is a no-op so defer a reset in case something goes wrong.

@@ -51,7 +51,7 @@ func (s *Service) sendRecentBeaconBlocksRequest(ctx context.Context, requests *t
 
 // beaconBlocksRootRPCHandler looks up the request blocks from the database from the given block roots.
 func (s *Service) beaconBlocksRootRPCHandler(ctx context.Context, msg any, stream libp2pcore.Stream) error {
-	ctx, cancel := context.WithTimeout(ctx, ttfbTimeout)
+	ctx, cancel := context.WithTimeout(ctx, respTimeout)
 	defer cancel()
 	SetRPCStreamDeadlines(stream)
 	log := log.WithField("handler", "beacon_blocks_by_root")
