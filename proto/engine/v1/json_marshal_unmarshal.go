@@ -1,6 +1,7 @@
 package enginev1
 
 import (
+	"bytes"
 	"encoding/json"
 	"math/big"
 	"reflect"
@@ -54,6 +55,9 @@ func (e *ExecutionBlock) MarshalJSON() ([]byte, error) {
 }
 
 func (e *ExecutionBlock) UnmarshalJSON(enc []byte) error {
+	if bytes.Equal(bytes.TrimSpace(enc), []byte("null")) {
+		return nil
+	}
 	type transactionsJson struct {
 		Transactions []*gqrltypes.Transaction `json:"transactions"`
 	}

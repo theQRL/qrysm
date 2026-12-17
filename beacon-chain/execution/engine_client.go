@@ -442,7 +442,7 @@ func (s *Service) retrievePayloadFromExecutionHash(ctx context.Context, executio
 	if executionBlock == nil {
 		return nil, fmt.Errorf("received nil execution block for request by hash %#x", executionBlockHash)
 	}
-	if bytes.Equal(executionBlock.Hash.Bytes(), []byte{}) {
+	if executionBlock.Hash == (common.Hash512{}) {
 		return nil, EmptyBlockHash
 	}
 
@@ -493,6 +493,9 @@ func (s *Service) retrievePayloadsFromExecutionHashes(
 			b := execBlocks[sliceIdx]
 			if b == nil {
 				return nil, fmt.Errorf("received nil execution block for request by hash %#x", executionHashes[sliceIdx])
+			}
+			if b.Hash == (common.Hash512{}) {
+				return nil, EmptyBlockHash
 			}
 			header, err := bblock.Block().Body().Execution()
 			if err != nil {
