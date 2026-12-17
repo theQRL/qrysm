@@ -166,22 +166,27 @@ func (*Keymanager) ValidatingAccountNames() ([]string, error) {
 // FetchValidatingPublicKeys and Sign
 func (km *Keymanager) initializeKeysCachesFromKeystore() error {
 	lock.Lock()
-	defer lock.Unlock()
 	count := len(km.accountsStore.Seeds)
-	orderedPublicKeys = make([][field_params.MLDSA87PubkeyLength]byte, count)
-	mlDSA87KeysCache = make(map[[field_params.MLDSA87PubkeyLength]byte]ml_dsa_87.MLDSA87Key, count)
+	keys := make([][field_params.MLDSA87PubkeyLength]byte, count)
+	cache := make(map[[field_params.MLDSA87PubkeyLength]byte]ml_dsa_87.MLDSA87Key, count)
 	for i, publicKey := range km.accountsStore.PublicKeys {
 		publicKey2592 := bytesutil.ToBytes2592(publicKey)
-		orderedPublicKeys[i] = publicKey2592
+		keys[i] = publicKey2592
 		secretKey, err := ml_dsa_87.SecretKeyFromSeed(km.accountsStore.Seeds[i])
 		if err != nil {
+			lock.Unlock()
 			return errors.Wrap(err, "failed to initialize keys caches from account keystore")
 		}
-		mlDSA87KeysCache[publicKey2592] = secretKey
+		cache[publicKey2592] = secretKey
 	}
+	orderedPublicKeys = keys
+	mlDSA87KeysCache = cache
+	lock.Unlock()
+
+	pruneRandaoOnions(keys)
 	// Build the RANDAO onions off the critical path so the first proposal
 	// does not pay for it.
-	go warmRandaoOnions(orderedPublicKeys)
+	go warmRandaoOnions(keys)
 	return nil
 }
 
