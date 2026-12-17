@@ -23,10 +23,8 @@ func naiveSyncContributionAggregation(contributions []*v1alpha1.SyncCommitteeCon
 	}
 
 	// Naive aggregation. O(n^2) time.
-	for i, a := range contributions {
-		if i >= len(contributions) {
-			break
-		}
+	for i := 0; i < len(contributions); i++ {
+		a := contributions[i]
 		for j := i + 1; j < len(contributions); j++ {
 			b := contributions[j]
 			if o, err := a.AggregationBits.Overlaps(b.AggregationBits); err != nil {
@@ -45,8 +43,9 @@ func naiveSyncContributionAggregation(contributions []*v1alpha1.SyncCommitteeCon
 		}
 	}
 
-	// Naive deduplication of identical contributions. O(n^2) time.
-	for i, a := range contributions {
+	// Naive deduplication of identical or contained contributions. O(n^2) time.
+	for i := 0; i < len(contributions); i++ {
+		a := contributions[i]
 		for j := i + 1; j < len(contributions); j++ {
 			b := contributions[j]
 
@@ -63,9 +62,10 @@ func naiveSyncContributionAggregation(contributions []*v1alpha1.SyncCommitteeCon
 			} else if c, err := b.AggregationBits.Contains(a.AggregationBits); err != nil {
 				return nil, err
 			} else if c {
-				// if a is fully contained in b, then a can be removed.
+				// If a is fully contained in b, then a can be removed.
 				contributions = append(contributions[:i], contributions[i+1:]...)
-				break // Stop the inner loop, advance a.
+				i--
+				break // Stop the inner loop and re-examine the element shifted into i.
 			}
 		}
 	}

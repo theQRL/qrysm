@@ -1,6 +1,8 @@
 package synccommittee
 
 import (
+	"bytes"
+	"slices"
 	"strconv"
 
 	"github.com/pkg/errors"
@@ -12,6 +14,10 @@ import (
 // To give two slots tolerance for objects that arrive earlier.
 // This account for previous slot, current slot, two future slots.
 const syncCommitteeMaxQueueSize = 4
+
+// maxSyncCommitteeContributionsPerSlot bounds the number of distinct
+// contributions retained for a single slot.
+const maxSyncCommitteeContributionsPerSlot = 512
 
 // SaveSyncCommitteeContribution saves a sync committee contribution in to a priority queue.
 // The priority queue is capped at syncCommitteeMaxQueueSize contributions.
@@ -37,8 +43,23 @@ func (s *Store) SaveSyncCommitteeContribution(cont *qrysmpb.SyncCommitteeContrib
 			return errors.New("not typed []qrysmpb.SyncCommitteeContribution")
 		}
 
-		contributions = append(contributions, copied)
-		savedSyncCommitteeContributionTotal.Inc()
+		// Deduplicate exact (subcommittee, block root, aggregation bits) entries
+		// and bound per-slot capacity.
+		for _, existing := range contributions {
+			if existing.SubcommitteeIndex == copied.SubcommitteeIndex &&
+				bytes.Equal(existing.BlockRoot, copied.BlockRoot) &&
+				bytes.Equal(existing.AggregationBits, copied.AggregationBits) {
+				return s.contributionCache.Push(&queue.Item{
+					Key:      syncCommitteeKey(cont.Slot),
+					Value:    contributions,
+					Priority: int64(cont.Slot),
+				})
+			}
+		}
+		if len(contributions) < maxSyncCommitteeContributionsPerSlot {
+			contributions = append(contributions, copied)
+			savedSyncCommitteeContributionTotal.Inc()
+		}
 		return s.contributionCache.Push(&queue.Item{
 			Key:      syncCommitteeKey(cont.Slot),
 			Value:    contributions,
@@ -82,7 +103,7 @@ func (s *Store) SyncCommitteeContributions(slot primitives.Slot) ([]*qrysmpb.Syn
 		return nil, errors.New("not typed []qrysmpb.SyncCommitteeContribution")
 	}
 
-	return contributions, nil
+	return slices.Clone(contributions), nil
 }
 
 func syncCommitteeKey(slot primitives.Slot) string {

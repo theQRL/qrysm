@@ -330,29 +330,47 @@ func (s *Service) setSyncContributionBits(c *qrysmpb.SyncCommitteeContribution) 
 	b = append(b, bytesutil.Bytes32(c.SubcommitteeIndex)...)
 	v, ok := s.syncContributionBitsOverlapCache.Get(string(b))
 	if !ok {
-		s.syncContributionBitsOverlapCache.Add(string(b), [][]byte{c.AggregationBits.Bytes()})
+		s.syncContributionBitsOverlapCache.Add(string(b), [][]byte{bytesutil.SafeCopyBytes(c.AggregationBits.Bytes())})
 		return nil
 	}
 	bitsList, ok := v.([][]byte)
 	if !ok {
 		return errors.New("could not convert cached value to []bitfield.Bitvector")
 	}
-	has, err := bitListOverlaps(bitsList, c.AggregationBits)
+	has, err := bitListContains(bitsList, c.AggregationBits.Bytes())
 	if err != nil {
 		return err
 	}
 	if has {
 		return nil
 	}
-	s.syncContributionBitsOverlapCache.Add(string(b), append(bitsList, c.AggregationBits.Bytes()))
+	// Prune existing entries superseded by the incoming contribution so the cached
+	// slice stays compact when broader aggregates arrive after smaller ones.
+	newBV := qrysmpb.ConvertToSyncContributionBitVector(c.AggregationBits.Bytes())
+	updated := make([][]byte, 0, len(bitsList)+1)
+	for _, existing := range bitsList {
+		if existing == nil {
+			continue
+		}
+		contained, err := newBV.Contains(qrysmpb.ConvertToSyncContributionBitVector(existing))
+		if err != nil {
+			return err
+		}
+		if !contained {
+			updated = append(updated, existing)
+		}
+	}
+	updated = append(updated, bytesutil.SafeCopyBytes(c.AggregationBits.Bytes()))
+	s.syncContributionBitsOverlapCache.Add(string(b), updated)
 	return nil
 }
 
-// Check sync contribution bits don't have an overlap with one's in cache.
+// Check whether sync contribution bits are already covered by a non-strict
+// superset in the cache.
 func (s *Service) hasSeenSyncContributionBits(c *qrysmpb.SyncCommitteeContribution) (bool, error) {
 	s.syncContributionBitsOverlapLock.RLock()
 	defer s.syncContributionBitsOverlapLock.RUnlock()
-	b := append(c.BlockRoot, bytesutil.Bytes32(uint64(c.Slot))...)
+	b := append(bytesutil.SafeCopyBytes(c.BlockRoot), bytesutil.Bytes32(uint64(c.Slot))...)
 	b = append(b, bytesutil.Bytes32(c.SubcommitteeIndex)...)
 	v, ok := s.syncContributionBitsOverlapCache.Get(string(b))
 	if !ok {
@@ -362,21 +380,23 @@ func (s *Service) hasSeenSyncContributionBits(c *qrysmpb.SyncCommitteeContributi
 	if !ok {
 		return false, errors.New("could not convert cached value to []bitfield.Bitvector128")
 	}
-	return bitListOverlaps(bitsList, c.AggregationBits.Bytes())
+	return bitListContains(bitsList, c.AggregationBits.Bytes())
 }
 
-// bitListOverlaps returns true if there's an overlap between two bitlists.
-func bitListOverlaps(bitLists [][]byte, b []byte) (bool, error) {
+// bitListContains returns true if any cached bitvector is a non-strict superset
+// of b, matching the sync committee contribution gossip rule.
+func bitListContains(bitLists [][]byte, b []byte) (bool, error) {
+	target := qrysmpb.ConvertToSyncContributionBitVector(b)
 	for _, bitList := range bitLists {
 		if bitList == nil {
 			return false, errors.New("nil bitfield")
 		}
 		bl := qrysmpb.ConvertToSyncContributionBitVector(bitList)
-		overlaps, err := bl.Overlaps(qrysmpb.ConvertToSyncContributionBitVector(b))
+		contains, err := bl.Contains(target)
 		if err != nil {
 			return false, err
 		}
-		if overlaps {
+		if contains {
 			return true, nil
 		}
 	}

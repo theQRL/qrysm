@@ -1,6 +1,8 @@
 package synccommittee
 
 import (
+	"slices"
+
 	"github.com/pkg/errors"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/container/queue"
@@ -89,5 +91,5 @@ func (s *Store) SyncCommitteeMessages(slot primitives.Slot) ([]*qrysmpb.SyncComm
 		return nil, errors.New("not typed []qrysmpb.SyncCommitteeMessage")
 	}
 
-	return messages, nil
+	return slices.Clone(messages), nil
 }

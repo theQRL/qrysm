@@ -1235,14 +1235,39 @@ func TestService_setSyncContributionIndexSlotSeen(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, false, has)
 	b2.SetBitAt(0, true)
+	// b2 ({0, 1, 2}) is a strict superset of cached b0 ({0}), so it must not be
+	// ignored as already seen.
 	has, err = s.hasSeenSyncContributionBits(&qrysmpb.SyncCommitteeContribution{
 		AggregationBits: b2,
 	})
 	require.NoError(t, err)
+	require.Equal(t, false, has)
+
+	// Caching b2 supersedes b0, keeping the cache entry compact while marking
+	// subsets b0, b1, and equal b2 as seen.
+	require.NoError(t, s.setSyncContributionBits(&qrysmpb.SyncCommitteeContribution{
+		AggregationBits: b2,
+	}))
+	require.Equal(t, 1, s.syncContributionBitsOverlapCache.Len())
+	has, err = s.hasSeenSyncContributionBits(&qrysmpb.SyncCommitteeContribution{
+		AggregationBits: b0,
+	})
+	require.NoError(t, err)
 	require.Equal(t, true, has)
 
-	// Make sure set doesn't contain existing overlaps
-	require.Equal(t, 1, s.syncContributionBitsOverlapCache.Len())
+	// Verify hasSeenSyncContributionBits does not mutate spare capacity on BlockRoot.
+	backing := make([]byte, 32, 96)
+	backing[0] = 0xAA
+	sentinel := backing[:64]
+	sentinel[32] = 0xFF
+	_, err = s.hasSeenSyncContributionBits(&qrysmpb.SyncCommitteeContribution{
+		Slot:              1,
+		SubcommitteeIndex: 0,
+		BlockRoot:         backing[:32],
+		AggregationBits:   b0,
+	})
+	require.NoError(t, err)
+	require.Equal(t, byte(0xFF), sentinel[32])
 
 	// Cache with entries but different key
 	has, err = s.hasSeenSyncContributionBits(&qrysmpb.SyncCommitteeContribution{
