@@ -2,6 +2,7 @@ package beacon
 
 import (
 	"context"
+
 	"github.com/theQRL/qrysm/beacon-chain/state"
 	"github.com/theQRL/qrysm/config/params"
 

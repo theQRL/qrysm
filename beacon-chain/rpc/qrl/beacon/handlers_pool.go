@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/theQRL/qrysm/config/params"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/theQRL/qrysm/config/params"
 
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
 	"github.com/theQRL/qrysm/beacon-chain/core/feed"
