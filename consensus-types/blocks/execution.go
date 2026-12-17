@@ -389,7 +389,7 @@ func IsEmptyExecutionData(data interfaces.ExecutionData) (bool, error) {
 	if !bytes.Equal(data.PrevRandao(), make([]byte, fieldparams.RandaoMixLength)) {
 		return false, nil
 	}
-	if !bytes.Equal(data.BaseFeePerGas(), make([]byte, fieldparams.RootLength)) {
+	if !bytes.Equal(data.BaseFeePerGas(), make([]byte, fieldparams.Uint256Length)) {
 		return false, nil
 	}
 	if !bytes.Equal(data.BlockHash(), make([]byte, fieldparams.ExecutionBlockHashLength)) {

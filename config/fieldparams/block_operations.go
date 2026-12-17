@@ -1,5 +1,8 @@
 package field_params
 
+// Uint256Length is the fixed byte width of execution base fees and block values.
+const Uint256Length = 32
+
 // SSZ block-body list limits shared by the mainnet and minimal presets.
 const (
 	MaxProposerSlashings = 16

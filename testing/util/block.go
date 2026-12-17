@@ -368,7 +368,7 @@ func HydrateBeaconBlockBodyZond(b *qrysmpb.BeaconBlockBodyZond) *qrysmpb.BeaconB
 			ReceiptsRoot:  make([]byte, fieldparams.ExecutionRootLength),
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
-			BaseFeePerGas: make([]byte, fieldparams.RootLength),
+			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 			Transactions:  make([][]byte, 0),
 			ExtraData:     make([]byte, 0),
@@ -614,7 +614,7 @@ func HydrateV1ZondBeaconBlockBody(b *qrlpb.BeaconBlockBodyZond) *qrlpb.BeaconBlo
 			LogsBloom:     make([]byte, 256),
 			PrevRandao:    make([]byte, fieldparams.RandaoMixLength),
 			ExtraData:     make([]byte, fieldparams.RootLength),
-			BaseFeePerGas: make([]byte, fieldparams.RootLength),
+			BaseFeePerGas: make([]byte, fieldparams.Uint256Length),
 			BlockHash:     make([]byte, fieldparams.ExecutionBlockHashLength),
 		}
 	}
