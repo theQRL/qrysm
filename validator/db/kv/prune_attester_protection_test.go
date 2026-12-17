@@ -88,6 +88,48 @@ func TestPruneAttestations_OK(t *testing.T) {
 	}
 }
 
+func TestPruneAttestations_CopiesPubkeysOutsideReadTx(t *testing.T) {
+	// Exercise enough distinct 2592-byte public keys and per-key history that
+	// bbolt allocates and rewrites multiple pages across the per-pubkey update
+	// transactions after the initial read transaction closes.
+	numKeys := uint64(128)
+	pks := make([][field_params.MLDSA87PubkeyLength]byte, 0, numKeys)
+	for i := range numKeys {
+		pks = append(pks, bytesutil.ToBytes2592(bytesutil.ToBytes(i+1, field_params.MLDSA87PubkeyLength)))
+	}
+	validatorDB := setupDB(t, pks)
+
+	pruningEpochs := params.BeaconConfig().SlashingProtectionPruningEpochs
+	numEpochs := pruningEpochs * 2
+	for _, pk := range pks {
+		require.NoError(t, setupAttestationsForEveryEpoch(validatorDB, pk, numEpochs))
+	}
+
+	require.NoError(t, validatorDB.PruneAttestations(context.Background()))
+
+	// Each source epoch signs for the following target. Check the first
+	// retained pair as well as the last pair that should be pruned.
+	firstRetainedSource := numEpochs - pruningEpochs - 1
+	for _, pk := range pks {
+		require.NoError(t, checkAttestingHistoryAfterPruning(
+			t,
+			validatorDB,
+			pk,
+			0,
+			firstRetainedSource,
+			true,
+		))
+		require.NoError(t, checkAttestingHistoryAfterPruning(
+			t,
+			validatorDB,
+			pk,
+			firstRetainedSource,
+			numEpochs,
+			false,
+		))
+	}
+}
+
 func BenchmarkPruneAttestations(b *testing.B) {
 	numKeys := uint64(8)
 	pks := make([][field_params.MLDSA87PubkeyLength]byte, 0, numKeys)
