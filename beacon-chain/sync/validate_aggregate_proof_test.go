@@ -960,9 +960,9 @@ func TestValidateAggregateAndProof_RejectsMalformedBeforePendingQueue(t *testing
 	unknownRoot := bytesutil.ToBytes32([]byte("unknown-block-root"))
 
 	tests := []struct {
-		name     string
-		bits     bitfield.Bitlist
-		numSigs  int
+		name    string
+		bits    bitfield.Bitlist
+		numSigs int
 	}{
 		{
 			name:    "zero aggregation bits",
