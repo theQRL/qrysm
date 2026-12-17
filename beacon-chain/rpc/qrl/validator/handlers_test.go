@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	logTest "github.com/sirupsen/logrus/hooks/test"
+	"github.com/theQRL/go-bitfield"
 	"github.com/theQRL/go-qrl/common"
 	"github.com/theQRL/go-qrl/common/hexutil"
 	mockChain "github.com/theQRL/qrysm/beacon-chain/blockchain/testing"
@@ -317,6 +318,65 @@ func TestGetAggregateAttestation_SameSlotAndRoot_ReturnMostAggregationBits(t *te
 	require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
 	require.NotNil(t, resp)
 	assert.DeepEqual(t, "0x03000001", resp.Data.AggregationBits)
+}
+
+func TestBestMatchingAtt_PrefersHigherBitCountSameByteLength(t *testing.T) {
+	root := bytesutil.PadTo([]byte("root"), 32)
+	sig := bytesutil.PadTo([]byte("sig"), fieldparams.MLDSA87SignatureLength)
+	data := &qrysmpb.AttestationData{
+		Slot:            1,
+		CommitteeIndex:  0,
+		BeaconBlockRoot: root,
+		Source:          &qrysmpb.Checkpoint{Epoch: 0, Root: root},
+		Target:          &qrysmpb.Checkpoint{Epoch: 0, Root: root},
+	}
+	reqRoot, err := data.HashTreeRoot()
+	require.NoError(t, err)
+
+	// Both bitlists represent a 4-validator committee (identical 1-byte length),
+	// with overlapping bits so they cannot be merged: twoBits has 2 set bits,
+	// threeBits has 3 set bits.
+	twoBits := bitfield.NewBitlist(4)
+	twoBits.SetBitAt(0, true)
+	twoBits.SetBitAt(1, true)
+	threeBits := bitfield.NewBitlist(4)
+	threeBits.SetBitAt(1, true)
+	threeBits.SetBitAt(2, true)
+	threeBits.SetBitAt(3, true)
+	require.Equal(t, len(twoBits), len(threeBits))
+
+	smaller := &qrysmpb.Attestation{
+		AggregationBits: twoBits,
+		Data:            data,
+		Signatures:      [][]byte{sig, sig},
+	}
+	larger := &qrysmpb.Attestation{
+		AggregationBits: threeBits,
+		Data:            data,
+		Signatures:      [][]byte{sig, sig, sig},
+	}
+
+	// Put the smaller attestation first to verify selection uses bit count,
+	// not slice position or raw byte length.
+	best, err := bestMatchingAtt([]*qrysmpb.Attestation{smaller, larger}, 1, reqRoot[:])
+	require.NoError(t, err)
+	require.NotNil(t, best)
+	assert.DeepEqual(t, threeBits, best.AggregationBits)
+
+	pool := attestations.NewPool()
+	require.NoError(t, pool.SaveAggregatedAttestations([]*qrysmpb.Attestation{smaller, larger}))
+	s := &Server{AttestationsPool: pool}
+	url := "http://example.com?attestation_data_root=" + hexutil.Encode(reqRoot[:]) + "&slot=1"
+	request := httptest.NewRequest(http.MethodGet, url, nil)
+	writer := httptest.NewRecorder()
+	writer.Body = &bytes.Buffer{}
+
+	s.GetAggregateAttestation(writer, request)
+	assert.Equal(t, http.StatusOK, writer.Code)
+	resp := &AggregateAttestationResponse{}
+	require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+	require.NotNil(t, resp)
+	assert.DeepEqual(t, hexutil.Encode(threeBits), resp.Data.AggregationBits)
 }
 
 func TestSubmitContributionAndProofs(t *testing.T) {
