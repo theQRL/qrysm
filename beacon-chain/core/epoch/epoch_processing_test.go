@@ -291,6 +291,15 @@ func TestProcessSlashings_WindowMidpoint(t *testing.T) {
 	}
 }
 
+func TestProcessSlashingsReset_WrongVectorLength(t *testing.T) {
+	st, err := state_native.InitializeFromProtoZond(&qrysmpb.BeaconStateZond{Slashings: []uint64{1}})
+	require.NoError(t, err)
+
+	_, err = epoch.ProcessSlashingsReset(st)
+	want := fmt.Sprintf("EpochsPerSlashingsVector %d", params.BeaconConfig().EpochsPerSlashingsVector)
+	require.ErrorContains(t, want, err)
+}
+
 func TestProcessSlashingsReset_WindowRollover(t *testing.T) {
 	cfg := params.BeaconConfig()
 	want := make([]uint64, cfg.EpochsPerSlashingsVector)
