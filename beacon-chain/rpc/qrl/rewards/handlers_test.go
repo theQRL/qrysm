@@ -205,6 +205,24 @@ func TestBlockRewards(t *testing.T) {
 		assert.Equal(t, true, resp.ExecutionOptimistic)
 		assert.Equal(t, false, resp.Finalized)
 	})
+	t.Run("genesis slot returns bad request", func(t *testing.T) {
+		b := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
+		b.Block.Slot = 0
+		sbb, err := blocks.NewSignedBeaconBlock(b)
+		require.NoError(t, err)
+
+		s := &Server{
+			Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
+				0: sbb,
+			}},
+		}
+		request := httptest.NewRequest("GET", "http://only.the.slot.number.at.the.end.is.important/0", nil)
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.BlockRewards(writer, request)
+		assert.Equal(t, http.StatusBadRequest, writer.Code)
+	})
 }
 
 func TestAttestationRewards(t *testing.T) {
@@ -598,6 +616,64 @@ func TestAttestationRewards(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, e.Code)
 		assert.Equal(t, "Attestation rewards are available after two epoch transitions to ensure all attestations have a chance of inclusion", e.Message)
 	})
+	t.Run("deduplicates repeated validator IDs", func(t *testing.T) {
+		url := "http://only.the.epoch.number.at.the.end.is.important/1"
+		pubkey := fmt.Sprintf("%#x", secretKeys[10].PublicKey().Marshal())
+		// Repeat the same validator enough times to equal valCount to also verify
+		// that the all-validators fast path is never triggered by duplicates.
+		ids := make([]string, 0, valCount)
+		for range valCount - 1 {
+			ids = append(ids, "10")
+		}
+		ids = append(ids, pubkey)
+		valIds, err := json.Marshal(ids)
+		require.NoError(t, err)
+
+		request := httptest.NewRequest("POST", url, bytes.NewReader(valIds))
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.AttestationRewards(writer, request)
+		require.Equal(t, http.StatusOK, writer.Code)
+		resp := &AttestationRewardsResponse{}
+		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+		require.Equal(t, 1, len(resp.Data.TotalRewards))
+		assert.Equal(t, "10", resp.Data.TotalRewards[0].ValidatorIndex)
+	})
+	t.Run("preserves rewards for all validators in non-canonical order", func(t *testing.T) {
+		url := "http://only.the.epoch.number.at.the.end.is.important/1"
+
+		// Fetch canonical order baseline.
+		allReq := httptest.NewRequest("POST", url, nil)
+		allWriter := httptest.NewRecorder()
+		allWriter.Body = &bytes.Buffer{}
+		s.AttestationRewards(allWriter, allReq)
+		require.Equal(t, http.StatusOK, allWriter.Code)
+		allResp := &AttestationRewardsResponse{}
+		require.NoError(t, json.Unmarshal(allWriter.Body.Bytes(), allResp))
+		require.Equal(t, valCount, len(allResp.Data.TotalRewards))
+
+		// Request all validators in reverse order.
+		revIds := make([]string, valCount)
+		for i := range valCount {
+			revIds[i] = strconv.Itoa(valCount - 1 - i)
+		}
+		rawRev, err := json.Marshal(revIds)
+		require.NoError(t, err)
+
+		revReq := httptest.NewRequest("POST", url, bytes.NewReader(rawRev))
+		revWriter := httptest.NewRecorder()
+		revWriter.Body = &bytes.Buffer{}
+		s.AttestationRewards(revWriter, revReq)
+		require.Equal(t, http.StatusOK, revWriter.Code)
+		revResp := &AttestationRewardsResponse{}
+		require.NoError(t, json.Unmarshal(revWriter.Body.Bytes(), revResp))
+		require.Equal(t, valCount, len(revResp.Data.TotalRewards))
+
+		for i := range valCount {
+			assert.DeepEqual(t, allResp.Data.TotalRewards[valCount-1-i], revResp.Data.TotalRewards[i])
+		}
+	})
 }
 
 // epochRewardsState returns a state at the end of epoch 7, with epoch 0
@@ -686,6 +762,10 @@ func expectRewardsMatchEpochProcessing(t *testing.T, pre state.BeaconState) {
 
 	two := rewardsOf(strings.NewReader(`["0","63"]`))
 	require.DeepEqual(t, []TotalAttestationReward{all.TotalRewards[0], all.TotalRewards[63]}, two.TotalRewards)
+
+	// Deduplication must preserve first-seen order and each validator's rewards.
+	repeated := rewardsOf(strings.NewReader(`["63","0","63","0"]`))
+	require.DeepEqual(t, []TotalAttestationReward{all.TotalRewards[63], all.TotalRewards[0]}, repeated.TotalRewards)
 }
 
 func TestSyncCommiteeRewards(t *testing.T) {
@@ -959,5 +1039,45 @@ func TestSyncCommiteeRewards(t *testing.T) {
 		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), e))
 		assert.Equal(t, http.StatusBadRequest, e.Code)
 		assert.Equal(t, "Validator index 9999 is too large. Maximum allowed index is 1023", e.Message)
+	})
+	t.Run("deduplicates repeated validator IDs", func(t *testing.T) {
+		balances := make([]uint64, 0, valCount)
+		for range valCount {
+			balances = append(balances, params.BeaconConfig().MaxEffectiveBalance)
+		}
+		require.NoError(t, st.SetBalances(balances))
+
+		url := "http://only.the.slot.number.at.the.end.is.important/128"
+		pubkey := fmt.Sprintf("%#x", secretKeys[5].PublicKey().Marshal())
+		valIds, err := json.Marshal([]string{"5", "5", pubkey})
+		require.NoError(t, err)
+		request := httptest.NewRequest("POST", url, bytes.NewReader(valIds))
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		s.SyncCommitteeRewards(writer, request)
+		require.Equal(t, http.StatusOK, writer.Code)
+		resp := &SyncCommitteeRewardsResponse{}
+		require.NoError(t, json.Unmarshal(writer.Body.Bytes(), resp))
+		require.Equal(t, 1, len(resp.Data))
+		assert.Equal(t, "5", resp.Data[0].ValidatorIndex)
+	})
+	t.Run("genesis slot returns bad request", func(t *testing.T) {
+		gb := util.HydrateSignedBeaconBlockZond(util.NewBeaconBlockZond())
+		gb.Block.Slot = 0
+		gsbb, err := blocks.NewSignedBeaconBlock(gb)
+		require.NoError(t, err)
+
+		genesisServer := &Server{
+			Blocker: &testutil.MockBlocker{SlotBlockMap: map[primitives.Slot]interfaces.ReadOnlySignedBeaconBlock{
+				0: gsbb,
+			}},
+		}
+		request := httptest.NewRequest("POST", "http://only.the.slot.number.at.the.end.is.important/0", nil)
+		writer := httptest.NewRecorder()
+		writer.Body = &bytes.Buffer{}
+
+		genesisServer.SyncCommitteeRewards(writer, request)
+		assert.Equal(t, http.StatusBadRequest, writer.Code)
 	})
 }

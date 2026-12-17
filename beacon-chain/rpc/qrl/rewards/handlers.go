@@ -32,6 +32,10 @@ func (s *Server) BlockRewards(w http.ResponseWriter, r *http.Request) {
 	if !shared.WriteBlockFetchError(w, blk, err) {
 		return
 	}
+	if blk.Block().Slot() == 0 {
+		http2.HandleError(w, "Block rewards are not supported for the genesis block", http.StatusBadRequest)
+		return
+	}
 
 	// We want to run several block processing functions that update the proposer's balance.
 	// This will allow us to calculate proposer rewards for each operation (atts, slashings etc).
@@ -187,6 +191,10 @@ func (s *Server) SyncCommitteeRewards(w http.ResponseWriter, r *http.Request) {
 	if !shared.WriteBlockFetchError(w, blk, err) {
 		return
 	}
+	if blk.Block().Slot() == 0 {
+		http2.HandleError(w, "Sync committee rewards are not supported for the genesis block", http.StatusBadRequest)
+		return
+	}
 
 	st, err := s.ReplayerBuilder.ReplayerForSlot(blk.Block().Slot()-1).ReplayToSlot(r.Context(), blk.Block().Slot())
 	if err != nil {
@@ -308,7 +316,7 @@ func attRewardsBalancesAndVals(
 		http2.HandleError(w, "Could not process epoch participation: "+err.Error(), http.StatusBadRequest)
 		return nil, nil, nil, false
 	}
-	valIndices, ok := requestedValIndices(w, r, st, allVals)
+	valIndices, allRequested, ok := requestedValIndices(w, r, st, allVals)
 	if !ok {
 		return nil, nil, nil, false
 	}
@@ -320,15 +328,14 @@ func attRewardsBalancesAndVals(
 		http2.HandleError(w, "Could not process inactivity updates: "+err.Error(), http.StatusInternalServerError)
 		return nil, nil, nil, false
 	}
-	if len(valIndices) == len(allVals) {
+	if allRequested {
 		return bal, allVals, valIndices, true
-	} else {
-		filteredVals := make([]*precompute.Validator, len(valIndices))
-		for i, valIx := range valIndices {
-			filteredVals[i] = allVals[valIx]
-		}
-		return bal, filteredVals, valIndices, true
 	}
+	filteredVals := make([]*precompute.Validator, len(valIndices))
+	for i, valIx := range valIndices {
+		filteredVals[i] = allVals[valIx]
+	}
+	return bal, filteredVals, valIndices, true
 }
 
 // idealAttRewards returns rewards for hypothetical, perfectly voting validators
@@ -339,36 +346,42 @@ func idealAttRewards(
 	bal *precompute.Balance,
 	vals []*precompute.Validator,
 ) ([]IdealAttestationReward, bool) {
-	// NOTE(rgeraldes24): EJECTION_BALANCE is now 20000 instead of 16
-	// idealValsCount := uint64(16)
-	// minIdealBalance := uint64(17)
-	idealValsCount := uint64(20000)
-	minIdealBalance := uint64(20001)
-	maxIdealBalance := minIdealBalance + idealValsCount - 1
-	idealRewards := make([]IdealAttestationReward, 0, idealValsCount)
-	// idealVals := make([]*precompute.Validator, 0, idealValsCount)
-	// NOTE(rgeraldes24): use previous value, 20000 is a lot
-	idealVals := make([]*precompute.Validator, 0, 16)
-	increment := params.BeaconConfig().EffectiveBalanceIncrement
-	for i := minIdealBalance; i <= maxIdealBalance; i++ {
-		for _, v := range vals {
-			if v.CurrentEpochEffectiveBalance/1e9 == i {
-				effectiveBalance := i * increment
-				idealVals = append(idealVals, &precompute.Validator{
-					IsActivePrevEpoch:            true,
-					IsSlashed:                    false,
-					CurrentEpochEffectiveBalance: effectiveBalance,
-					IsPrevEpochSourceAttester:    true,
-					IsPrevEpochTargetAttester:    true,
-					IsPrevEpochHeadAttester:      true,
-				})
-				idealRewards = append(idealRewards, IdealAttestationReward{
-					EffectiveBalance: strconv.FormatUint(effectiveBalance, 10),
-					Inactivity:       strconv.FormatUint(0, 10),
-				})
-				break
-			}
+	cfg := params.BeaconConfig()
+	increment := cfg.EffectiveBalanceIncrement
+	minIdealBalance := cfg.EjectionBalance/increment + 1
+	maxIdealBalance := cfg.MaxEffectiveBalance / increment
+
+	seenBalances := make(map[uint64]struct{})
+	distinctBalances := make([]uint64, 0)
+	for _, v := range vals {
+		b := v.CurrentEpochEffectiveBalance / increment
+		if b < minIdealBalance || b > maxIdealBalance {
+			continue
 		}
+		if _, ok := seenBalances[b]; ok {
+			continue
+		}
+		seenBalances[b] = struct{}{}
+		distinctBalances = append(distinctBalances, b)
+	}
+	slices.Sort(distinctBalances)
+
+	idealRewards := make([]IdealAttestationReward, 0, len(distinctBalances))
+	idealVals := make([]*precompute.Validator, 0, len(distinctBalances))
+	for _, b := range distinctBalances {
+		effectiveBalance := b * increment
+		idealVals = append(idealVals, &precompute.Validator{
+			IsActivePrevEpoch:            true,
+			IsSlashed:                    false,
+			CurrentEpochEffectiveBalance: effectiveBalance,
+			IsPrevEpochSourceAttester:    true,
+			IsPrevEpochTargetAttester:    true,
+			IsPrevEpochHeadAttester:      true,
+		})
+		idealRewards = append(idealRewards, IdealAttestationReward{
+			EffectiveBalance: strconv.FormatUint(effectiveBalance, 10),
+			Inactivity:       strconv.FormatUint(0, 10),
+		})
 	}
 	deltas, err := altair.AttestationsDelta(st, bal, idealVals)
 	if err != nil {
@@ -443,7 +456,7 @@ func syncRewardsVals(
 		http2.HandleError(w, "Could not initialize precompute validators: "+err.Error(), http.StatusBadRequest)
 		return nil, nil, false
 	}
-	valIndices, ok := requestedValIndices(w, r, st, allVals)
+	valIndices, _, ok := requestedValIndices(w, r, st, allVals)
 	if !ok {
 		return nil, nil, false
 	}
@@ -475,43 +488,52 @@ func syncRewardsVals(
 	return scVals, scIndices, true
 }
 
-func requestedValIndices(w http.ResponseWriter, r *http.Request, st state.BeaconState, allVals []*precompute.Validator) ([]primitives.ValidatorIndex, bool) {
+func requestedValIndices(w http.ResponseWriter, r *http.Request, st state.BeaconState, allVals []*precompute.Validator) ([]primitives.ValidatorIndex, bool, bool) {
 	var rawValIds []string
 	if r.Body != http.NoBody {
 		if err := json.NewDecoder(r.Body).Decode(&rawValIds); err != nil {
 			http2.HandleError(w, "Could not decode validators: "+err.Error(), http.StatusBadRequest)
-			return nil, false
+			return nil, false, false
 		}
 	}
-	valIndices := make([]primitives.ValidatorIndex, len(rawValIds))
-	for i, v := range rawValIds {
+	if len(rawValIds) == 0 {
+		valIndices := make([]primitives.ValidatorIndex, len(allVals))
+		for i := range allVals {
+			valIndices[i] = primitives.ValidatorIndex(i)
+		}
+		return valIndices, true, true
+	}
+
+	valIndices := make([]primitives.ValidatorIndex, 0, len(rawValIds))
+	seen := make(map[primitives.ValidatorIndex]struct{}, len(rawValIds))
+	for _, v := range rawValIds {
+		var valIdx primitives.ValidatorIndex
 		index, err := strconv.ParseUint(v, 10, 64)
 		if err != nil {
 			pubkey, err := bytesutil.FromHexString(v)
 			if err != nil || len(pubkey) != field_params.MLDSA87PubkeyLength {
 				http2.HandleError(w, fmt.Sprintf("%s is not a validator index or pubkey", v), http.StatusBadRequest)
-				return nil, false
+				return nil, false, false
 			}
 			var ok bool
-			valIndices[i], ok = st.ValidatorIndexByPubkey(bytesutil2.ToBytes2592(pubkey))
+			valIdx, ok = st.ValidatorIndexByPubkey(bytesutil2.ToBytes2592(pubkey))
 			if !ok {
 				http2.HandleError(w, fmt.Sprintf("No validator index found for pubkey %#x", pubkey), http.StatusBadRequest)
-				return nil, false
+				return nil, false, false
 			}
 		} else {
 			if index >= uint64(st.NumValidators()) {
 				http2.HandleError(w, fmt.Sprintf("Validator index %d is too large. Maximum allowed index is %d", index, st.NumValidators()-1), http.StatusBadRequest)
-				return nil, false
+				return nil, false, false
 			}
-			valIndices[i] = primitives.ValidatorIndex(index)
+			valIdx = primitives.ValidatorIndex(index)
 		}
-	}
-	if len(valIndices) == 0 {
-		valIndices = make([]primitives.ValidatorIndex, len(allVals))
-		for i := range allVals {
-			valIndices[i] = primitives.ValidatorIndex(i)
+		if _, dup := seen[valIdx]; dup {
+			continue
 		}
+		seen[valIdx] = struct{}{}
+		valIndices = append(valIndices, valIdx)
 	}
 
-	return valIndices, true
+	return valIndices, false, true
 }
