@@ -66,8 +66,17 @@ func TestServer_GetBeaconBlock_Zond(t *testing.T) {
 	db := dbutil.SetupDB(t)
 	ctx := context.Background()
 	transition.SkipSlotCache.Disable()
+	t.Cleanup(transition.SkipSlotCache.Enable)
 
 	params.SetupTestConfigCleanup(t)
+	// TestMain selects minimal settings. Plain go test builds the state with
+	// mainnet field sizes, so match the vectors used during the epoch transition.
+	cfg := params.BeaconConfig().Copy()
+	cfg.SlotsPerHistoricalRoot = fieldparams.BlockRootsLength
+	cfg.EpochsPerHistoricalVector = fieldparams.RandaoMixesLength
+	cfg.EpochsPerSlashingsVector = fieldparams.SlashingsLength
+	cfg.SyncCommitteeSize = fieldparams.SyncCommitteeLength
+	params.OverrideBeaconConfig(cfg)
 	beaconState, privKeys := util.DeterministicGenesisStateZond(t, 64)
 
 	stateRoot, err := beaconState.HashTreeRoot(ctx)
