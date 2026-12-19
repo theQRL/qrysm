@@ -369,6 +369,105 @@ func TestStore_SaveAttestationsForPubKey(t *testing.T) {
 	}
 }
 
+func TestStore_SaveAttestationsForPubKey_RepeatedEpochPairs(t *testing.T) {
+	ctx := t.Context()
+	key := [field_params.MLDSA87PubkeyLength]byte{1}
+	store := setupDB(t, nil)
+	rootA, rootB := [32]byte{1}, [32]byte{2}
+	atts := []*qrysmpb.IndexedAttestation{
+		createAttestation(1, 3),
+		createAttestation(1, 4),
+		createAttestation(2, 4),
+		createAttestation(1, 3),
+	}
+	roots := [][]byte{rootA[:], rootB[:], rootB[:], rootA[:]}
+	for range 2 {
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, atts))
+	}
+
+	// Each direction can have multiple neighbors. Keep each pair exactly once.
+	epoch := bytesutil.EpochToBytesBigEndian
+	require.NoError(t, store.view(func(tx *bolt.Tx) error {
+		pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
+		sources := pk.Bucket(attestationSourceEpochsBucket)
+		targets := pk.Bucket(attestationTargetEpochsBucket)
+		require.DeepEqual(t, append(epoch(3), epoch(4)...), sources.Get(epoch(1)))
+		require.DeepEqual(t, epoch(4), sources.Get(epoch(2)))
+		require.DeepEqual(t, epoch(1), targets.Get(epoch(3)))
+		require.DeepEqual(t, append(epoch(1), epoch(2)...), targets.Get(epoch(4)))
+		return nil
+	}))
+}
+
+func TestStore_SaveAttestationsForPubKey_AsymmetricPruneAndConflicts(t *testing.T) {
+	ctx := t.Context()
+	epoch := bytesutil.EpochToBytesBigEndian
+
+	t.Run("asymmetric pruning restores missing direction without duplicating survivor", func(t *testing.T) {
+		key := [field_params.MLDSA87PubkeyLength]byte{2}
+		store := setupDB(t, nil)
+		rootA := [32]byte{10}
+		att := []*qrysmpb.IndexedAttestation{createAttestation(1, 5)}
+		roots := [][]byte{rootA[:]}
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, att))
+
+		// Simulate target+root buckets pruned while source bucket survives.
+		require.NoError(t, store.update(func(tx *bolt.Tx) error {
+			pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
+			require.NoError(t, pk.Bucket(attestationTargetEpochsBucket).Delete(epoch(5)))
+			return pk.Bucket(attestationSigningRootsBucket).Delete(epoch(5))
+		}))
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, att))
+		// The surviving source entry must still hold target 5 exactly once.
+		require.NoError(t, store.view(func(tx *bolt.Tx) error {
+			pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
+			require.DeepEqual(t, epoch(5), pk.Bucket(attestationSourceEpochsBucket).Get(epoch(1)))
+			return nil
+		}))
+
+		// Simulate source bucket pruned while target+root buckets survive.
+		require.NoError(t, store.update(func(tx *bolt.Tx) error {
+			pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
+			return pk.Bucket(attestationSourceEpochsBucket).Delete(epoch(1))
+		}))
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, att))
+
+		require.NoError(t, store.view(func(tx *bolt.Tx) error {
+			pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
+			require.DeepEqual(t, epoch(5), pk.Bucket(attestationSourceEpochsBucket).Get(epoch(1)))
+			require.DeepEqual(t, epoch(1), pk.Bucket(attestationTargetEpochsBucket).Get(epoch(5)))
+			require.DeepEqual(t, rootA[:], pk.Bucket(attestationSigningRootsBucket).Get(epoch(5)))
+			return nil
+		}))
+	})
+
+	t.Run("missing or conflicting signing roots keep existing append behavior", func(t *testing.T) {
+		keyMissing := [field_params.MLDSA87PubkeyLength]byte{3}
+		keyConflict := [field_params.MLDSA87PubkeyLength]byte{4}
+		store := setupDB(t, nil)
+		att := []*qrysmpb.IndexedAttestation{createAttestation(1, 2)}
+
+		for range 2 {
+			require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyMissing, [][]byte{{}}, att))
+		}
+		rootA, rootB := [32]byte{11}, [32]byte{12}
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyConflict, [][]byte{rootA[:]}, att))
+		require.NoError(t, store.SaveAttestationsForPubKey(ctx, keyConflict, [][]byte{rootB[:]}, att))
+
+		require.NoError(t, store.view(func(tx *bolt.Tx) error {
+			pkMissing := tx.Bucket(pubKeysBucket).Bucket(keyMissing[:])
+			require.DeepEqual(t, append(epoch(2), epoch(2)...), pkMissing.Bucket(attestationSourceEpochsBucket).Get(epoch(1)))
+			require.DeepEqual(t, append(epoch(1), epoch(1)...), pkMissing.Bucket(attestationTargetEpochsBucket).Get(epoch(2)))
+
+			pkConflict := tx.Bucket(pubKeysBucket).Bucket(keyConflict[:])
+			require.DeepEqual(t, append(epoch(2), epoch(2)...), pkConflict.Bucket(attestationSourceEpochsBucket).Get(epoch(1)))
+			require.DeepEqual(t, append(epoch(1), epoch(1)...), pkConflict.Bucket(attestationTargetEpochsBucket).Get(epoch(2)))
+			require.DeepEqual(t, rootB[:], pkConflict.Bucket(attestationSigningRootsBucket).Get(epoch(2)))
+			return nil
+		}))
+	})
+}
+
 func TestSaveAttestationForPubKey_BatchWrites_FullCapacity(t *testing.T) {
 	hook := logTest.NewGlobal()
 	ctx := t.Context()

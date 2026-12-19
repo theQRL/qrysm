@@ -80,6 +80,44 @@ func TestImportExport_RoundTrip(t *testing.T) {
 	}
 }
 
+func TestImportExport_RepeatedAttestations(t *testing.T) {
+	ctx := t.Context()
+	keys, err := slashtest.CreateRandomPubKeys(1)
+	require.NoError(t, err)
+	entry := &format.ProtectionData{
+		Pubkey: fmt.Sprintf("%#x", keys[0]),
+		SignedAttestations: []*format.SignedAttestation{
+			{SourceEpoch: "1", TargetEpoch: "2", SigningRoot: fmt.Sprintf("%#x", [32]byte{1})},
+			{SourceEpoch: "1", TargetEpoch: "3", SigningRoot: fmt.Sprintf("%#x", [32]byte{2})},
+		},
+	}
+	doc := &format.EIPSlashingProtectionFormat{Data: []*format.ProtectionData{entry}}
+	doc.Metadata.InterchangeFormatVersion = format.InterchangeFormatVersion
+	doc.Metadata.GenesisValidatorsRoot = fmt.Sprintf("%#x", [32]byte{3})
+	blob, err := json.Marshal(doc)
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	for range 2 {
+		store, err := kv.NewKVStore(ctx, dir, nil)
+		require.NoError(t, err)
+		err = history.ImportStandardProtectionJSON(ctx, store, bytes.NewReader(blob))
+		require.NoError(t, store.Close())
+		require.NoError(t, err)
+	}
+	store, err := kv.NewKVStore(ctx, dir, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, store.Close()) })
+
+	blocked, err := store.EIPImportBlacklistedPublicKeys(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 0, len(blocked))
+	exported, err := history.ExportStandardProtectionJSON(ctx, store)
+	require.NoError(t, err)
+	require.Equal(t, 1, len(exported.Data))
+	require.DeepEqual(t, entry.SignedAttestations, exported.Data[0].SignedAttestations)
+}
+
 func TestImportExport_RoundTrip_SkippedAttestationEpochs(t *testing.T) {
 	ctx := context.Background()
 	numValidators := 1

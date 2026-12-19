@@ -1,8 +1,10 @@
 package kv
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -464,25 +466,23 @@ func (s *Store) saveAttestationRecords(ctx context.Context, atts []*AttestationR
 			if err != nil {
 				return errors.Wrap(err, "could not create signing roots bucket")
 			}
-			if err := signingRootsBucket.Put(targetEpochBytes, att.SigningRoot); err != nil {
-				return errors.Wrapf(err, "could not save signing root for epoch %d", att.Target)
+			existingRoot := signingRootsBucket.Get(targetEpochBytes)
+			sameRoot := !slashings.SigningRootsDiffer(existingRoot, att.SigningRoot)
+			if !sameRoot {
+				if err := signingRootsBucket.Put(targetEpochBytes, att.SigningRoot); err != nil {
+					return errors.Wrapf(err, "could not save signing root for epoch %d", att.Target)
+				}
 			}
+			// Deduplicate epoch pairs when the signing root is known and does not
+			// conflict with an existing stored root (including after asymmetric pruning).
+			dedup := sameRoot || (existingRoot == nil && len(att.SigningRoot) > 0)
 			sourceEpochsBucket, err := pkBucket.CreateBucketIfNotExists(attestationSourceEpochsBucket)
 			if err != nil {
 				return errors.Wrap(err, "could not create source epochs bucket")
 			}
 
-			// There can be multiple attested target epochs per source epoch.
-			// If a previous list exists, we append to that list with the incoming target epoch.
-			// Otherwise, we initialize it using the incoming target epoch.
-			var existingAttestedTargetsBytes []byte
-			if existing := sourceEpochsBucket.Get(sourceEpochBytes); existing != nil {
-				existingAttestedTargetsBytes = append(existing, targetEpochBytes...)
-			} else {
-				existingAttestedTargetsBytes = targetEpochBytes
-			}
-
-			if err := sourceEpochsBucket.Put(sourceEpochBytes, existingAttestedTargetsBytes); err != nil {
+			// Pruning can remove one direction independently of the other.
+			if err := appendAttestedEpoch(sourceEpochsBucket, sourceEpochBytes, targetEpochBytes, dedup); err != nil {
 				return errors.Wrapf(err, "could not save source epoch %d for epoch %d", att.Source, att.Target)
 			}
 
@@ -490,14 +490,7 @@ func (s *Store) saveAttestationRecords(ctx context.Context, atts []*AttestationR
 			if err != nil {
 				return errors.Wrap(err, "could not create target epochs bucket")
 			}
-			var existingAttestedSourceBytes []byte
-			if existing := targetEpochsBucket.Get(targetEpochBytes); existing != nil {
-				existingAttestedSourceBytes = append(existing, sourceEpochBytes...)
-			} else {
-				existingAttestedSourceBytes = sourceEpochBytes
-			}
-
-			if err := targetEpochsBucket.Put(targetEpochBytes, existingAttestedSourceBytes); err != nil {
+			if err := appendAttestedEpoch(targetEpochsBucket, targetEpochBytes, sourceEpochBytes, dedup); err != nil {
 				return errors.Wrapf(err, "could not save target epoch %d for epoch %d", att.Target, att.Source)
 			}
 
@@ -531,6 +524,23 @@ func (s *Store) saveAttestationRecords(ctx context.Context, atts []*AttestationR
 		}
 		return nil
 	})
+}
+
+// appendAttestedEpoch appends an eight-byte epoch to bucket[key], skipping an
+// already-present value when dedup is true.
+func appendAttestedEpoch(bucket *bolt.Bucket, key, epoch []byte, dedup bool) error {
+	epochs := bucket.Get(key)
+	if epochs == nil {
+		return bucket.Put(key, epoch)
+	}
+	if dedup {
+		for i := 0; i+8 <= len(epochs); i += 8 {
+			if bytes.Equal(epochs[i:i+8], epoch) {
+				return nil
+			}
+		}
+	}
+	return bucket.Put(key, slices.Concat(epochs, epoch))
 }
 
 // AttestedPublicKeys retrieves all public keys that have attested.
