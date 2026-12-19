@@ -418,10 +418,13 @@ func TestStore_SaveAttestationsForPubKey_AsymmetricPruneAndConflicts(t *testing.
 			return pk.Bucket(attestationSigningRootsBucket).Delete(epoch(5))
 		}))
 		require.NoError(t, store.SaveAttestationsForPubKey(ctx, key, roots, att))
-		// The surviving source entry must still hold target 5 exactly once.
+		// The surviving source entry must still hold target 5 exactly once, and
+		// this first resave alone must restore the pruned target entry and root.
 		require.NoError(t, store.view(func(tx *bolt.Tx) error {
 			pk := tx.Bucket(pubKeysBucket).Bucket(key[:])
 			require.DeepEqual(t, epoch(5), pk.Bucket(attestationSourceEpochsBucket).Get(epoch(1)))
+			require.DeepEqual(t, epoch(1), pk.Bucket(attestationTargetEpochsBucket).Get(epoch(5)))
+			require.DeepEqual(t, rootA[:], pk.Bucket(attestationSigningRootsBucket).Get(epoch(5)))
 			return nil
 		}))
 
