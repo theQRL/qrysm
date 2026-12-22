@@ -88,6 +88,111 @@ func TestPruneAttestations_OK(t *testing.T) {
 	}
 }
 
+func TestPruneAttestations_RaisesLowestSignedEpochs(t *testing.T) {
+	ctx := context.Background()
+	pruningEpochs := params.BeaconConfig().SlashingProtectionPruningEpochs
+	vote := func(source, target primitives.Epoch) *AttestationRecord {
+		return &AttestationRecord{Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 32)}
+	}
+
+	tests := []struct {
+		name   string
+		votes  []*AttestationRecord
+		source primitives.Epoch
+		target primitives.Epoch
+	}{
+		{
+			name:   "nothing pruned",
+			votes:  []*AttestationRecord{vote(1, 2), vote(pruningEpochs-1, pruningEpochs)},
+			source: 1,
+			target: 2,
+		},
+		{
+			name:   "raised to the last pruned epochs",
+			votes:  []*AttestationRecord{vote(1, 2), vote(40, 50), vote(pruningEpochs+90, pruningEpochs+100)},
+			source: 89,
+			target: 99,
+		},
+		{
+			name:   "not raised when the oldest vote is newer",
+			votes:  []*AttestationRecord{vote(200, 201), vote(pruningEpochs+90, pruningEpochs+100)},
+			source: 200,
+			target: 201,
+		},
+		{
+			// The source stays behind while the chain does not finalize.
+			name:   "only the target raised",
+			votes:  []*AttestationRecord{vote(1, 2), vote(1, pruningEpochs+100)},
+			source: 1,
+			target: 99,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pubKey := [field_params.MLDSA87PubkeyLength]byte{1}
+			other := [field_params.MLDSA87PubkeyLength]byte{2}
+			validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubKey, other})
+			for _, v := range tt.votes {
+				v.PubKey = pubKey
+			}
+			require.NoError(t, validatorDB.saveAttestationRecords(ctx, tt.votes))
+
+			// A second run, as on the next start, changes nothing.
+			for range 2 {
+				require.NoError(t, validatorDB.PruneAttestations(ctx))
+				source, exists, err := validatorDB.LowestSignedSourceEpoch(ctx, pubKey)
+				require.NoError(t, err)
+				require.Equal(t, true, exists)
+				require.Equal(t, tt.source, source)
+				target, exists, err := validatorDB.LowestSignedTargetEpoch(ctx, pubKey)
+				require.NoError(t, err)
+				require.Equal(t, true, exists)
+				require.Equal(t, tt.target, target)
+			}
+
+			// A key without votes gets no lowest epochs.
+			_, exists, err := validatorDB.LowestSignedSourceEpoch(ctx, other)
+			require.NoError(t, err)
+			require.Equal(t, false, exists)
+			_, exists, err = validatorDB.LowestSignedTargetEpoch(ctx, other)
+			require.NoError(t, err)
+			require.Equal(t, false, exists)
+		})
+	}
+}
+
+func TestPruneAttestations_RaisesLowestSignedEpochsAgain(t *testing.T) {
+	ctx := context.Background()
+	pubKey := [field_params.MLDSA87PubkeyLength]byte{1}
+	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubKey})
+	save := func(source, target primitives.Epoch) {
+		require.NoError(t, validatorDB.saveAttestationRecords(ctx, []*AttestationRecord{
+			{PubKey: pubKey, Source: source, Target: target, SigningRoot: bytesutil.PadTo([]byte{1}, 32)},
+		}))
+	}
+	requireLowest := func(wantSource, wantTarget primitives.Epoch) {
+		source, _, err := validatorDB.LowestSignedSourceEpoch(ctx, pubKey)
+		require.NoError(t, err)
+		require.Equal(t, wantSource, source)
+		target, _, err := validatorDB.LowestSignedTargetEpoch(ctx, pubKey)
+		require.NoError(t, err)
+		require.Equal(t, wantTarget, target)
+	}
+
+	newest := params.BeaconConfig().SlashingProtectionPruningEpochs + 100
+	save(newest-1, newest)
+	save(40, 50)
+	require.NoError(t, validatorDB.PruneAttestations(ctx))
+	requireLowest(98, 99)
+
+	// An old vote, as from an imported history, lowers them until the next pruning. The same
+	// state is left behind by a version that pruned without raising them.
+	save(1, 2)
+	requireLowest(1, 2)
+	require.NoError(t, validatorDB.PruneAttestations(ctx))
+	requireLowest(98, 99)
+}
+
 func TestPruneAttestations_CopiesPubkeysOutsideReadTx(t *testing.T) {
 	// Exercise enough distinct 2592-byte public keys and per-key history that
 	// bbolt allocates and rewrites multiple pages across the per-pubkey update
