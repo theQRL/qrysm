@@ -183,6 +183,51 @@ func TestSyncSelection_SignatureRetriesCannotChangeEligibility(t *testing.T) {
 	}
 }
 
+func TestRejectInvalidAggregator_OldHead(t *testing.T) {
+	cfg := params.BeaconConfig()
+	seed := [32]byte{42}
+	epochStart := cfg.SlotsPerEpoch * 10
+	// Slots of epoch 10 for which validator 0 is, and is not, an aggregator.
+	slotFor := func(selected bool) primitives.Slot {
+		for slot := epochStart; slot < epochStart+cfg.SlotsPerEpoch; slot++ {
+			isAggregator, err := altair.IsSyncCommitteeAggregator(seed[:], slot, 0, 0)
+			require.NoError(t, err)
+			if isAggregator == selected {
+				return slot
+			}
+		}
+		t.Fatal("no such slot in the epoch")
+		return 0
+	}
+
+	tests := []struct {
+		name     string
+		selected bool
+		headSlot primitives.Slot
+		want     pubsub.ValidationResult
+	}{
+		{name: "not an aggregator, head in the same epoch", headSlot: epochStart, want: pubsub.ValidationReject},
+		{name: "not an aggregator, head one epoch behind", headSlot: epochStart - cfg.SlotsPerEpoch, want: pubsub.ValidationReject},
+		{name: "not an aggregator, head two epochs behind", headSlot: epochStart - cfg.SlotsPerEpoch - 1, want: pubsub.ValidationIgnore},
+		{name: "aggregator, head in the same epoch", selected: true, headSlot: epochStart, want: pubsub.ValidationAccept},
+		{name: "aggregator, head one epoch behind", selected: true, headSlot: epochStart - cfg.SlotsPerEpoch, want: pubsub.ValidationAccept},
+		{name: "aggregator, head two epochs behind", selected: true, headSlot: epochStart - cfg.SlotsPerEpoch - 1, want: pubsub.ValidationIgnore},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			st, err := util.NewBeaconStateZond()
+			require.NoError(t, err)
+			require.NoError(t, st.SetSlot(tt.headSlot))
+			svc := &Service{cfg: &config{chain: &mockChain.ChainService{State: st, AggregatorSelectionSeed: seed}}}
+			m := &qrysmpb.SignedContributionAndProof{Message: &qrysmpb.ContributionAndProof{
+				Contribution: &qrysmpb.SyncCommitteeContribution{Slot: slotFor(tt.selected)},
+			}}
+			result, _ := svc.rejectInvalidAggregator(m)(context.Background())
+			require.Equal(t, tt.want, result)
+		})
+	}
+}
+
 // TODO(now.youtrack.cloud/issue/TQ-14)
 func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 	database := testingdb.SetupDB(t)

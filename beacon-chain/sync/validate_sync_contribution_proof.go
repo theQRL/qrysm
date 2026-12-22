@@ -17,6 +17,7 @@ import (
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/monitoring/tracing"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
+	"github.com/theQRL/qrysm/time/slots"
 	"go.opencensus.io/trace"
 )
 
@@ -162,6 +163,12 @@ func (s *Service) ignoreSeenSyncContribution(m *qrysmpb.SignedContributionAndPro
 func (s *Service) rejectInvalidAggregator(m *qrysmpb.SignedContributionAndProof) validationFn {
 	return func(ctx context.Context) (pubsub.ValidationResult, error) {
 		contribution := m.Message.Contribution
+		// The seed comes from the RANDAO mix of an earlier epoch. Until the head is past that epoch the
+		// mix can still change, so this node cannot tell who the aggregators are. Rejecting would lower
+		// the score of honest peers.
+		if slots.ToEpoch(s.cfg.chain.HeadSlot())+params.BeaconConfig().MinSeedLookahead < slots.ToEpoch(contribution.Slot) {
+			return pubsub.ValidationIgnore, errors.New("head is too old to know the sync committee aggregators")
+		}
 		seed, err := s.cfg.chain.HeadAggregatorSelectionSeed(ctx, contribution.Slot)
 		if err != nil {
 			return pubsub.ValidationIgnore, err
