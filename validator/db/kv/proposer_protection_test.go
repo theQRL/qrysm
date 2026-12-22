@@ -10,6 +10,7 @@ import (
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	"github.com/theQRL/qrysm/testing/assert"
 	"github.com/theQRL/qrysm/testing/require"
+	bolt "go.etcd.io/bbolt"
 )
 
 func TestNewProposalHistoryForSlot_ReturnsNilIfNoHistory(t *testing.T) {
@@ -258,6 +259,116 @@ func TestStore_LowestSignedProposal(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, exists)
 	assert.Equal(t, primitives.Slot(1), slot)
+}
+
+func TestStore_LowestSignedProposal_FollowsPruning(t *testing.T) {
+	ctx := context.Background()
+	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
+	signingRoot := bytesutil.PadTo([]byte{1}, 32)
+	slotsPerEpoch := params.BeaconConfig().SlotsPerEpoch
+	// Saving far prunes every slot before epoch 3.
+	far := slotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 2))
+	lastPruned := slotsPerEpoch*3 - 1
+	recent := slotsPerEpoch*3 + 1
+
+	tests := []struct {
+		name        string
+		slots       []primitives.Slot
+		lowest      primitives.Slot
+		storedSlots []primitives.Slot
+	}{
+		{
+			name:        "nothing pruned",
+			slots:       []primitives.Slot{15, 36},
+			lowest:      15,
+			storedSlots: []primitives.Slot{15, 36},
+		},
+		{
+			name:        "raised when older slots are pruned",
+			slots:       []primitives.Slot{15, 36, recent, far},
+			lowest:      lastPruned,
+			storedSlots: []primitives.Slot{recent, far},
+		},
+		{
+			name:        "last pruned slot itself",
+			slots:       []primitives.Slot{15, lastPruned, far},
+			lowest:      lastPruned,
+			storedSlots: []primitives.Slot{far},
+		},
+		{
+			name:        "first slot that is kept",
+			slots:       []primitives.Slot{15, lastPruned + 1, far},
+			lowest:      lastPruned,
+			storedSlots: []primitives.Slot{lastPruned + 1, far},
+		},
+		{
+			name:        "not raised when nothing older was signed",
+			slots:       []primitives.Slot{recent, far},
+			lowest:      recent,
+			storedSlots: []primitives.Slot{recent, far},
+		},
+		{
+			name:        "not lowered by an old slot saved after pruning",
+			slots:       []primitives.Slot{15, 36, far, 10},
+			lowest:      lastPruned,
+			storedSlots: []primitives.Slot{far},
+		},
+		{
+			name:        "lowered by a slot inside the period",
+			slots:       []primitives.Slot{far, recent},
+			lowest:      recent,
+			storedSlots: []primitives.Slot{recent, far},
+		},
+		{
+			name:        "newest slot saved first",
+			slots:       []primitives.Slot{far, 36, 15},
+			lowest:      lastPruned,
+			storedSlots: []primitives.Slot{far},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubkey})
+			for _, slot := range tt.slots {
+				require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubkey, slot, signingRoot))
+			}
+
+			lowest, exists, err := validatorDB.LowestSignedProposal(ctx, pubkey)
+			require.NoError(t, err)
+			require.Equal(t, true, exists)
+			assert.Equal(t, tt.lowest, lowest)
+
+			history, err := validatorDB.ProposalHistoryForPubKey(ctx, pubkey)
+			require.NoError(t, err)
+			storedSlots := make([]primitives.Slot, 0, len(history))
+			for _, proposal := range history {
+				storedSlots = append(storedSlots, proposal.Slot)
+			}
+			assert.DeepEqual(t, tt.storedSlots, storedSlots)
+		})
+	}
+}
+
+func TestStore_LowestSignedProposal_CorrectsPrunedDatabase(t *testing.T) {
+	ctx := context.Background()
+	pubkey := [field_params.MLDSA87PubkeyLength]byte{3}
+	signingRoot := bytesutil.PadTo([]byte{1}, 32)
+	validatorDB := setupDB(t, [][field_params.MLDSA87PubkeyLength]byte{pubkey})
+
+	// A database where slot 15 was pruned, but is still the lowest signed slot.
+	slotsPerEpoch := params.BeaconConfig().SlotsPerEpoch
+	far := slotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 2))
+	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubkey, far, signingRoot))
+	require.NoError(t, validatorDB.update(func(tx *bolt.Tx) error {
+		return tx.Bucket(lowestSignedProposalsBucket).Put(pubkey[:], bytesutil.SlotToBytesBigEndian(15))
+	}))
+
+	require.NoError(t, validatorDB.SaveProposalHistoryForSlot(ctx, pubkey, far+1, signingRoot))
+
+	lowest, exists, err := validatorDB.LowestSignedProposal(ctx, pubkey)
+	require.NoError(t, err)
+	require.Equal(t, true, exists)
+	assert.Equal(t, slotsPerEpoch*3-1, lowest)
 }
 
 func TestStore_HighestSignedProposal(t *testing.T) {
