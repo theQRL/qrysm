@@ -85,10 +85,10 @@ func FuzzValidateBeaconBlockPubSub_Zond(f *testing.F) {
 	assert.NoError(f, err)
 	topic = r.addDigestToTopic(topic, digest)
 
+	r.rateLimiter = newRateLimiter(p)
+
 	f.Add("junk", []byte("junk"), buf.Bytes(), []byte(topic))
 	f.Fuzz(func(t *testing.T, pid string, from, data, topic []byte) {
-		r.cfg.p2p = p2ptest.NewFuzzTestP2P()
-		r.rateLimiter = newRateLimiter(r.cfg.p2p)
 		cService := &mock.ChainService{
 			Genesis: time.Unix(time.Now().Unix()-int64(params.BeaconConfig().SecondsPerSlot*10000000), 0),
 			State:   beaconState,

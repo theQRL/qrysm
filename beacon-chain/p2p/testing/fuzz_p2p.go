@@ -12,6 +12,7 @@ import (
 	"github.com/theQRL/go-qrl/p2p/qnr"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/encoder"
 	"github.com/theQRL/qrysm/beacon-chain/p2p/peers"
+	"github.com/theQRL/qrysm/beacon-chain/p2p/peers/scorers"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/proto/qrysm/v1alpha1/metadata"
 	"google.golang.org/protobuf/proto"
@@ -19,11 +20,21 @@ import (
 
 // FakeP2P stack
 type FakeP2P struct {
+	peers *peers.Status
 }
 
 // NewFuzzTestP2P - Create a new fake p2p stack.
 func NewFuzzTestP2P() *FakeP2P {
-	return &FakeP2P{}
+	return &FakeP2P{
+		peers: peers.NewStatus(context.Background(), &peers.StatusConfig{
+			PeerLimit: 30,
+			ScorerParams: &scorers.Config{
+				BadResponsesScorerConfig: &scorers.BadResponsesScorerConfig{
+					Threshold: 5,
+				},
+			},
+		}),
+	}
 }
 
 // Encoding -- fake.
@@ -79,8 +90,8 @@ func (_ *FakeP2P) Metadata() metadata.Metadata {
 }
 
 // Peers -- fake.
-func (_ *FakeP2P) Peers() *peers.Status {
-	return nil
+func (p *FakeP2P) Peers() *peers.Status {
+	return p.peers
 }
 
 // PublishToTopic -- fake.
