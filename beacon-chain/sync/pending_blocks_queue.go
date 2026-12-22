@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/theQRL/qrysm/async"
@@ -281,8 +282,7 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][32]byte, ra
 	if len(roots) == 0 {
 		return nil
 	}
-	cp := s.cfg.chain.FinalizedCheckpt()
-	_, bestPeers := s.cfg.p2p.Peers().BestFinalized(maxPeerRequest, cp.Epoch)
+	bestPeers := s.peersForRootRequest()
 	if len(bestPeers) == 0 {
 		return nil
 	}
@@ -313,6 +313,20 @@ func (s *Service) sendBatchRootRequest(ctx context.Context, roots [][32]byte, ra
 		// roots to request.
 		roots = newRoots
 		pid = bestPeers[randGen.Int()%len(bestPeers)]
+	}
+	return nil
+}
+
+// peersForRootRequest returns the connected peers to ask for blocks by root, those with a recent status if
+// there are any. A status can be up to an epoch old, so right after we finalize an epoch every peer can still
+// be on record with the previous one. Any peer will do in the end: the blocks we get are checked against the
+// requested roots.
+func (s *Service) peersForRootRequest() []peer.ID {
+	finalized := s.cfg.chain.FinalizedCheckpt().Epoch
+	for _, epoch := range []primitives.Epoch{finalized, max(finalized, 1) - 1, 0} {
+		if _, pids := s.cfg.p2p.Peers().BestFinalized(maxPeerRequest, epoch); len(pids) > 0 {
+			return pids
+		}
 	}
 	return nil
 }

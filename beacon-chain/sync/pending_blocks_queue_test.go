@@ -2,12 +2,14 @@ package sync
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/libp2p/go-libp2p/core/network"
+	"github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/core/protocol"
 	gcache "github.com/patrickmn/go-cache"
 	logTest "github.com/sirupsen/logrus/hooks/test"
@@ -589,7 +591,49 @@ func TestService_sortedPendingSlots(t *testing.T) {
 	assert.DeepEqual(t, want, r.sortedPendingSlots(), "Unexpected pending slots list")
 }
 
+func TestService_PeersForRootRequest(t *testing.T) {
+	const ours = 5
+	tests := []struct {
+		name  string
+		peers []primitives.Epoch // finalized epoch in the last status of each peer
+		want  []primitives.Epoch
+	}{
+		{name: "no peers"},
+		{name: "recent status", peers: []primitives.Epoch{5, 4, 6, 5, 0}, want: []primitives.Epoch{6, 5, 5}},
+		{name: "one epoch behind", peers: []primitives.Epoch{4, 0, 4, 0, 0}, want: []primitives.Epoch{4, 4}},
+		{name: "further behind", peers: []primitives.Epoch{2}, want: []primitives.Epoch{2}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p1 := p2ptest.NewTestP2P(t)
+			for i, epoch := range tt.peers {
+				pid := peer.ID(fmt.Sprintf("peer%d", i))
+				p1.Peers().Add(new(qnr.Record), pid, nil, network.DirOutbound)
+				p1.Peers().SetConnectionState(pid, peers.PeerConnected)
+				p1.Peers().SetChainState(pid, &qrysmpb.Status{FinalizedEpoch: epoch})
+			}
+			r := &Service{cfg: &config{p2p: p1, chain: &mock.ChainService{FinalizedCheckPoint: &qrysmpb.Checkpoint{Epoch: ours}}}}
+			var got []primitives.Epoch
+			for _, pid := range r.peersForRootRequest() {
+				status, err := p1.Peers().ChainState(pid)
+				require.NoError(t, err)
+				got = append(got, status.FinalizedEpoch)
+			}
+			require.DeepEqual(t, tt.want, got)
+		})
+	}
+}
+
 func TestService_BatchRootRequest(t *testing.T) {
+	// Our finalized epoch is 1. The status of a peer can be older than that.
+	for _, epoch := range []primitives.Epoch{2, 0} {
+		t.Run(fmt.Sprintf("peer status with finalized epoch %d", epoch), func(t *testing.T) {
+			testBatchRootRequest(t, epoch)
+		})
+	}
+}
+
+func testBatchRootRequest(t *testing.T, peerFinalizedEpoch primitives.Epoch) {
 	db := dbtest.SetupDB(t)
 	p1 := p2ptest.NewTestP2P(t)
 	p2 := p2ptest.NewTestP2P(t)
@@ -620,7 +664,7 @@ func TestService_BatchRootRequest(t *testing.T) {
 
 	p1.Peers().Add(new(qnr.Record), p2.PeerID(), nil, network.DirOutbound)
 	p1.Peers().SetConnectionState(p2.PeerID(), peers.PeerConnected)
-	p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{FinalizedEpoch: 2})
+	p1.Peers().SetChainState(p2.PeerID(), &qrysmpb.Status{FinalizedEpoch: peerFinalizedEpoch})
 
 	b0 := util.NewBeaconBlockZond()
 	util.SaveBlock(t, context.Background(), r.cfg.beaconDB, b0)
