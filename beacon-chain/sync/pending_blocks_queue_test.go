@@ -994,7 +994,10 @@ func TestProcessPendingBlocksQueue_ConfiguredSlotTime(t *testing.T) {
 	require.NoError(t, err)
 	wsb, err := blocks.NewSignedBeaconBlock(b)
 	require.NoError(t, err)
-	require.NoError(t, r.insertBlockToPendingQueue(1, wsb, root))
+	r.pendingQueueLock.Lock()
+	err = r.insertBlockToPendingQueue(1, wsb, root)
+	r.pendingQueueLock.Unlock()
+	require.NoError(t, err)
 
 	r.processPendingBlocksQueue()
 	for range 30 {
