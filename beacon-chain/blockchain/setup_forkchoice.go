@@ -146,6 +146,19 @@ func (s *Service) setupForkchoiceTree(st state.BeaconState) error {
 		return s.setupForkchoiceFinalizedHead()
 	}
 	chain, err := s.buildForkchoiceChain(s.ctx, blk)
+	// Forkchoice cannot select a head without the justified block. A saved head can be older than the
+	// justified checkpoint, because initial sync saves the checkpoint and not the head.
+	jRoot := s.ensureRootNotZeros([32]byte(s.CurrentJustifiedCheckpt().Root))
+	if err == nil && jRoot != fRoot && !chainContains(chain, jRoot) {
+		log.WithField("headRoot", fmt.Sprintf("%#x", headRoot)).Warn("Head block does not descend from the justified block, starting with justified block as head")
+		blk, err = s.cfg.BeaconDB.Block(s.ctx, jRoot)
+		if err == nil {
+			err = blocks.BeaconBlockIsNil(blk)
+		}
+		if err == nil {
+			chain, err = s.buildForkchoiceChain(s.ctx, blk)
+		}
+	}
 	if err != nil {
 		log.WithError(err).Error("Could not build forkchoice chain, starting with finalized block as head")
 		return s.setupForkchoiceFinalizedHead()
@@ -154,6 +167,12 @@ func (s *Service) setupForkchoiceTree(st state.BeaconState) error {
 	s.cfg.ForkChoiceStore.Lock()
 	defer s.cfg.ForkChoiceStore.Unlock()
 	return s.restoreForkchoiceChain(s.ctx, chain)
+}
+
+func chainContains(chain []*forkchoicetypes.BlockAndCheckpoints, root [32]byte) bool {
+	return slices.ContainsFunc(chain, func(b *forkchoicetypes.BlockAndCheckpoints) bool {
+		return b.Block.Root() == root
+	})
 }
 
 // restoreForkchoiceChain restores previously validated database blocks, their

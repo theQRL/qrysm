@@ -8,6 +8,7 @@ import (
 
 	logTest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/theQRL/qrysm/beacon-chain/core/blocks"
+	"github.com/theQRL/qrysm/beacon-chain/core/transition"
 	doublylinkedtree "github.com/theQRL/qrysm/beacon-chain/forkchoice/doubly-linked-tree"
 	forkchoicetypes "github.com/theQRL/qrysm/beacon-chain/forkchoice/types"
 	"github.com/theQRL/qrysm/beacon-chain/state/stategen"
@@ -197,6 +198,58 @@ func Test_setupForkchoice_SelectedHead(t *testing.T) {
 			if forceHead == "" {
 				require.DeepEqual(t, &forkchoicetypes.Checkpoint{Epoch: 1, Root: root}, s.cfg.ForkChoiceStore.JustifiedCheckpoint())
 			}
+		})
+	}
+}
+
+// Initial sync saves the justified checkpoint and not the head, so the saved head can be older.
+func Test_setupForkchoice_HeadOlderThanJustified(t *testing.T) {
+	for _, tt := range []struct {
+		name          string
+		justifiedInDB bool
+		wantHeadSlot  primitives.Slot
+		wantJustified primitives.Epoch
+	}{
+		{name: "starts with the justified block", justifiedInDB: true, wantHeadSlot: 2, wantJustified: 1},
+		{name: "starts with the finalized block without the justified block", wantHeadSlot: 0, wantJustified: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			reset := features.InitWithReset(&features.Flags{ForceHead: "head"})
+			defer reset()
+			s, tr := minimalTestService(t)
+			ctx := tr.ctx
+			genesis, keys := util.DeterministicGenesisStateZond(t, 64)
+			s.genesisTime = time.Unix(int64(genesis.GenesisTime()), 0)
+			require.NoError(t, s.saveGenesisData(ctx, genesis))
+
+			st := genesis
+			roots := make(map[primitives.Slot][32]byte)
+			for slot := primitives.Slot(1); slot <= 2; slot++ {
+				b, err := util.GenerateFullBlockZond(st, keys, util.DefaultBlockGenConfig(), slot)
+				require.NoError(t, err)
+				block, err := consensusblocks.NewSignedBeaconBlock(b)
+				require.NoError(t, err)
+				roots[slot], err = block.Block().HashTreeRoot()
+				require.NoError(t, err)
+				st, err = transition.ExecuteStateTransition(ctx, st.Copy(), block)
+				require.NoError(t, err)
+				if slot == 1 || tt.justifiedInDB {
+					require.NoError(t, tr.db.SaveBlock(ctx, block))
+				}
+				require.NoError(t, tr.db.SaveState(ctx, st, roots[slot]))
+			}
+			head, justified := roots[1], roots[2]
+			require.NoError(t, tr.db.SaveHeadBlockRoot(ctx, head))
+			require.NoError(t, tr.db.SaveJustifiedCheckpoint(ctx, &qrysmpb.Checkpoint{Epoch: 1, Root: justified[:]}))
+
+			// Rebuild both caches from the database, as on restart.
+			s.head = nil
+			s.cfg.ForkChoiceStore = doublylinkedtree.New()
+			s.cfg.StateGen = stategen.New(tr.db, s.cfg.ForkChoiceStore)
+			s.cfg.ForkChoiceStore.SetBalancesByRooter(s.cfg.StateGen.BalancesByCheckpoint)
+			require.NoError(t, s.setupForkchoice(genesis))
+			require.Equal(t, tt.wantHeadSlot, s.HeadSlot())
+			require.Equal(t, tt.wantJustified, s.cfg.ForkChoiceStore.JustifiedCheckpoint().Epoch)
 		})
 	}
 }
