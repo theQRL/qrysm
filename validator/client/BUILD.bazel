@@ -151,6 +151,7 @@ go_test(
         "//time/slots",
         "//validator/client/iface",
         "//validator/client/testutil",
+        "//validator/db/kv",
         "//validator/db/testing",
         "//validator/graffiti",
         "//validator/helpers",

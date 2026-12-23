@@ -6,10 +6,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	field_params "github.com/theQRL/qrysm/config/fieldparams"
+	"github.com/theQRL/qrysm/config/params"
 	"github.com/theQRL/qrysm/consensus-types/primitives"
 	"github.com/theQRL/qrysm/encoding/bytesutil"
 	qrysmpb "github.com/theQRL/qrysm/proto/qrysm/v1alpha1"
 	"github.com/theQRL/qrysm/testing/require"
+	"github.com/theQRL/qrysm/validator/db/kv"
 )
 
 func Test_slashableAttestationCheck(t *testing.T) {
@@ -144,4 +146,51 @@ func Test_slashableAttestationCheck_GenesisEpoch(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, exists)
 	require.Equal(t, primitives.Epoch(0), e)
+}
+
+func Test_slashableAttestationCheck_PrunedEpochs(t *testing.T) {
+	ctx := context.Background()
+	validator, _, validatorKey, finish := setup(t)
+	defer finish()
+	var pubKey [field_params.MLDSA87PubkeyLength]byte
+	copy(pubKey[:], validatorKey.PublicKey().Marshal())
+	check := func(source, target primitives.Epoch, signingRoot [32]byte) error {
+		return validator.slashableAttestationCheck(ctx, &qrysmpb.IndexedAttestation{
+			Data: &qrysmpb.AttestationData{
+				Source: &qrysmpb.Checkpoint{Epoch: source},
+				Target: &qrysmpb.Checkpoint{Epoch: target},
+			},
+		}, pubKey, signingRoot)
+	}
+
+	newest := params.BeaconConfig().SlashingProtectionPruningEpochs + 100
+	require.NoError(t, check(1, 2, [32]byte{1}))
+	require.NoError(t, check(40, 50, [32]byte{2}))
+	require.NoError(t, check(newest-1, newest, [32]byte{3}))
+
+	// Votes that conflict with the vote from epoch 40 to 50.
+	doubleVote := func() error { return check(40, 50, [32]byte{9}) }
+	surroundingVote := func() error { return check(39, 99, [32]byte{9}) }
+	surroundedVote := func() error { return check(41, 49, [32]byte{9}) }
+	require.ErrorContains(t, failedAttLocalProtectionErr, doubleVote())
+	require.ErrorContains(t, failedAttLocalProtectionErr, surroundingVote())
+	require.ErrorContains(t, failedAttLocalProtectionErr, surroundedVote())
+
+	store, ok := validator.db.(*kv.Store)
+	require.Equal(t, true, ok)
+	require.NoError(t, store.PruneAttestations(ctx))
+	signingRoot, err := validator.db.SigningRootAtTargetEpoch(ctx, pubKey, 50)
+	require.NoError(t, err)
+	require.Equal(t, 0, len(signingRoot))
+
+	// They are still refused when the record of that vote is gone.
+	require.ErrorContains(t, "lower than lowest source epoch", doubleVote())
+	require.ErrorContains(t, "lower than lowest source epoch", surroundingVote())
+	require.ErrorContains(t, "lower than lowest source epoch", surroundedVote())
+	// With a recent source the target decides.
+	require.ErrorContains(t, "lower than or equal to lowest target epoch", check(newest-1, 50, [32]byte{9}))
+
+	// The newest vote again and the next one are accepted.
+	require.NoError(t, check(newest-1, newest, [32]byte{3}))
+	require.NoError(t, check(newest, newest+1, [32]byte{4}))
 }
