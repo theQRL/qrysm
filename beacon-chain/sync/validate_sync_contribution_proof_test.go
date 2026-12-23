@@ -183,13 +183,12 @@ func TestSyncSelection_SignatureRetriesCannotChangeEligibility(t *testing.T) {
 	}
 }
 
-func TestRejectInvalidAggregator_OldHead(t *testing.T) {
-	cfg := params.BeaconConfig()
+func TestRejectInvalidAggregator_ContributionForAnotherBlock(t *testing.T) {
 	seed := [32]byte{42}
-	epochStart := cfg.SlotsPerEpoch * 10
-	// Slots of epoch 10 for which validator 0 is, and is not, an aggregator.
+	headRoot, otherRoot := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
+	// Slots for which validator 0 is, and is not, an aggregator according to the head.
 	slotFor := func(selected bool) primitives.Slot {
-		for slot := epochStart; slot < epochStart+cfg.SlotsPerEpoch; slot++ {
+		for slot := range params.BeaconConfig().SlotsPerEpoch {
 			isAggregator, err := altair.IsSyncCommitteeAggregator(seed[:], slot, 0, 0)
 			require.NoError(t, err)
 			if isAggregator == selected {
@@ -201,29 +200,25 @@ func TestRejectInvalidAggregator_OldHead(t *testing.T) {
 	}
 
 	tests := []struct {
-		name     string
-		selected bool
-		headSlot primitives.Slot
-		want     pubsub.ValidationResult
+		name      string
+		selected  bool
+		blockRoot []byte
+		want      pubsub.ValidationResult
 	}{
-		{name: "not an aggregator, head in the same epoch", headSlot: epochStart, want: pubsub.ValidationReject},
-		{name: "not an aggregator, head one epoch behind", headSlot: epochStart - cfg.SlotsPerEpoch, want: pubsub.ValidationReject},
-		{name: "not an aggregator, head two epochs behind", headSlot: epochStart - cfg.SlotsPerEpoch - 1, want: pubsub.ValidationIgnore},
-		{name: "aggregator, head in the same epoch", selected: true, headSlot: epochStart, want: pubsub.ValidationAccept},
-		{name: "aggregator, head one epoch behind", selected: true, headSlot: epochStart - cfg.SlotsPerEpoch, want: pubsub.ValidationAccept},
-		{name: "aggregator, head two epochs behind", selected: true, headSlot: epochStart - cfg.SlotsPerEpoch - 1, want: pubsub.ValidationIgnore},
+		{name: "aggregator, head block", selected: true, blockRoot: headRoot, want: pubsub.ValidationAccept},
+		{name: "aggregator, another block", selected: true, blockRoot: otherRoot, want: pubsub.ValidationAccept},
+		{name: "not an aggregator, head block", blockRoot: headRoot, want: pubsub.ValidationReject},
+		{name: "not an aggregator, another block", blockRoot: otherRoot, want: pubsub.ValidationIgnore},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			st, err := util.NewBeaconStateZond()
-			require.NoError(t, err)
-			require.NoError(t, st.SetSlot(tt.headSlot))
-			svc := &Service{cfg: &config{chain: &mockChain.ChainService{State: st, AggregatorSelectionSeed: seed}}}
+			svc := &Service{cfg: &config{chain: &mockChain.ChainService{Root: headRoot, AggregatorSelectionSeed: seed}}}
 			m := &qrysmpb.SignedContributionAndProof{Message: &qrysmpb.ContributionAndProof{
-				Contribution: &qrysmpb.SyncCommitteeContribution{Slot: slotFor(tt.selected)},
+				Contribution: &qrysmpb.SyncCommitteeContribution{Slot: slotFor(tt.selected), BlockRoot: tt.blockRoot},
 			}}
-			result, _ := svc.rejectInvalidAggregator(m)(context.Background())
+			result, err := svc.rejectInvalidAggregator(m)(context.Background())
 			require.Equal(t, tt.want, result)
+			require.Equal(t, tt.want == pubsub.ValidationIgnore, err != nil)
 		})
 	}
 }
