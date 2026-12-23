@@ -26,19 +26,18 @@ import (
 	"go.opencensus.io/trace"
 )
 
-var processPendingBlocksPeriod = slots.DivideSlotBy(3 /* times per slot */)
-
 const maxPeerRequest = 50
 const numOfTries = 5
 const maxBlocksPerSlot = 3
 const maxPendingBlocks = 256
 const maxPendingBlocksBytes = 256 << 20
 
-// processes pending blocks queue on every processPendingBlocksPeriod
+// processes pending blocks queue three times per slot
 func (s *Service) processPendingBlocksQueue() {
 	// Prevents multiple queue processing goroutines (invoked by RunEvery) from contending for data.
 	locker := new(sync.Mutex)
-	async.RunEvery(s.ctx, processPendingBlocksPeriod, func() {
+	// Read the slot time here: when the package loads, the network's config file has not been read yet.
+	async.RunEvery(s.ctx, slots.DivideSlotBy(3 /* times per slot */), func() {
 		// Don't process the pending blocks if genesis time has not been set. The chain is not ready.
 		if !s.chainIsStarted() {
 			return
@@ -199,7 +198,7 @@ func (s *Service) processPendingBlocks(ctx context.Context) error {
 
 			// Drain any pending attestations that were waiting on this block before
 			// returning to the queue loop, so they don't have to wait for the next
-			// processPendingAttsPeriod tick (upstream PR #15824).
+			// pending attestations queue tick (upstream PR #15824).
 			if err := s.processPendingAttsForBlock(ctx, blkRoot); err != nil {
 				log.WithError(err).Debug("Failed to process pending attestations for block")
 			}

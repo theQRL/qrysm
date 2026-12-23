@@ -21,8 +21,6 @@ import (
 	"go.opencensus.io/trace"
 )
 
-// This defines how often a node cleans up and processes pending attestations in the queue.
-var processPendingAttsPeriod = slots.DivideSlotBy(2 /* twice per slot */)
 var pendingAttsLimit = 10000
 
 // pendingAttsMaxBytes caps total memory held by blkRootToPendingAtts. Under
@@ -43,11 +41,12 @@ const (
 	includeAggregatorIndex
 )
 
-// This processes pending attestation queues on every `processPendingAttsPeriod`.
+// This processes pending attestation queues twice per slot.
 func (s *Service) processPendingAttsQueue() {
 	// Prevents multiple queue processing goroutines (invoked by RunEvery) from contending for data.
 	mutex := new(sync.Mutex)
-	async.RunEvery(s.ctx, processPendingAttsPeriod, func() {
+	// Read the slot time here: when the package loads, the network's config file has not been read yet.
+	async.RunEvery(s.ctx, slots.DivideSlotBy(2 /* times per slot */), func() {
 		mutex.Lock()
 		if err := s.processPendingAtts(s.ctx); err != nil {
 			log.WithError(err).Debugf("Could not process pending attestation: %v", err)

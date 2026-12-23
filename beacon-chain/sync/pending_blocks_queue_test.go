@@ -962,6 +962,56 @@ func TestExpirationCache_PruneOldBlocksCorrectly(t *testing.T) {
 	assert.Equal(t, 0, len(r.pendingBlocksInCache(1)))
 }
 
+// The queue has to follow the slot time of the network's config, which is read after the package loads.
+func TestProcessPendingBlocksQueue_ConfiguredSlotTime(t *testing.T) {
+	params.SetupTestConfigCleanup(t)
+	cfg := params.BeaconConfig().Copy()
+	cfg.SecondsPerSlot = 1
+	params.OverrideBeaconConfig(cfg)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	db := dbtest.SetupDB(t)
+	mockChain := &mock.ChainService{
+		DB:                  db,
+		Genesis:             time.Now().Add(-time.Minute),
+		FinalizedCheckPoint: &qrysmpb.Checkpoint{},
+	}
+	r := NewService(ctx,
+		WithStateGen(stategen.New(db, doublylinkedtree.New())),
+		WithDatabase(db),
+		WithChainService(mockChain),
+		WithP2P(p2ptest.NewTestP2P(t)),
+	)
+	r.cfg.clock = startup.NewClock(mockChain.Genesis, mockChain.ValidatorsRoot)
+	r.markForChainStart()
+
+	// The queue drops a block that is already in the database.
+	b := util.NewBeaconBlockZond()
+	b.Block.Slot = 1
+	util.SaveBlock(t, ctx, db, b)
+	root, err := b.Block.HashTreeRoot()
+	require.NoError(t, err)
+	wsb, err := blocks.NewSignedBeaconBlock(b)
+	require.NoError(t, err)
+	r.pendingQueueLock.Lock()
+	err = r.insertBlockToPendingQueue(1, wsb, root)
+	r.pendingQueueLock.Unlock()
+	require.NoError(t, err)
+
+	r.processPendingBlocksQueue()
+	for range 30 {
+		time.Sleep(100 * time.Millisecond)
+		r.pendingQueueLock.RLock()
+		left := len(r.pendingBlocksInCache(1))
+		r.pendingQueueLock.RUnlock()
+		if left == 0 {
+			return
+		}
+	}
+	t.Fatal("the queue was not processed within three slots")
+}
+
 func TestService_AddPendingBlockToQueueGlobalCap(t *testing.T) {
 	r := &Service{
 		slotToPendingBlocks: gcache.New(time.Minute, 2*time.Minute),
