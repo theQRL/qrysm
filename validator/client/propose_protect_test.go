@@ -139,6 +139,45 @@ func Test_slashableProposalCheck(t *testing.T) {
 	require.NoError(t, err, "Expected allowed block not to throw error")
 }
 
+func Test_slashableProposalCheck_PrunedSlot(t *testing.T) {
+	ctx := context.Background()
+	validator, _, validatorKey, finish := setup(t)
+	defer finish()
+	var pubKeyBytes [field_params.MLDSA87PubkeyLength]byte
+	copy(pubKeyBytes[:], validatorKey.PublicKey().Marshal())
+	check := func(slot primitives.Slot, signingRoot [32]byte) error {
+		wsb, err := blocks.NewSignedBeaconBlock(&qrysmpb.SignedBeaconBlockZond{
+			Block:     &qrysmpb.BeaconBlockZond{Slot: slot, Body: &qrysmpb.BeaconBlockBodyZond{}},
+			Signature: params.BeaconConfig().EmptyMLDSA87Signature[:],
+		})
+		require.NoError(t, err)
+		return validator.slashableProposalCheck(ctx, pubKeyBytes, wsb, signingRoot)
+	}
+
+	require.NoError(t, check(15, [32]byte{1}))
+	require.NoError(t, check(36, [32]byte{2}))
+	require.ErrorContains(t, failedBlockSignLocalErr, check(36, [32]byte{9}))
+
+	// Signing this slot prunes the records of slots 15 and 36.
+	far := params.BeaconConfig().SlotsPerEpoch.Mul(uint64(params.BeaconConfig().WeakSubjectivityPeriod + 2))
+	require.NoError(t, check(far, [32]byte{3}))
+	_, exists, _, err := validator.db.ProposalHistoryForSlot(ctx, pubKeyBytes, 36)
+	require.NoError(t, err)
+	require.Equal(t, false, exists)
+
+	// A different block for a pruned slot is still refused.
+	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [32]byte{9}))
+
+	// Also after an old record is saved again, as an import of older history does.
+	require.NoError(t, validator.db.SaveProposalHistoryForSlot(ctx, pubKeyBytes, 10, []byte{1}))
+	require.ErrorContains(t, "could not sign block with slot < lowest signed", check(36, [32]byte{9}))
+
+	// A slot inside the period that was never signed, the newest block again, and a later one still work.
+	require.NoError(t, check(far-400, [32]byte{5}))
+	require.NoError(t, check(far, [32]byte{3}))
+	require.NoError(t, check(far+1, [32]byte{4}))
+}
+
 func Test_slashableProposalCheck_RemoteProtection(t *testing.T) {
 	validator, _, validatorKey, finish := setup(t)
 	defer finish()

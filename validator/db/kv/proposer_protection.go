@@ -110,7 +110,9 @@ func (s *Store) ProposalHistoryForPubKey(ctx context.Context, publicKey [field_p
 
 // SaveProposalHistoryForSlot saves the proposal history for the requested validator public key.
 // We also check if the incoming proposal slot is lower than the lowest signed proposal slot
-// for the validator and override its value on disk.
+// for the validator and override its value on disk. Records older than the weak subjectivity period,
+// counted from the highest signed proposal slot, are pruned. The lowest signed proposal slot is raised
+// along with them, because a slot that lost its record can only be refused by being too low.
 func (s *Store) SaveProposalHistoryForSlot(ctx context.Context, pubKey [field_params.MLDSA87PubkeyLength]byte, slot primitives.Slot, signingRoot []byte) error {
 	_, span := trace.StartSpan(ctx, "Validator.SaveProposalHistoryForEpoch")
 	defer span.End()
@@ -133,6 +135,7 @@ func (s *Store) SaveProposalHistoryForSlot(ctx context.Context, pubKey [field_pa
 			if err := lowestSignedBkt.Put(pubKey[:], bytesutil.SlotToBytesBigEndian(slot)); err != nil {
 				return err
 			}
+			lowestSignedProposalSlot = slot
 		}
 
 		// If the incoming slot is higher than the highest signed proposal slot, override.
@@ -146,12 +149,28 @@ func (s *Store) SaveProposalHistoryForSlot(ctx context.Context, pubKey [field_pa
 			if err := highestSignedBkt.Put(pubKey[:], bytesutil.SlotToBytesBigEndian(slot)); err != nil {
 				return err
 			}
+			highestSignedProposalSlot = slot
 		}
 
 		if err := valBucket.Put(bytesutil.SlotToBytesBigEndian(slot), signingRoot); err != nil {
 			return err
 		}
-		return pruneProposalHistoryBySlot(valBucket, slot)
+		// Prune by the highest slot: an import can save an old slot after newer ones.
+		if err := pruneProposalHistoryBySlot(valBucket, highestSignedProposalSlot); err != nil {
+			return err
+		}
+		highestEpoch := slots.ToEpoch(highestSignedProposalSlot)
+		if highestEpoch < params.BeaconConfig().WeakSubjectivityPeriod {
+			return nil
+		}
+		lastPrunedSlot, err := slots.EpochEnd(highestEpoch - params.BeaconConfig().WeakSubjectivityPeriod)
+		if err != nil {
+			return err
+		}
+		if lowestSignedProposalSlot >= lastPrunedSlot {
+			return nil
+		}
+		return lowestSignedBkt.Put(pubKey[:], bytesutil.SlotToBytesBigEndian(lastPrunedSlot))
 	})
 	return err
 }
