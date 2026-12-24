@@ -93,7 +93,7 @@ func (s *Service) validateSyncContribution(ctx context.Context, req *qrysmpb.Sig
 	if !member {
 		return &RpcError{Reason: BadRequest, Err: errors.New("aggregator is not in the sync subcommittee")}
 	}
-	seed, err := s.HeadFetcher.HeadAggregatorSelectionSeed(ctx, c.Slot)
+	seed, _, err := s.HeadFetcher.HeadAggregatorSelectionSeed(ctx, c.Slot)
 	if err != nil {
 		return &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not get aggregator selection seed")}
 	}

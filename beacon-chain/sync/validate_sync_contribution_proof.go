@@ -1,6 +1,7 @@
 package sync
 
 import (
+	"bytes"
 	"context"
 	"errors"
 
@@ -162,11 +163,18 @@ func (s *Service) ignoreSeenSyncContribution(m *qrysmpb.SignedContributionAndPro
 func (s *Service) rejectInvalidAggregator(m *qrysmpb.SignedContributionAndProof) validationFn {
 	return func(ctx context.Context) (pubsub.ValidationResult, error) {
 		contribution := m.Message.Contribution
-		seed, err := s.cfg.chain.HeadAggregatorSelectionSeed(ctx, contribution.Slot)
+		seed, headRoot, err := s.cfg.chain.HeadAggregatorSelectionSeed(ctx, contribution.Slot)
 		if err != nil {
 			return pubsub.ValidationIgnore, err
 		}
 		if isAggregator, err := altair.IsSyncCommitteeAggregator(seed[:], contribution.Slot, contribution.SubcommitteeIndex, m.Message.AggregatorIndex); err != nil || !isAggregator {
+			// The seed comes from the RANDAO mix of an earlier epoch, so it depends on the branch. This
+			// node has the right seed for a contribution to its head block. For another block the sender
+			// can be right: it is on another branch, or this node is behind. One rejection can be enough
+			// to get an honest peer banned.
+			if err == nil && !bytes.Equal(contribution.BlockRoot, headRoot) {
+				return pubsub.ValidationIgnore, errors.New("not an aggregator according to the head, and the contribution is for another block")
+			}
 			return pubsub.ValidationReject, err
 		}
 		return pubsub.ValidationAccept, nil

@@ -183,6 +183,46 @@ func TestSyncSelection_SignatureRetriesCannotChangeEligibility(t *testing.T) {
 	}
 }
 
+func TestRejectInvalidAggregator_ContributionForAnotherBlock(t *testing.T) {
+	seed := [32]byte{42}
+	headRoot, otherRoot := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
+	// Slots for which validator 0 is, and is not, an aggregator according to the head.
+	slotFor := func(selected bool) primitives.Slot {
+		for slot := range params.BeaconConfig().SlotsPerEpoch {
+			isAggregator, err := altair.IsSyncCommitteeAggregator(seed[:], slot, 0, 0)
+			require.NoError(t, err)
+			if isAggregator == selected {
+				return slot
+			}
+		}
+		t.Fatal("no such slot in the epoch")
+		return 0
+	}
+
+	tests := []struct {
+		name      string
+		selected  bool
+		blockRoot []byte
+		want      pubsub.ValidationResult
+	}{
+		{name: "aggregator, head block", selected: true, blockRoot: headRoot, want: pubsub.ValidationAccept},
+		{name: "aggregator, another block", selected: true, blockRoot: otherRoot, want: pubsub.ValidationAccept},
+		{name: "not an aggregator, head block", blockRoot: headRoot, want: pubsub.ValidationReject},
+		{name: "not an aggregator, another block", blockRoot: otherRoot, want: pubsub.ValidationIgnore},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := &Service{cfg: &config{chain: &mockChain.ChainService{Root: headRoot, AggregatorSelectionSeed: seed}}}
+			m := &qrysmpb.SignedContributionAndProof{Message: &qrysmpb.ContributionAndProof{
+				Contribution: &qrysmpb.SyncCommitteeContribution{Slot: slotFor(tt.selected), BlockRoot: tt.blockRoot},
+			}}
+			result, err := svc.rejectInvalidAggregator(m)(context.Background())
+			require.Equal(t, tt.want, result)
+			require.Equal(t, tt.want == pubsub.ValidationIgnore, err != nil)
+		})
+	}
+}
+
 // TODO(now.youtrack.cloud/issue/TQ-14)
 func TestService_ValidateSyncContributionAndProof(t *testing.T) {
 	database := testingdb.SetupDB(t)
