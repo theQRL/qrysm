@@ -32,7 +32,7 @@ type HeadSyncCommitteeFetcher interface {
 // HeadDomainFetcher is the interface that wraps the head sync domain related functions.
 // The head sync committee domain functions return callers domain data with respect to slot and head state.
 type HeadDomainFetcher interface {
-	HeadAggregatorSelectionSeed(ctx context.Context, slot primitives.Slot) ([32]byte, error)
+	HeadAggregatorSelectionSeed(ctx context.Context, slot primitives.Slot) (seed [32]byte, headRoot []byte, err error)
 	HeadSyncCommitteeDomain(ctx context.Context, slot primitives.Slot) ([]byte, error)
 	HeadSyncSelectionProofDomain(ctx context.Context, slot primitives.Slot) ([]byte, error)
 	HeadSyncContributionProofDomain(ctx context.Context, slot primitives.Slot) ([]byte, error)
@@ -41,21 +41,23 @@ type HeadDomainFetcher interface {
 // HeadAggregatorSelectionSeed uses the message slot's epoch, including the final
 // slot before a sync committee period boundary. Snapshot the state and root
 // together so slot processing cannot combine different branches during a reorg.
-func (s *Service) HeadAggregatorSelectionSeed(ctx context.Context, slot primitives.Slot) ([32]byte, error) {
+// The root is returned as well: the seed is only valid for that branch.
+func (s *Service) HeadAggregatorSelectionSeed(ctx context.Context, slot primitives.Slot) ([32]byte, []byte, error) {
 	st, root, err := s.HeadStateAndRoot(ctx)
 	if err != nil {
-		return [32]byte{}, err
+		return [32]byte{}, nil, err
 	}
 	if st == nil || st.IsNil() {
-		return [32]byte{}, errors.New("nil state")
+		return [32]byte{}, nil, errors.New("nil state")
 	}
 	if st.Slot() < slot {
 		st, err = transition.ProcessSlotsUsingNextSlotCache(ctx, st, root, slot)
 		if err != nil {
-			return [32]byte{}, err
+			return [32]byte{}, nil, err
 		}
 	}
-	return helpers.AggregatorSelectionSeed(st, slots.ToEpoch(slot))
+	seed, err := helpers.AggregatorSelectionSeed(st, slots.ToEpoch(slot))
+	return seed, root, err
 }
 
 // HeadSyncCommitteeDomain returns the head sync committee domain using current head state advanced up to `slot`.

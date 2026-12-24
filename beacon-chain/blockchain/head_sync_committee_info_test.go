@@ -22,7 +22,7 @@ import (
 
 func TestService_HeadAggregatorSelectionSeed(t *testing.T) {
 	st, _ := util.DeterministicGenesisStateZond(t, params.BeaconConfig().SyncCommitteeSize)
-	c := &Service{head: &head{state: st}}
+	c := &Service{head: &head{state: st, root: [32]byte{1}}}
 	ctx := context.Background()
 	// The last slot before a period transition uses the message epoch's seed,
 	// even though its sync membership is drawn from the next period.
@@ -31,9 +31,10 @@ func TestService_HeadAggregatorSelectionSeed(t *testing.T) {
 	epoch := slots.ToEpoch(slot)
 	expected, err := helpers.AggregatorSelectionSeed(st, epoch)
 	require.NoError(t, err)
-	actual, err := c.HeadAggregatorSelectionSeed(ctx, slot)
+	actual, root, err := c.HeadAggregatorSelectionSeed(ctx, slot)
 	require.NoError(t, err)
 	require.Equal(t, expected, actual)
+	require.DeepEqual(t, c.head.root[:], root)
 	nextEpochSeed, err := helpers.AggregatorSelectionSeed(st, epoch+1)
 	require.NoError(t, err)
 	require.NotEqual(t, nextEpochSeed, actual)
@@ -45,10 +46,11 @@ func TestService_HeadAggregatorSelectionSeed(t *testing.T) {
 	replacement := st.Copy()
 	lookahead := (epoch + params.BeaconConfig().EpochsPerHistoricalVector - params.BeaconConfig().MinSeedLookahead - 1) % params.BeaconConfig().EpochsPerHistoricalVector
 	require.NoError(t, replacement.UpdateRandaoMixesAtIndex(uint64(lookahead), [64]byte{42}))
-	c.head = &head{state: replacement}
-	updated, err := c.HeadAggregatorSelectionSeed(ctx, slot)
+	c.head = &head{state: replacement, root: [32]byte{2}}
+	updated, root, err := c.HeadAggregatorSelectionSeed(ctx, slot)
 	require.NoError(t, err)
 	require.NotEqual(t, actual, updated)
+	require.DeepEqual(t, c.head.root[:], root)
 	expected, err = helpers.AggregatorSelectionSeed(replacement, epoch)
 	require.NoError(t, err)
 	require.Equal(t, expected, updated)

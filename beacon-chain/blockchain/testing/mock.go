@@ -475,8 +475,9 @@ func (s *ChainService) HeadSyncSelectionProofDomain(_ context.Context, _ primiti
 	return s.SyncSelectionProofDomain, nil
 }
 
-func (s *ChainService) HeadAggregatorSelectionSeed(_ context.Context, _ primitives.Slot) ([32]byte, error) {
-	return s.AggregatorSelectionSeed, nil
+func (s *ChainService) HeadAggregatorSelectionSeed(ctx context.Context, _ primitives.Slot) ([32]byte, []byte, error) {
+	root, err := s.HeadRoot(ctx)
+	return s.AggregatorSelectionSeed, root, err
 }
 
 // HeadSyncContributionProofDomain mocks HeadSyncContributionProofDomain and always return empty nil.

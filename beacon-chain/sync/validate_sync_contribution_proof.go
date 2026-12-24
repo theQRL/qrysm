@@ -163,13 +163,7 @@ func (s *Service) ignoreSeenSyncContribution(m *qrysmpb.SignedContributionAndPro
 func (s *Service) rejectInvalidAggregator(m *qrysmpb.SignedContributionAndProof) validationFn {
 	return func(ctx context.Context) (pubsub.ValidationResult, error) {
 		contribution := m.Message.Contribution
-		// Read the root first: it can take a while to get the seed from an old head, and the head can
-		// change in that time.
-		headRoot, err := s.cfg.chain.HeadRoot(ctx)
-		if err != nil {
-			return pubsub.ValidationIgnore, err
-		}
-		seed, err := s.cfg.chain.HeadAggregatorSelectionSeed(ctx, contribution.Slot)
+		seed, headRoot, err := s.cfg.chain.HeadAggregatorSelectionSeed(ctx, contribution.Slot)
 		if err != nil {
 			return pubsub.ValidationIgnore, err
 		}
